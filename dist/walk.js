@@ -241,7 +241,6 @@ function setupMiniMap() {
 }
 export function startWalking({
   schedule,
-  interact,
   onArrival,
   groundPoint,
   notify,
@@ -262,7 +261,6 @@ export function startWalking({
     last = 0,
     nextMini = 0,
     walking = false,
-    activeId = "",
     thumb = null,
     lastZone = null,
     currentCustom = null,
@@ -270,8 +268,7 @@ export function startWalking({
     arrival = null,
     trackHeading = true;
   const $ = (s) => document.querySelector(s),
-    mini = setupMiniMap(),
-    hint = $("#walk-interact");
+    mini = setupMiniMap();
   function stop() {
     keys.clear();
     arrival = null;
@@ -318,10 +315,6 @@ export function startWalking({
   }
   function setCamera(mode) {
     cameraMode = mode;
-    const labels = { iso: "2.5D 斜俯视", follow: "第三人称", eye: "第一人称" };
-    const button = $("#walk-view");
-    button.textContent = labels[mode] + " ▾";
-    button.title = labels[mode] + " · 点击或按 V 切换";
   }
   function cameraView() {
     const order = ["follow", "iso", "eye"];
@@ -394,8 +387,6 @@ export function startWalking({
         "q",
         "e",
         "v",
-        "f",
-        " ",
       ].includes(k)
     )
       return false;
@@ -403,7 +394,6 @@ export function startWalking({
       keys.add(k);
       if (!e.repeat) {
         if (k === "v") cameraView();
-        if ((k === "f" || k === " ") && activeId) interact(activeId);
       }
     } else keys.delete(k);
     e.preventDefault();
@@ -505,12 +495,6 @@ export function startWalking({
         ])
         .sort((a, b) => a[1] - b[1])[0];
       lastZone = nearest[0].name;
-      const atHall = nearest[0].id === "265006591";
-      activeId =
-        (stations[nearest[0].id] || nearest[0].category) &&
-        nearest[1] < (stations[nearest[0].id] ? 64 : 30)
-          ? nearest[0].id
-          : "";
       const station = tdStationAt(x, z);
       $("#walk-location").textContent = station
         ? "TD走廊 · " + station.name
@@ -520,15 +504,7 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
-      hint.hidden = !activeId;
       document.querySelector("#walk-title").textContent = lastZone;
-      hint.textContent = activeId
-        ? atHall
-          ? "参观学生服务大厅"
-          : stations[nearest[0].id]
-            ? "查看" + lastZone + "实景"
-            : "查看地点资料"
-        : "";
     }
     const live = Boolean(walking || rotation || movingManually || path.length);
     if (!live) {
@@ -577,10 +553,6 @@ export function startWalking({
     stick.style.transform = "";
     schedule();
   };
-  hint.onclick = () => {
-    if (activeId) interact(activeId);
-  };
-  $("#walk-view").onclick = cameraView;
   $("#walk-cancel").onclick = () => {
     path = [];
     arrival = null;
@@ -630,7 +602,6 @@ export function startWalking({
     stop,
     cameraView,
     overview: () => [x, z, floor],
-    nearbyPlace: () => activeId,
     get bearing() {
       return bearing;
     },
