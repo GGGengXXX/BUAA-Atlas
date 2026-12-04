@@ -1,0 +1,24 @@
+name: "我有一个建议"
+description: "想加一个地点、改进操作，或者有别的想法，可以写在这里。"
+title: "[建议] "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "你希望增加或改进什么？"
+      placeholder: "例如：希望在地图里输入食堂的俗称，也能找到它。"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "什么时候会用到？"
+      placeholder: "可以举个例子，或说说你希望改完是什么样。"
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: 认领意向
+      description: 想自己动手解决或整理资料，就勾选下面这项。只想告诉大家，可以留空。
+      options:
+        - label: 我来做
+          required: false
