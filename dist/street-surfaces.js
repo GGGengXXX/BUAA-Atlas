@@ -118,7 +118,19 @@ export function addStreetSurfaces(scene, renderer) {
     const path = r.kind === "path",
       y = path ? -0.034 : -0.024;
     ribbon("edge", r.points, r.width + (path ? 0.33 : 1.75), -0.045);
-    ribbon(path ? "paving" : "asphalt", r.points, r.width, y);
+    if (r.name === "校园南路" && r.kind === "street") {
+      for (let i = 1; i < r.points.length; i++) {
+        const a = r.points[i - 1],
+          b = r.points[i],
+          mid = (a[0] + b[0]) / 2;
+        ribbon(
+          mid > 815 && mid < 1070 ? "southAsphalt" : "asphalt",
+          [a, b],
+          r.width,
+          y,
+        );
+      }
+    } else ribbon(path ? "paving" : "asphalt", r.points, r.width, y);
     if (r.kind !== "street" || r.width < 8) continue;
     let station = 0;
     for (let i = 1; i < r.points.length; i++) {
@@ -156,7 +168,9 @@ export function addStreetSurfaces(scene, renderer) {
       side: T.DoubleSide,
       ...(key === "stripe"
         ? { color: "#d9d6bf" }
-        : { map: surfaceTexture(key, renderer) }),
+        : key === "southAsphalt"
+          ? { color: "#596573", map: surfaceTexture("asphalt", renderer) }
+          : { map: surfaceTexture(key, renderer) }),
     });
     // Depth bias preserves the metre-scale surface order in the distant orthographic view.
     m.polygonOffset = true;
@@ -166,6 +180,7 @@ export function addStreetSurfaces(scene, renderer) {
       edge: -1,
       paving: -2,
       asphalt: -3,
+      southAsphalt: -3,
       stripe: -4,
     }[key];
     trimGroundRibbons(m);

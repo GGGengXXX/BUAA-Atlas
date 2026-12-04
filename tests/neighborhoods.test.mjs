@@ -8,7 +8,12 @@ import {
   tdStations,
   tdEquipmentBarriers,
 } from "../dist/td-course.js";
-import { newMainFloor, newMainRoofHeight } from "../dist/newmain-stairs.js";
+import { newMainTowerVolumes } from "../dist/newmain-shell.js";
+import {
+  insideNewMainCourt,
+  newMainFloor,
+  newMainRoofHeight,
+} from "../dist/newmain-stairs.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildings } from "../dist/geography.js";
@@ -104,6 +109,26 @@ test("The north ascent reaches the roof garden and the bridge has two independen
   walkRoute(top, deck);
   assert.equal(canWalkSegment([941.4, 640], [919.2, 640], 3), false);
 });
+test("New Main's outside approach, cutaway and raised garden share a walkable axis", () => {
+  const north = place("newmain-north");
+  const entry = { id: "north-apron", point: [940.2, 606.3], floor: 0.45 };
+  assert.equal(insideNewMainCourt(...north.point), false);
+  assert.equal(insideNewMainCourt(...entry.point), true);
+  assert.equal(insideNewMainCourt(...place("newmain-plaza").point), true);
+  walkRoute(north, entry);
+  walkRoute(entry, place("newmain-plaza"));
+  for (const tower of buildings.filter(
+    (b) => b.complexId === "r7940925" && b.height === 48,
+  )) {
+    const parts = newMainTowerVolumes(tower);
+    assert.deepEqual(parts[0].points, tower.points);
+    const upper = parts.find((p) => p.holes.length);
+    assert.equal(upper.height, tower.height);
+    assert.equal(upper.wallFloors + parts[0].wallFloors, 11);
+    assert.equal(upper.baseHeight, parts[0].height);
+  }
+});
+
 test("Each mapped court gate obeys its state and the solid wire spans block crossing", () => {
   for (const gate of courtFenceGates) {
     assert.equal(

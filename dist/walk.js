@@ -17,11 +17,10 @@ const viewpoints = {
   main: { point: [920.3, 274.2], heading: 1.31, distance: 4.8, pitch: 0.15 },
   library: { point: [683, 370], heading: 0.025 },
   newmain: {
-    point: [944, 700],
-    floor: 5.25,
-    heading: 0.035,
-    pitch: 0.35,
-    camera: "eye",
+    point: [940.2, 606.3],
+    heading: -3.03,
+    overviewDistance: 68,
+    pitch: 0.26,
   },
   museum: { point: [849, 579.5], heading: 0.02, pitch: 0.15 },
   gate: { point: [1063.8, 262.6], heading: Math.PI / 2 },
@@ -174,6 +173,7 @@ export function startWalking({
     velocityX = 0,
     velocityZ = 0,
     distance = 12.5,
+    isoDistance = 12.5,
     pitch = 0.28,
     cameraMode = "follow",
     preferredCamera = null;
@@ -201,6 +201,16 @@ export function startWalking({
     last = 0;
     $("#walk-stick").style.transform = "";
   }
+  function arrivalCamera(view) {
+    distance = clamp(view?.distance ?? 4.6, 3.2, 6);
+    isoDistance = view?.overviewDistance ?? distance;
+    pitch = view?.pitch ?? 0.19;
+    setCamera(
+      view?.explicitCamera ||
+        preferredCamera ||
+        (view?.overviewDistance ? "iso" : "follow"),
+    );
+  }
   function go(id, custom) {
     const s = stations[id];
     const view = custom || viewpoints[id];
@@ -214,9 +224,7 @@ export function startWalking({
     bearing = view?.heading ?? 0.6;
     // Face the arriving visitor at the main square; turn toward the first step.
     avatarYaw = id === "main" ? bearing + Math.PI - 0.42 : bearing;
-    distance = clamp(view?.distance ?? 4.6, 3.2, 6);
-    pitch = view?.pitch ?? 0.19;
-    setCamera(custom?.explicitCamera || preferredCamera || "follow");
+    arrivalCamera(view);
     if (cameraMode === "iso") bearing += 0.53;
     stop();
     nextMini = 0;
@@ -229,7 +237,8 @@ export function startWalking({
     schedule();
   }
   function zoom(f) {
-    distance = clamp(distance * f, 3, 36);
+    if (cameraMode === "iso") isoDistance = clamp(isoDistance * f, 3, 150);
+    else distance = clamp(distance * f, 3, 36);
     schedule();
   }
   function setCamera(mode) {
@@ -251,11 +260,9 @@ export function startWalking({
     const { id, view } = arrival;
     arrival = null;
     currentCustom = view?.name && view?.point ? view : null;
-    setCamera(view?.explicitCamera || preferredCamera || "follow");
+    arrivalCamera(view);
     bearing = (view?.heading ?? bearing) + (cameraMode === "iso" ? 0.53 : 0);
     targetYaw = avatarYaw = bearing;
-    pitch = view?.pitch ?? 0.19;
-    distance = clamp(view?.distance ?? 4.6, 3.2, 6);
     nextMini = 0;
     onArrival?.(id);
   }
@@ -470,7 +477,7 @@ export function startWalking({
       eye: cameraMode === "eye",
       iso: cameraMode === "iso",
       path,
-      distance,
+      distance: cameraMode === "iso" ? isoDistance : distance,
       pitch,
       live,
     };
