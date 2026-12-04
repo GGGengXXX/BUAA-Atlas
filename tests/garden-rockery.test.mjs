@@ -5,11 +5,11 @@ import { areas } from "../dist/geography.js";
 import { inside } from "../dist/terrain.js";
 
 test("the dry foot of the rockery blocks walking independently of the water", () => {
-  const foot = [541, 313];
+  const foot = [528, 335];
   const pond = areas.find((a) => a.id === "r11949167");
   assert.equal(inside(foot, pond.points), false);
   assert.equal(isWalkable(foot), false);
-  const path = [539, 313];
+  const path = [526, 335];
   assert.ok(isWalkable(path));
   assert.equal(canWalkSegment(path, foot), false);
   const stopped = slideMove(path, 2, 0);
@@ -18,7 +18,7 @@ test("the dry foot of the rockery blocks walking independently of the water", ()
 });
 
 test("the west bank remains open in both directions past the rockery", () => {
-  const path = [[533.5, 303.1], [536.3, 308.4], [538.5, 314.1], [540.6, 321.2], [542, 325.7]];
+  const path = [[510.8, 336.5], [516.8, 336], [523.9, 339.3], [527.3, 345.3]];
   for (const points of [path, [...path].reverse()]) {
     for (let i = 1; i < points.length; i++)
       assert.ok(canWalkSegment(points[i - 1], points[i]));
