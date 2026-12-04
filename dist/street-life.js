@@ -184,7 +184,6 @@ export function addStreetLife(scene, treePoints) {
     [915, 549, 9, 0.03],
     [779, 553, 7, 0.04],
     [808, 696, 6, 1.6],
-    [496, 676, 6, 1.58],
     [585, 449, 6, 0.04],
   ])
     parking(...args);

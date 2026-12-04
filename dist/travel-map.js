@@ -7,14 +7,13 @@ import {
 import { areas, bounds, campusOutline } from "./geography.js";
 
 // The travel map shares metre coordinates with the walk controller.
-export function travelMap(container, position, visit, follow) {
-  const canvas = document.createElement("canvas"),
-    readout = document.createElement("div");
+export function travelMap(container, position, visit, visitPoint, choices) {
+  const canvas = document.createElement("canvas");
   canvas.width = bounds.width;
   canvas.height = bounds.height;
-  canvas.setAttribute("aria-label", "校园目的地地图，亦可在地点列表中选择");
-  readout.className = "travel-destination";
-  container.append(canvas, readout);
+  canvas.setAttribute("aria-label", "校园传送地图。方向键选择地点，回车传送。");
+  canvas.tabIndex = 0;
+  container.append(canvas);
   const base = document.createElement("canvas");
   base.width = canvas.width;
   base.height = canvas.height;
@@ -73,8 +72,7 @@ export function travelMap(container, position, visit, follow) {
     g.stroke(path);
   }
   markOverhead(g);
-  let choices = [],
-    selected = null,
+  let selected = null,
     labelHits = [];
   let zoom = 1,
     centerX = canvas.width / 2,
@@ -141,7 +139,8 @@ export function travelMap(container, position, visit, follow) {
           ? priority.indexOf(p.id)
           : priority.length;
     const order = [...choices].sort((a, b) => rank(a) - rank(b));
-    ctx.font = "600 22px Microsoft YaHei,sans-serif";
+    const labelHeight = 28 / Math.sqrt(zoom);
+    ctx.font = "600 " + 22 / Math.sqrt(zoom) + "px Microsoft YaHei,sans-serif";
     ctx.textBaseline = "middle";
     for (const p of order) {
       const label = p.name
@@ -152,23 +151,23 @@ export function travelMap(container, position, visit, follow) {
           2,
           Math.min(canvas.width - w - 2, p.mapPoint[0] - w / 2),
         ),
-        y = p.mapPoint[1] - 36;
+        y = p.mapPoint[1] - labelHeight - 8 / zoom;
       if (
         placed.some(
           (r) =>
             x < r.x + r.w + 8 &&
             x + w > r.x - 8 &&
-            y < r.y + 30 &&
-            y + 30 > r.y,
+            y < r.y + labelHeight + 2 &&
+            y + labelHeight + 2 > r.y,
         )
       )
         continue;
       placed.push({ x, y, w });
-      labelHits.push({ x, y, w, p });
+      labelHits.push({ x, y, w, h: labelHeight, p });
       ctx.fillStyle = p === selected ? "#265a50" : "rgba(255,255,245,.87)";
-      ctx.fillRect(x, y, w, 28);
+      ctx.fillRect(x, y, w, labelHeight);
       ctx.fillStyle = p === selected ? "white" : "#2c443e";
-      ctx.fillText(label, x + 6, y + 14);
+      ctx.fillText(label, x + 6, y + labelHeight / 2);
     }
     if (position) {
       const [x, y] = position;
@@ -180,25 +179,6 @@ export function travelMap(container, position, visit, follow) {
       ctx.lineWidth = 3;
       ctx.stroke();
     }
-  }
-  function pick(p) {
-    selected = p;
-    readout.replaceChildren();
-    const title = document.createElement("strong");
-    title.textContent = p.name;
-    readout.append(title);
-    for (const [label, fn] of [
-      ["到这里", visit],
-      ["走过去", follow],
-    ]) {
-      if (!fn) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      button.onclick = () => fn(p.id);
-      readout.append(button);
-    }
-    draw();
   }
   function pointAt(e) {
     const r = canvas.getBoundingClientRect();
@@ -272,22 +252,41 @@ export function travelMap(container, position, visit, follow) {
     const rect = canvas.getBoundingClientRect(),
       [x, y] = pointAt(e);
     const label = labelHits.find(
-      (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + 28,
+      (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h,
     );
     if (label) {
-      pick(label.p);
+      visit(label.p.id);
       return;
     }
     const items = choices
       .map((p) => ({ p, d: Math.hypot(p.mapPoint[0] - x, p.mapPoint[1] - y) }))
       .sort((a, b) => a.d - b.d);
-    if (items[0]?.d < Math.max(14, (20 * canvas.width) / rect.width / zoom))
-      pick(items[0].p);
+    if (
+      items[0]?.d <
+      Math.min(16, Math.max(7, (10 * canvas.width) / rect.width / zoom))
+    ) {
+      visit(items[0].p.id);
+      return;
+    }
+    visitPoint([+x.toFixed(2), +y.toFixed(2)]);
   };
-  return (items) => {
-    choices = items.filter((p) => p.mapPoint);
-    selected = null;
-    readout.replaceChildren();
+  canvas.onkeydown = (e) => {
+    if (e.key === "Enter" && selected) {
+      e.preventDefault();
+      visit(selected.id);
+      return;
+    }
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key))
+      return;
+    e.preventDefault();
+    const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const next = selected ? choices.indexOf(selected) + (forward ? 1 : -1) : 0;
+    selected = choices[(next + choices.length) % choices.length];
+    [centerX, centerY] = selected.mapPoint;
+    bounded();
     draw();
+    document.querySelector("#map-message").textContent = selected.name;
   };
+  draw();
+  canvas.focus({ preventScroll: true });
 }
