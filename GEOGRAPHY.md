@@ -39,4 +39,14 @@
 
 立面、屋面材质和局部体量参照校方照片、Wikimedia Commons 历史照片及在线卫星影像。示意细节包括图书馆上部体量、体育馆折面屋顶、西区住宅屋脊和树冠。卫星影像用于视觉核对，发布包内只分发开放地理数据、获许可的照片及自绘资产。 [北航校园照片](https://ev.buaa.edu.cn/Impression_of_Beihang.htm) · [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)
 
-主楼与新主楼的部分窗格纹理来自 brianchenming 的实拍，依 CC BY 2.0 使用。博物馆正立面由 Shujianyang 的实拍透视校正并裁切，衍生贴图沿用 CC BY-SA 4.0。原作、拍摄日期、作者及许可链接见 [照片资料](dist/references.js)。三维窗格重复间距为建模近似。
+主楼的部分窗格纹理来自 brianchenming 的实拍，依 CC BY 2.0 使用。新主楼的石材窗墙采用 Nmnm77 的 [D 座立面原照](https://commons.wikimedia.org/wiki/File:SuiteDNewMainBuildingBUAA.JPG) 局部，经透视校正与裁切，衍生贴图沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。博物馆正立面由 Shujianyang 的实拍透视校正并裁切，衍生贴图沿用 CC BY-SA 4.0。原作、拍摄日期、作者及许可链接见 [照片资料](dist/references.js)。三维窗格重复间距为建模近似。
+
+## 步行视角与实景校对
+
+入口视角选在主楼前广场东侧的南侧步道。大道采用两条石材步道、中央草带、成行悬铃木和 36 处投影灯。树高、铺装分块、树池细部及灯具按照片近似。主楼前立面增加檐口、顶层窗列、柱式、门匾和台阶石栏；图书馆南面增加分层窗墙，新主楼连桥可从庭院或北立面辨认。[主楼景观改造](https://zwb.buaa.edu.cn/info/1368/3986.htm) · [主楼群修缮](https://zwb.buaa.edu.cn/info/1244/3982.htm)
+
+校园步行路网使用 OSM 共享道路节点。自动步行保留真实道路的连通关系，角色手动移动受校界、实体建筑和水面的约束。新主楼北侧高位连桥下方保留通行开口。小地图中的树冠、窗格和铺装不具备测绘精度。
+
+本版在轮廓原始属性上叠加 9 栋建筑的[校方高度或层数](dist/height-evidence.js)。有米数时使用原值，仅有层数时以每层 3.3 米换算。四号楼按中央主体层数表达；校友之家采用原北配楼屋面资料。页面的还原说明按应用上述依据后的建筑数据计算数量。
+
+实拍全景使用[北航招生网](https://zs.buaa.edu.cn/)提供的[学院路校区《漫校园》](https://www.720yun.com/vr/b9ejzgwnvv6?s=15110324)原站播放器，作者 360教育在线，来源 720云。八处独立入口覆盖东门、主楼、图书馆、绿园、新主楼、博物馆、体育馆、体育场。拍摄时段各异。在线播放器保留原作链接和署名，本项目不重新分发全景素材。

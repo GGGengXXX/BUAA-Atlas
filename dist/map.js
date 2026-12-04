@@ -1,3 +1,4 @@
+import { startWalking } from "./walk.js";
 import { bounds, buildings, stops, projection } from "./geography.js";
 import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
 import { makeModel } from "./model.js";
@@ -6,7 +7,7 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const halfPi = Math.PI / 2,
   bearing0 = 0.56,
   elevation0 = 0.69;
-export function startMap({ select, inspect, notify, status, skins }) {
+export function startMap({ select, inspect, notify, status, skins, openReal }) {
   const canvas = document.querySelector("#map"),
     area = canvas.parentElement,
     markers = document.querySelector("#markers");
@@ -30,7 +31,7 @@ export function startMap({ select, inspect, notify, status, skins }) {
   let width = 0,
     height = 0,
     model,
-    mode = "model",
+    mode = "walk",
     active = "main",
     labels = true,
     frame = 0,
@@ -47,6 +48,14 @@ export function startMap({ select, inspect, notify, status, skins }) {
     v.bearing = 0;
     v.tilt = halfPi;
   }
+  const walker = startWalking({
+    schedule,
+    interact: openReal,
+    notify,
+    active: () => mode === "walk" && document.body.dataset.surface === "map",
+    groundPoint: (x, y) => model?.groundPoint(x, y, width, height),
+  });
+  let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
   for (const s of stops) {
@@ -124,7 +133,7 @@ export function startMap({ select, inspect, notify, status, skins }) {
   }
   function draw(time) {
     frame = 0;
-    if (!width || !height) return;
+    if (!width || !height || !visible) return;
     if (motion) {
       const k = clamp((time - motion.time) / motion.duration, 0, 1),
         t = 1 - Math.pow(1 - k, 3);
@@ -134,6 +143,23 @@ export function startMap({ select, inspect, notify, status, skins }) {
     }
     flat.hidden = mode !== "plan";
     canvas.style.opacity = mode === "plan" ? "0" : "1";
+    if (mode === "walk") {
+      const state = walker.tick(time);
+      model.renderWalk(state, width, height, v.trees);
+      document.querySelector("#coords").textContent =
+        (
+          projection.originLat -
+          state.z / projection.metersPerDegreeLat
+        ).toFixed(5) +
+        "° N  /  " +
+        (
+          projection.originLon +
+          state.x / projection.metersPerDegreeLon
+        ).toFixed(5) +
+        "° E";
+      if (state.live) schedule();
+      return;
+    }
     if (mode === "model") model.render(v, width, height);
     else drawFlat();
     const occupied = [],
@@ -238,6 +264,10 @@ export function startMap({ select, inspect, notify, status, skins }) {
     limit();
   }
   function zoom(factor, px = width / 2, py = height / 2) {
+    if (mode === "walk") {
+      walker.zoom(factor);
+      return;
+    }
     motion = null;
     const a = unproject(px, py);
     v.span = clamp(v.span * factor, 65, 1900);
@@ -248,11 +278,18 @@ export function startMap({ select, inspect, notify, status, skins }) {
     schedule();
   }
   function setMode(newMode) {
-    if (newMode === "model" && !model) {
+    if (newMode !== "plan" && !model) {
       notify("当前设备使用平面地图，可继续查看全部地标。");
       return;
     }
     if (newMode !== mode) {
+      if (mode === "walk") {
+        const [x, y] = walker.overview();
+        v.x = x;
+        v.y = y;
+        v.span = 480;
+        walker.stop();
+      }
       mode = newMode;
       v.bearing = newMode === "model" ? bearing0 : 0;
       v.tilt = newMode === "model" ? elevation0 : halfPi;
@@ -263,7 +300,15 @@ export function startMap({ select, inspect, notify, status, skins }) {
       .forEach((b) =>
         b.setAttribute("aria-pressed", String(b.dataset.mode === mode)),
       );
-    status(mode === "model" ? "三维校园" : "平面地图");
+    area.classList.toggle("is-walking", mode === "walk");
+    document.body.classList.toggle("is-walking", mode === "walk");
+    document.querySelector(".map-tip span").textContent =
+      mode === "walk"
+        ? "WASD 移动 · 拖动环视 · 点路面前往"
+        : "拖动平移 · 右键旋转 · 滚轮缩放";
+    status(
+      mode === "walk" ? "校园漫步" : mode === "model" ? "校园鸟瞰" : "平面地图",
+    );
     schedule();
   }
   function resize() {
@@ -320,13 +365,17 @@ export function startMap({ select, inspect, notify, status, skins }) {
         d2 = Math.hypot(p[0] - other[0], p[1] - other[1]);
       if (d1 > 3 && d2 > 3)
         zoom(d1 / d2, (p[0] + other[0]) / 2, (p[1] + other[1]) / 2);
-      pan((p[0] - old[0]) / 2, (p[1] - old[1]) / 2);
+      if (mode !== "walk") pan((p[0] - old[0]) / 2, (p[1] - old[1]) / 2);
       schedule();
       return;
     }
     if (Math.hypot(p[0] - sequence.p[0], p[1] - sequence.p[1]) > 3)
       sequence.drag = true;
     if (sequence.drag) {
+      if (mode === "walk") {
+        walker.look(p[0] - old[0], p[1] - old[1]);
+        return;
+      }
       if (sequence.rotate) {
         v.bearing -= (p[0] - old[0]) * 0.007;
         if (mode === "model")
@@ -336,6 +385,10 @@ export function startMap({ select, inspect, notify, status, skins }) {
     }
   };
   function pick(px, py) {
+    if (mode === "walk") {
+      walker.aim(px, py);
+      return;
+    }
     const groundPoint = unproject(px, py),
       c = Math.cos(v.bearing),
       s = Math.sin(v.bearing),
@@ -386,6 +439,7 @@ export function startMap({ select, inspect, notify, status, skins }) {
     { passive: false },
   );
   canvas.onkeydown = (e) => {
+    if (mode === "walk") return;
     const k = e.key.toLowerCase();
     if (
       ![
@@ -418,8 +472,12 @@ export function startMap({ select, inspect, notify, status, skins }) {
   document.querySelector("#north").onclick = () =>
     animate({ bearing: Math.round(v.bearing / (2 * Math.PI)) * 2 * Math.PI });
   document.querySelector("#rotate").onclick = () =>
-    animate({ bearing: v.bearing + Math.PI / 6 });
+    mode === "walk"
+      ? walker.look(-70, 0)
+      : animate({ bearing: v.bearing + Math.PI / 6 });
+  document.querySelector("#walk-mini-open").onclick = () => setMode("model");
   document.querySelector("#overview").onclick = () => {
+    if (mode === "walk") setMode("model");
     const pts = [
         [0, 0],
         [bounds.width, 0],
@@ -459,14 +517,51 @@ export function startMap({ select, inspect, notify, status, skins }) {
     setMode("plan");
     notify("三维渲染暂停，已切换到平面地图。");
   });
+  window.addEventListener("keydown", (e) => {
+    if (
+      e.key.toLowerCase() !== "m" ||
+      e.repeat ||
+      document.body.dataset.surface !== "map" ||
+      document.querySelector("dialog[open]") ||
+      ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)
+    )
+      return;
+    e.preventDefault();
+    setMode(mode === "walk" ? "plan" : model ? "walk" : "plan");
+  });
   setMode(mode);
   if (renderError)
     setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
   return {
+    setMode,
+    setVisible(value) {
+      visible = value;
+      if (!visible) {
+        walker.stop();
+        motion = null;
+      } else schedule();
+    },
+    walkTo(id) {
+      if (!model) {
+        setMode("plan");
+        this.select(id, true);
+        return;
+      }
+      setMode("walk");
+      walker.go(id);
+      active = id;
+      document.querySelector("#walk-title").textContent =
+        stopLookup.get(id)?.name || "学院路校区";
+      schedule();
+    },
     select(id, focus = false) {
       active = id;
       const stop = stopLookup.get(id);
       selectedRoof = stop?.buildingId || null;
+      if (focus && stop && mode === "walk") {
+        this.walkTo(id);
+        return;
+      }
       if (focus && stop)
         animate({ x: stop.x, y: stop.y, span: Math.min(v.span, 235) });
       else schedule();

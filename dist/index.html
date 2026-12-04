@@ -9,13 +9,14 @@
     <meta name="theme-color" content="#162d38" />
     <meta
       name="description"
-      content="依据真实建筑轮廓与路网，浏览北京航空航天大学学院路校区的三维校园与地标实景。"
+      content="从实拍全景走进北航学院路校区，在同一地标切换建筑近景、历史照片和校园地图。"
     />
     <title>北航漫游 · 学院路校区</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./reality.css" />
     <link rel="icon" href="data:," />
   </head>
-  <body>
+  <body data-surface="map">
     <header class="topbar">
       <div class="brand">
         <span class="logo"><i data-i="campus"></i></span>
@@ -25,8 +26,10 @@
         </div>
       </div>
       <nav aria-label="主导航">
-        <button class="tab active" id="map-tab">
-          <i data-i="map"></i>校园地图</button
+        <button class="tab active" id="map-tab" aria-pressed="true">
+          <i data-i="map"></i>校园漫游</button
+        ><button class="tab" id="real-tab" aria-pressed="false">
+          <i data-i="camera"></i>实景对照</button
         ><button class="tab" id="catalog"><i data-i="grid"></i>地标索引</button>
       </nav>
       <button id="help" class="help">
@@ -34,12 +37,95 @@
       </button>
     </header>
     <main>
+      <section id="reality" aria-label="校园实景观察">
+        <div class="photo-stage">
+          <div
+            id="photo-view"
+            tabindex="0"
+            aria-label="实景照片，可使用加减号缩放，放大后拖动查看"
+          >
+            <img
+              id="real-photo"
+              src="./photos/main.jpg"
+              alt="主楼正立面"
+              fetchpriority="high"
+            />
+          </div>
+          <div class="stage-loc"><span></span>学院路校区 · 北京</div>
+          <div class="stage-tools">
+            <button id="pic-plus" aria-label="放大照片" title="放大照片">
+              ＋</button
+            ><button id="pic-minus" aria-label="缩小照片" title="缩小照片">
+              −</button
+            ><button
+              id="pic-fit"
+              aria-label="显示完整照片"
+              title="显示完整照片"
+            >
+              <i data-i="fit"></i>
+            </button>
+          </div>
+          <div class="stage-caption">
+            <div class="stage-meta" id="real-meta"></div>
+            <h2 id="real-title">教学主楼</h2>
+            <p id="real-detail"></p>
+            <div class="stage-actions">
+              <button id="launch-vr" class="launch">
+                <i data-i="rotate"></i>进入实拍全景</button
+              ><button id="in-model" class="glass">
+                <i data-i="cube"></i>对照三维模型
+              </button>
+            </div>
+          </div>
+          <small class="real-credit" id="real-credit"></small>
+        </div>
+        <div id="pano-stage" hidden>
+          <div class="pano-bar">
+            <button id="close-vr">返回照片</button
+            ><span>360教育在线 · 720云</span
+            ><a id="pano-original" target="_blank" rel="noopener noreferrer"
+              >打开原作</a
+            >
+          </div>
+          <div id="pano-mount"></div>
+          <small class="pano-network"
+            >全景由 720云
+            在线提供。加载较慢时，可打开原作或返回本地实拍。</small
+          >
+        </div>
+      </section>
       <section class="map-area" aria-label="学院路校区互动地图">
         <canvas
           id="map"
           tabindex="0"
           aria-label="校园模型。方向键平移，Q 和 E 旋转，加减号缩放。"
         ></canvas>
+        <div class="walk-hud">
+          <button
+            class="walk-minimap"
+            id="walk-mini-open"
+            title="展开校园鸟瞰图"
+          >
+            <canvas
+              id="walk-mini"
+              width="240"
+              height="174"
+              aria-label="角色附近的小地图"
+            ></canvas
+            ><span id="walk-location">主楼附近</span>
+          </button>
+          <div class="walk-place">
+            <span class="eyebrow">北京航空航天大学 · 学院路校区</span>
+            <h2 id="walk-title">教学主楼</h2>
+          </div>
+        </div>
+        <div class="walk-actions">
+          <button id="walk-interact">查看校园实景</button
+          ><button id="walk-view" title="切换第一或第三人称">
+            切换视角 <kbd>V</kbd>
+          </button>
+        </div>
+        <div id="walk-pad" aria-label="移动摇杆"><b id="walk-stick"></b></div>
         <div id="markers" aria-label="地图地标"></div>
         <div class="map-title">
           <div class="eyebrow"><b></b> CAMPUS ATLAS</div>
@@ -47,8 +133,10 @@
           <span>北京航空航天大学</span>
         </div>
         <div class="mode-switch" aria-label="地图视角">
-          <button data-mode="model" aria-pressed="true">
-            <i data-i="cube"></i>三维</button
+          <button data-mode="walk" aria-pressed="true">
+            <i data-i="pin"></i>步行</button
+          ><button data-mode="model" aria-pressed="false">
+            <i data-i="cube"></i>鸟瞰</button
           ><button data-mode="plan" aria-pressed="false">
             <i data-i="map"></i>平面
           </button>
@@ -111,6 +199,18 @@
           </div>
         </div>
         <div id="panel-content"></div>
+        <div id="real-guide">
+          <div class="guide-intro">
+            <span class="eyebrow">CAMPUS WALK</span>
+            <h2>校园观察点</h2>
+            <p>选择地点，从现场看校园。</p>
+          </div>
+          <div id="station-list"></div>
+          <div id="extra-photos" hidden></div>
+          <button id="view-sources" class="source-detail">
+            查看此地影像来源
+          </button>
+        </div>
       </aside>
     </main>
     <footer>

@@ -1,3 +1,7 @@
+import { canWalkSegment } from "./walk-network.js";
+import { addLandmarkDetails } from "./landmark-detail.js";
+import { addAxisScene, makeNearbyTrees } from "./axis-scene.js";
+import { createStudent } from "./walk.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings, fixtures } from "./geography.js";
 import { extent } from "./terrain.js";
@@ -198,7 +202,7 @@ function architecture(scene, renderer, skins) {
       );
       continue;
     }
-    addVolume(b);
+    addVolume(b.name === "新主楼会议中心" ? { ...b, kind: "library" } : b);
   }
   for (const [kind, group] of chunks) {
     const mat = new T.MeshLambertMaterial({
@@ -208,6 +212,7 @@ function architecture(scene, renderer, skins) {
       vertexColors: true,
       side: T.DoubleSide,
     });
+    if (kind === "modern" && skins.modern) mat.map.repeat.set(1 / 8, 1 / 6);
     scene.add(meshBucket(group, mat));
   }
   scene.add(
@@ -387,18 +392,78 @@ function architecture(scene, renderer, skins) {
       }
     }
     if (b.name === "新主楼会议中心") {
+      // The photo shows raised lawns, square skylights and perimeter railings on the terrace.
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 256;
+      const g = tile.getContext("2d");
+      g.fillStyle = "#bdb9a9";
+      g.fillRect(0, 0, 256, 256);
+      for (let row = 0; row < 8; row++)
+        for (let col = -1; col < 8; col++) {
+          const shade = (row * 13 + col * 5 + 32) % 11;
+          g.fillStyle =
+            "rgb(" +
+            (199 + shade) +
+            "," +
+            (195 + shade) +
+            "," +
+            (181 + shade) +
+            ")";
+          g.fillRect(col * 40 + (row % 2) * 20 + 0.7, row * 32 + 0.7, 39, 31);
+        }
+      const paving = texture(tile, renderer, true);
+      paving.repeat.set(24, 23);
+      const terrace = new T.Mesh(
+        new T.PlaneGeometry(69, 61.5),
+        new T.MeshLambertMaterial({ map: paving }),
+      );
+      terrace.rotation.order = "YXZ";
+      terrace.rotation.set(-Math.PI / 2, 0.025, 0, "YXZ");
+      terrace.position.set(cx, h + 0.03, cz);
+      terrace.receiveShadow = true;
+      scene.add(terrace);
+      const lower = new T.Mesh(
+        new T.PlaneGeometry(125, 99),
+        new T.MeshLambertMaterial({ map: paving }),
+      );
+      lower.rotation.set(-Math.PI / 2, 0.025, 0, "YXZ");
+      lower.position.set(cx, 0.018, cz + 6);
+      lower.receiveShadow = true;
+      scene.add(lower);
       for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 4; j++)
+        for (let j = 0; j < 3; j++) {
+          const bx = cx + (i - 1) * 17,
+            bz = cz + (j - 1) * 14;
+          if (i === 2 && j === 0) {
+            box(bx, h + 0.55, bz, 11.5, 1.1, 7.5, "#93acb0", 0.025);
+            continue;
+          }
+          box(bx, h + 0.13, bz, 14, 0.26, 9.6, "#b6ae98", 0.025);
+          box(bx, h + 0.31, bz, 13.6, 0.32, 9.2, "#688852", 0.025);
+          if ((i + j) % 2 === 0) {
+            const shrub = new T.Mesh(
+              new T.ConeGeometry(0.95, 3.6, 10),
+              material("#527250"),
+            );
+            shrub.position.set(bx + 5.2, h + 2.18, bz + 2);
+            shrub.castShadow = true;
+            scene.add(shrub);
+          }
+        }
+      for (const direction of [-1, 1]) {
+        const oz = cz + direction * 30;
+        box(cx, h + 1.14, oz, 69, 0.12, 0.12, "#878a83", 0.025);
+        for (let i = -8; i <= 8; i++)
           box(
-            cx + (i - 1) * 14,
-            h + 0.3,
-            cz + (j - 1.5) * 10,
-            10,
-            0.57,
-            6,
-            "#779168",
-            0.03,
+            cx + i * 4,
+            h + 0.59,
+            oz - i * 4 * 0.025,
+            0.12,
+            1.15,
+            0.12,
+            "#8b8e87",
           );
+      }
     }
   }
   scene.add(
@@ -563,7 +628,7 @@ export function makeModel(canvas, ground, treePoints, skins) {
   const hemi = new T.HemisphereLight(0xf5f9ff, 0xc7c8b9, 1.62);
   scene.add(hemi);
   const sun = new T.DirectionalLight("#fff9f1", 1.95);
-  sun.position.set(130, 950, 1000);
+  sun.position.set(1050, 900, 800);
   sun.target.position.set(550, 0, 480);
   scene.add(sun, sun.target);
   sun.castShadow = true;
@@ -588,14 +653,114 @@ export function makeModel(canvas, ground, treePoints, skins) {
   floor.receiveShadow = true;
   scene.add(floor);
   architecture(scene, r, skins);
-  const forest = vegetation(treePoints);
+  addLandmarkDetails(scene);
+  const axisGroup = new T.Group();
+  const axisTrees = addAxisScene(axisGroup);
+  scene.add(axisGroup);
+  const avatar = createStudent();
+  scene.add(avatar.group);
+  const surrounding = treePoints.filter(
+    ([x, z]) =>
+      !(
+        x > 914 &&
+        x < 1048 &&
+        Math.abs(z - (266.05 - 0.03634 * (x - 945.05))) < 32
+      ),
+  );
+  const forest = vegetation(surrounding),
+    nearTrees = makeNearbyTrees(surrounding);
+  scene.add(nearTrees.group);
+  const savedMatrices = forest.children.map((mesh) =>
+    mesh.instanceMatrix.array.slice(),
+  );
+  let closeTreeIds = [];
+  function updateTrees(x, z, enabled) {
+    const ids = nearTrees.update(x, z, enabled);
+    if (!ids) return;
+    for (let j = 0; j < forest.children.length; j++) {
+      const mesh = forest.children[j],
+        copies = j === 0 ? 1 : 3,
+        matrices = mesh.instanceMatrix.array;
+      for (const id of closeTreeIds) {
+        let offset = 16 * id * copies;
+        matrices.set(
+          savedMatrices[j].subarray(offset, offset + 16 * copies),
+          offset,
+        );
+      }
+      for (const id of ids) {
+        let offset = 16 * id * copies;
+        matrices.fill(0, offset, offset + 16 * copies);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    closeTreeIds = ids;
+    r.shadowMap.needsUpdate = true;
+  }
   scene.add(forest);
-  const vector = new T.Vector3();
+  const vector = new T.Vector3(),
+    perspective = new T.PerspectiveCamera(56, 1, 0.13, 1650);
+  const skyCanvas = document.createElement("canvas");
+  skyCanvas.width = 1024;
+  skyCanvas.height = 512;
+  const skyCtx = skyCanvas.getContext("2d"),
+    gradient = skyCtx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, "#548fbc");
+  gradient.addColorStop(0.28, "#85b6d7");
+  gradient.addColorStop(0.49, "#d0e2e5");
+  gradient.addColorStop(0.59, "#e6ebe2");
+  gradient.addColorStop(1, "#8fa18a");
+  skyCtx.fillStyle = gradient;
+  skyCtx.fillRect(0, 0, 1024, 512);
+  const skyMap = texture(skyCanvas, r);
+  skyMap.mapping = T.EquirectangularReflectionMapping;
+  const mapSky = new T.Color("#dce1d7");
+  let shading = "overview",
+    shadowX = 0,
+    shadowZ = 0;
+  function lightView(x, z, walk) {
+    if (
+      shading === (walk ? "walk" : "overview") &&
+      (!walk || Math.hypot(x - shadowX, z - shadowZ) < 12)
+    )
+      return;
+    shading = walk ? "walk" : "overview";
+    shadowX = x;
+    shadowZ = z;
+    const reach = walk ? 93 : 790;
+    sun.position.set(x + 500, 900, z + 320);
+    sun.target.position.set(x, 0, z);
+    Object.assign(sun.shadow.camera, {
+      left: -reach,
+      right: reach,
+      top: reach,
+      bottom: -reach,
+    });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = walk ? 0.085 : 0.35;
+    r.shadowMap.needsUpdate = true;
+  }
+  const haze = new T.FogExp2("#c6d9dc", 0.0013);
+  const ray = new T.Raycaster(),
+    plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  function foliage(visible) {
+    if (forest.visible !== visible) {
+      forest.visible = visible;
+      axisTrees.visible = visible;
+      r.shadowMap.needsUpdate = true;
+    }
+  }
+
   return {
     resize(w, h) {
       r.setSize(w, h, false);
     },
     render(v, w, h) {
+      scene.background = mapSky;
+      scene.fog = null;
+      avatar.group.visible = false;
+      updateTrees(0, 0, false);
+      lightView(550, 480, false);
       const a = w / h;
       camera.left = (-v.span * a) / 2;
       camera.right = (v.span * a) / 2;
@@ -611,9 +776,69 @@ export function makeModel(canvas, ground, treePoints, skins) {
       camera.updateMatrixWorld();
       if (forest.visible !== v.trees) {
         forest.visible = v.trees;
+        axisTrees.visible = v.trees;
         r.shadowMap.needsUpdate = true;
       }
       r.render(scene, camera);
+    },
+    renderWalk(s, w, h, trees) {
+      avatar.pose(s.x, s.z, s.avatarYaw, s.phase, s.walking);
+      avatar.group.visible = !s.eye;
+      perspective.aspect = w / h;
+      perspective.fov = s.eye ? 72 : w / h < 0.8 ? 77 : 56;
+      const sx = Math.sin(s.bearing),
+        sz = Math.cos(s.bearing);
+      if (s.eye) {
+        perspective.position.set(s.x, 1.68, s.z);
+        perspective.lookAt(
+          s.x - sx * 14,
+          1.68 + (s.pitch - 0.28) * 18,
+          s.z - sz * 14,
+        );
+      } else {
+        const origin = [s.x, s.z],
+          clear = (d) => canWalkSegment(origin, [s.x + sx * d, s.z + sz * d]);
+        let d = s.distance;
+        if (!clear(d)) {
+          let lo = 0,
+            hi = d;
+          for (let i = 0; i < 7; i++) {
+            const mid = (lo + hi) / 2;
+            if (clear(mid)) lo = mid;
+            else hi = mid;
+          }
+          d = Math.max(0.15, lo - 0.35);
+          avatar.group.visible = d > 1.35;
+        }
+        perspective.position.set(
+          s.x + sx * d,
+          1.2 + Math.max(-0.3, Math.sin(s.pitch) * d),
+          s.z + sz * d,
+        );
+        perspective.lookAt(
+          s.x - sx * d * 0.75,
+          1.4 + d * 0.18,
+          s.z - sz * d * 0.75,
+        );
+      }
+      perspective.updateProjectionMatrix();
+      perspective.updateMatrixWorld();
+      scene.background = skyMap;
+      scene.fog = haze;
+      updateTrees(s.x, s.z, trees);
+      lightView(s.x, s.z, true);
+      foliage(trees);
+      r.render(scene, perspective);
+    },
+    groundPoint(px, py, w, h) {
+      ray.setFromCamera(
+        { x: (px / w) * 2 - 1, y: 1 - (py / h) * 2 },
+        perspective,
+      );
+      const hit = ray.ray.intersectPlane(plane, vector);
+      return hit && hit.distanceTo(perspective.position) < 450
+        ? [hit.x, hit.z]
+        : null;
     },
     project(x, y, h, w, height) {
       vector.set(x, h, y).project(camera);

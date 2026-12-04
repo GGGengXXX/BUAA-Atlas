@@ -1,7 +1,28 @@
+import { setupReality, hasStation } from "./reality.js";
+import { heightEvidence } from "./height-evidence.js";
 import { stops, buildings, roads, areas, projection } from "./geography.js";
 import { references } from "./references.js";
 import { startMap } from "./map.js";
 
+// Keep survey measurements ahead of estimates; official storey counts use the existing 3.3 m convention.
+for (const b of buildings) {
+  const source = heightEvidence[b.id];
+  if (!source) continue;
+  if (source.meters != null) {
+    b.height = source.meters;
+    b.heightSource = "height";
+  } else if (b.heightSource !== "height") {
+    b.height = Number((source.levels * 3.3).toFixed(1));
+    b.heightSource = "levels";
+  }
+  b.levels = source.levels;
+}
+const heightCounts = Object.fromEntries(
+  ["height", "levels", "estimated"].map((k) => [
+    k,
+    buildings.filter((b) => b.heightSource === k).length,
+  ]),
+);
 const icons = {
   campus:
     '<path d="M2 20h20M3 18h18M4 18V9h5v9m6 0V9h5v9M9 18V6l3-3 3 3v12M7 11v1m0 2v1m10-4v1m0 2v1M11 9h2m-2 3h2m-2 6v-3h2v3"/>',
@@ -127,6 +148,7 @@ const earth = (lat, lon) =>
 const osm = "https://www.openstreetmap.org/copyright";
 let selected = "main",
   explorer,
+  reality,
   toastTimer;
 function notify(t) {
   const n = $("#toast");
@@ -204,7 +226,7 @@ function evidence(s) {
       "。" +
       esc(ref.modifications) +
       (["main", "museum", "newmain"].includes(s.id)
-        ? "；模型还使用按立面透视校正裁切的照片局部，沿用原作许可。"
+        ? "；模型还使用透视校正的立面局部。各贴图的作者与许可见还原说明。"
         : "。") +
       "</p>"
     : "";
@@ -241,6 +263,8 @@ function choose(id, focus = false) {
   const s = stops.find((q) => q.id === id);
   if (!s) return;
   selected = id;
+  if (document.body.dataset.surface === "real" && !hasStation(id))
+    surface("map");
   const ref = references[id],
     i = stops.indexOf(s) + 1,
     b = buildings.find((q) => q.id === s.buildingId),
@@ -293,6 +317,9 @@ function choose(id, focus = false) {
     "° E<br>" +
     s.lat.toFixed(5) +
     "° N</dd></div></dl>" +
+    (hasStation(id)
+      ? '<button id="jump-real" class="secondary reality-compare">进入此地实拍全景</button>'
+      : "") +
     neighbors(s.x, s.y, id) +
     (ref.photo
       ? '<small class="photo-credit">摄影 ' +
@@ -308,15 +335,28 @@ function choose(id, focus = false) {
     bringMap();
   };
   $("#ref").onclick = () => evidence(s);
+  const startHere = document.createElement("button");
+  startHere.className = "secondary reality-compare";
+  startHere.textContent = "从这里开始步行";
+  startHere.onclick = () => {
+    surface("map");
+    explorer?.walkTo(id);
+    bringMap();
+  };
+  content.querySelector(".action-row").after(startHere);
+  if ($("#jump-real")) $("#jump-real").onclick = () => showReal(id, true);
   bindNeighbors();
-  explorer?.select(id, focus);
+  explorer?.select(id, focus && document.body.dataset.surface === "map");
+  if (document.body.dataset.surface === "real") reality?.select(id);
   if (focus) bringMap();
   $("#panel").scrollTop = 0;
 }
 function bringMap() {
   if (innerWidth <= 700)
     document
-      .querySelector(".map-area")
+      .querySelector(
+        document.body.dataset.surface === "real" ? "#reality" : ".map-area",
+      )
       .scrollIntoView({ block: "start", behavior: "instant" });
 }
 function inspect(b) {
@@ -346,6 +386,13 @@ function inspect(b) {
     earth(lat, lon) +
     '">影像对照</a></div>' +
     neighbors(x, y, null);
+  const source = heightEvidence[b.id];
+  if (source) {
+    const row = document.createElement("p");
+    row.className = "photo-credit";
+    row.innerHTML = link(source.url, source.title);
+    content.append(row);
+  }
   $("#focus").onclick = () => {
     explorer.focus(x, y);
     bringMap();
@@ -399,10 +446,44 @@ function catalog() {
   if (innerWidth > 700) input.focus();
 }
 $("#catalog").onclick = catalog;
+function surface(which) {
+  document.body.dataset.surface = which;
+  for (const [id, type] of [
+    ["map-tab", "map"],
+    ["real-tab", "real"],
+  ]) {
+    const btn = document.getElementById(id);
+    btn.classList.toggle("active", which === type);
+    btn.setAttribute("aria-pressed", String(which === type));
+  }
+  explorer?.setVisible(which === "map");
+  if (which === "map") {
+    reality?.close();
+    $("#state").textContent =
+      (explorer?.mode === "walk" ? "校园漫步" : "校园地图") + " · 学院路校区";
+  } else {
+    $("#state").textContent = "实景对照 · 学院路校区";
+    $("#coords").textContent = "";
+  }
+}
+function showReal(id, play = false) {
+  if (!hasStation(id)) {
+    evidence(stops.find((s) => s.id === id));
+    return;
+  }
+  surface("real");
+  choose(id, false);
+  if (play) reality.playInitial();
+  bringMap();
+}
 $("#map-tab").onclick = () => {
+  surface("map");
+  if (explorer?.mode === "walk") explorer.walkTo(selected);
   bringMap();
   $("#map").focus({ preventScroll: true });
 };
+$("#real-tab").onclick = () =>
+  showReal(hasStation(selected) ? selected : "main");
 $("#prev").onclick = () =>
   choose(
     stops[
@@ -425,7 +506,7 @@ $("#help").onclick = () =>
   openModal(
     "MAP CONTROLS",
     "使用指南",
-    '<div class="copy"><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
+    '<div class="copy"><h3>在校园里走走</h3><p>WASD 或方向键移动，Shift 加速，点可达的路面会沿道路前往。拖动转向，Q / E 环视，V 切换第一和第三人称。手机可用左下摇杆。点左上角小地图展开鸟瞰，地标索引可直达地点。</p><h3>现场对照</h3><p>在地标附近按 F 或点击实景按钮，可打开北航招生网采用的 720 云实拍机位。播放全景需要联网。</p><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
   );
 $("#credits").onclick = () =>
   openModal(
@@ -441,7 +522,13 @@ $("#credits").onclick = () =>
       link(osm, "© OpenStreetMap contributors") +
       " · " +
       link("https://opendatacommons.org/licenses/odbl/1-0/", "ODbL 1.0") +
-      ' · <a href="./geography.js" download>校园矢量数据</a> · <a href="./context-roads.js" download>周边路网</a> · <a href="./podium.js" download>连桥体量</a></p><h3>体量与外观</h3><p>8 个体量有明确高度，10 个按层数换算，136 个按类别估算。窗格、屋顶、展品、跑道线及补绘树冠为参考示意。立面与历史照片可逐点对照。</p><ul class="refs"><li>' +
+      ' · <a href="./geography.js" download>校园矢量数据</a> · <a href="./context-roads.js" download>周边路网</a> · <a href="./podium.js" download>连桥体量</a></p><h3>体量与外观</h3><p>' +
+      heightCounts.height +
+      " 个体量有明确高度，" +
+      heightCounts.levels +
+      " 个按层数换算，" +
+      heightCounts.estimated +
+      ' 个按类别估算。窗格、屋顶、展品、跑道线及补绘树冠为参考示意。立面与历史照片可逐点对照。</p><ul class="refs"><li>' +
       link(schoolMap, "北航国际合作部 · 学院路校区平面图（2015）") +
       "</li><li>" +
       link(axis, "北航总务部 · 教学轴线与历史教学区") +
@@ -449,7 +536,12 @@ $("#credits").onclick = () =>
       link(mainGroup, "北航总务部 · 主楼群") +
       "</li><li>" +
       link(newmain, "北航 · 新主楼结构与高度") +
-      "</li></ul><h3>实景资料</h3><p>7 张历史实拍来自 Wikimedia Commons。各地标的“实景对照”列有拍摄年份、作者、原作和许可。其余 3 处以示意图配校方实景报道。</p><h3>参考项目</h3><p>" +
+      "</li></ul><h3>实景资料</h3><p>本地实拍来自 Wikimedia Commons，全景来自 360教育在线在 720云发布并由北航招生网链接的《漫校园》。各地标的“实景对照”列有拍摄年份、作者、原作和许可。新主楼立面使用 Nmnm77 摄影的《SuiteDNewMainBuildingBUAA.JPG》局部，经裁切与透视校正，沿用 CC BY-SA 3.0。" +
+      link(
+        "https://commons.wikimedia.org/wiki/File:SuiteDNewMainBuildingBUAA.JPG",
+        "立面照片原作",
+      ) +
+      "。</p><h3>参考项目</h3><p>" +
       link("https://hibuaa.com/", "HiBUAA 学院路像素校园") +
       "</p></div>",
   );
@@ -457,7 +549,7 @@ const skins = {};
 await Promise.all(
   Object.entries({
     main: "main-window",
-    modern: "newmain-window",
+    modern: "newmain-facade",
     museumFront: "museum-front",
   }).map(async ([key, file]) => {
     const img = new Image();
@@ -470,12 +562,23 @@ await Promise.all(
     }
   }),
 );
+reality = setupReality({
+  onSelect: (id) => choose(id, true),
+  onModel: (id) => {
+    surface("map");
+    choose(id, false);
+    explorer.walkTo(id);
+    bringMap();
+  },
+  onSources: (id) => evidence(stops.find((s) => s.id === id)),
+});
 choose("main");
 explorer = startMap({
   skins,
+  openReal: (id) => showReal(id, false),
   select: choose,
   inspect,
   notify,
   status: (t) => ($("#state").textContent = t + " · 学院路校区"),
 });
-explorer.select("main");
+explorer.walkTo("main");
