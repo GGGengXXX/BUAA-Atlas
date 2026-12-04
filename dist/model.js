@@ -40,7 +40,8 @@ import { addSportsDetail } from "./sports-detail.js";
 import { addGardenDetail, replacesGardenTree } from "./garden-detail.js";
 import { canWalkSegment } from "./walk-network.js";
 import { addLandmarkDetails } from "./landmark-detail.js";
-import { addAxisScene, makeNearbyTrees } from "./axis-scene.js";
+import { addAxisScene, makeNearbyTrees, foliageMaps } from "./axis-scene.js";
+import { crownGeometry, crownLobe } from "./tree-crown.js";
 import { createStudent } from "./walk.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings, trees as recordedTrees } from "./geography.js";
@@ -420,22 +421,26 @@ function vegetation(positions) {
     dummy = new T.Object3D();
   const trunk = new T.InstancedMesh(
     new T.CylinderGeometry(0.34, 0.51, 1, 5),
-    new T.MeshLambertMaterial({ color: "#817b65" }),
+    new T.MeshLambertMaterial({ map: foliageMaps().bark, color: "#dedacb" }),
     n,
   );
-  const leafGeom = new T.IcosahedronGeometry(1, 1),
+  const leafGeom = crownGeometry(),
     leaves = new T.InstancedMesh(
       leafGeom,
-      new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
+      new T.MeshLambertMaterial({
+        map: foliageMaps().mass,
+        vertexColors: true,
+        alphaTest: 0.45,
+      }),
       n * 3,
     );
   const greens = [
-    "#688b61",
-    "#7d9d68",
-    "#68895e",
-    "#8ba46c",
-    "#76945f",
-    "#607f5c",
+    "#9abd96",
+    "#b8ce91",
+    "#94b58d",
+    "#c4d690",
+    "#adca86",
+    "#8db39a",
   ];
   const color = new T.Color();
   positions.forEach(([x, z, r, v], i) => {
@@ -446,14 +451,14 @@ function vegetation(positions) {
     dummy.updateMatrix();
     trunk.setMatrixAt(i, dummy.matrix);
     for (let k = 0; k < 3; k++) {
-      const angle = v * 7 + k * 2.4;
+      const { angle, spread, lift, width, height, depth } = crownLobe(v, k);
       dummy.position.set(
-        x + Math.cos(angle) * r * 0.31,
-        h + r * 0.27 + k * r * 0.22,
-        z + Math.sin(angle) * r * 0.31,
+        x + Math.cos(angle) * r * spread,
+        h + r * lift,
+        z + Math.sin(angle) * r * spread,
       );
       dummy.rotation.set(0.1, angle, 0.05);
-      dummy.scale.set(r * (0.77 - k * 0.045), r * (0.95 + k * 0.03), r * 0.78);
+      dummy.scale.set(r * width, r * height, r * depth);
       dummy.updateMatrix();
       leaves.setMatrixAt(i * 3 + k, dummy.matrix);
       color

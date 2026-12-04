@@ -1,4 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
+import { crownGeometry } from "./tree-crown.js";
 
 // The two parallel footways in OSM ways 1368356844 and 265008344 define the
 // frame. Local +x travels east toward the gate; local +z is the south footway.
@@ -590,9 +591,10 @@ export function makeNearbyTrees(treePoints) {
     6,
   );
   const mass = pool(
-    new T.IcosahedronGeometry(1, 1),
+    crownGeometry(),
     new T.MeshLambertMaterial({
       color: 0xffffff,
+      vertexColors: true,
       map: maps.mass,
       alphaTest: 0.45,
     }),
@@ -662,15 +664,16 @@ export function makeNearbyTrees(treePoints) {
       if (!top) limb(x, forkY - 0.2, z, px, py, pz, 0.09 + r * 0.022);
       obj.position.set(px, py, pz);
       obj.rotation.set(0.1, angle, 0);
-      obj.scale.set(w, w * (top ? 0.87 : 1.05), w * 0.94);
+      // Keep the opaque core inside the twig tips, especially when looking up.
+      obj.scale.set(w * 0.75, w * (top ? 0.68 : 0.78), w * 0.72);
       emit(mass, greens[(index + j) % greens.length]);
       for (let k = 0; k < 8; k++) {
         const a = angle + k * 1.047 + rand() * 0.25;
         if (k < 6) {
           obj.position.set(
-            px + Math.cos(a) * w * 0.89,
+            px + Math.cos(a) * w * 0.72,
             py + (rand() - 0.42) * w * 0.69,
-            pz + Math.sin(a) * w * 0.89,
+            pz + Math.sin(a) * w * 0.72,
           );
           obj.rotation.set(
             (rand() - 0.5) * 0.76,
@@ -678,7 +681,7 @@ export function makeNearbyTrees(treePoints) {
             (rand() - 0.5) * 0.73,
           );
         } else {
-          obj.position.set(px, py + (k === 6 ? 0.85 : -0.83) * w, pz);
+          obj.position.set(px, py + (k === 6 ? 0.68 : -0.64) * w, pz);
           obj.rotation.set(k === 6 ? -1.35 : 1.36, 0, a);
         }
         obj.scale.set(w * 1.6, w * 1.48, 1);
