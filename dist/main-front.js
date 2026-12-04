@@ -1,11 +1,72 @@
 import * as T from "./vendor/three.module.min.js";
+import { addLeafClusters, furnishingBatch } from "./site-furniture.js";
 import {
+  forecourtTrees,
+  forecourtLamps,
   mainWorld,
   mainYaw,
   porchPierCenters,
   mainFrontSteps,
   foyerHeight,
 } from "./main-front-plan.js";
+
+// Reference: https://www.xiaohongshu.com/explore/6ab63edf000000001303e55b
+// Low rounded crowns frame the steps, with taller evergreens against the wings.
+function addForecourt(group) {
+  const plants = new T.Group();
+  plants.name = "主楼前庭绿化";
+  group.add(plants);
+  const trunks = furnishingBatch(plants), lamps = furnishingBatch(group);
+  const broad = [], evergreen = [];
+  for (const [x, z, height] of forecourtTrees) {
+    const tall = height > 15;
+    trunks.pole(x, height * 0.39, z, tall ? 0.25 : 0.18, height * 0.78, "#59483a");
+    const layers = tall ? 11 : 4;
+    for (let i = 0; i < layers; i++) {
+      const t = i / (layers - 1);
+      const radius = tall ? 4.6 * (1 - t) + 0.45 : 3.3 - 2.4 * t * t;
+      const count = tall ? 5 : 6;
+      for (let j = 0; j < count; j++) {
+        const angle = x + i * 2.4 + j * 2 * Math.PI / count;
+        const reach = radius * (0.52 + 0.09 * Math.sin(angle * 3.1));
+        (tall ? evergreen : broad).push({
+          x: x + reach * Math.cos(angle),
+          z: z + reach * Math.sin(angle),
+          y: 3.4 + t * (height - 4.2) + 0.3 * Math.sin(angle),
+          w: radius * 0.58, d: radius * 0.55,
+          h: tall ? 0.85 + radius * 0.1 : 1.55, angle,
+        });
+      }
+    }
+    for (let j = 0; j < 9; j++) {
+      const angle = j * 2.4;
+      broad.push({ x: x + 1.2 * Math.cos(angle), z: z + Math.sin(angle),
+        y: 0.46, w: 0.93, h: 0.62, d: 0.85, angle });
+    }
+  }
+  trunks.finish();
+  addLeafClusters(plants, broad);
+  const dark = new T.Group();
+  addLeafClusters(dark, evergreen);
+  for (const mesh of dark.children) mesh.material.color.set("#98b9b2");
+  plants.add(dark);
+
+  const bronze = "#45453e";
+  for (const [x, z] of forecourtLamps) {
+    lamps.pole(x, 0.42, z, 0.24, 0.84, bronze);
+    lamps.pole(x, 3.15, z, 0.085, 6.3, bronze);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI / 2, r = i === 4 ? 0 : 0.62;
+      const u = x + r * Math.sin(a), v = z + r * Math.cos(a);
+      const y = i === 4 ? 6.5 : 5.98;
+      if (r) lamps.box((x + u) / 2, 5.55, (z + v) / 2, 0.07, 0.08, 0.73, bronze, a, -0.5);
+      lamps.pole(u, y - 0.22, v, 0.11, 0.15, bronze);
+      lamps.foliage(u, y, v, 0.21, 0.25, 0.21, "#fff9e6");
+    }
+  }
+  lamps.finish();
+  return plants;
+}
 
 // Elevations, material joints and the visible foyer are reconstructed from the
 // completed 2022 BUAA restoration. Measured widths come from the OSM outline.
@@ -430,4 +491,5 @@ export function addMainFront(scene, refresh) {
     mesh.castShadow = mat !== light && mat !== interior;
     group.add(mesh);
   }
+  return addForecourt(group);
 }
