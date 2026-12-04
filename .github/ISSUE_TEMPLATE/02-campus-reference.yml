@@ -1,0 +1,25 @@
+name: 补充实景或路线资料
+description: 提供照片、公开来源或走查记录，不需要编程
+title: "[资料补充] "
+body:
+  - type: input
+    id: place
+    attributes:
+      label: 地点或已有任务号
+      placeholder: 新北下沉广场东侧楼梯
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 资料与观察
+      description: 附原始链接、照片或走查记录，并说明站位、朝向和大致日期。
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: 作者和使用范围
+      description: 原创照片请写署名及许可；仅供校对可以贴原始链接。纯文字走查可写“本人观察”。
+    validations:
+      required: true

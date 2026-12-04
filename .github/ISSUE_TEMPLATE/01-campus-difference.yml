@@ -1,0 +1,28 @@
+name: 报告还原或通行偏差
+description: 指出一个具体地点的外观、位置或步行问题
+title: "[校园校对] "
+body:
+  - type: input
+    id: place
+    attributes:
+      label: 地点与机位
+      placeholder: "五号楼南门，或粘贴地址中的 #walk=… 部分"
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: 看到的差异
+      description: 外观请描述朝向和具体构件；堵路请写起点、终点和行走方向。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 现场依据或游戏截图
+      description: 可贴公开来源、照片和大致年份；来自记忆请标注待核实。
+  - type: textarea
+    id: done
+    attributes:
+      label: 怎样算修好
+      placeholder: 例如从北门沿步道能走进球场，两侧围栏仍能挡住角色。

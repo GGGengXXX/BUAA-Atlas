@@ -1,0 +1,37 @@
+# 参与北航漫游共建
+
+熟悉学校就能帮忙。一张有朝向的实拍、一条可以复现的堵路路线，或一处门窗颜色的校正，都可以单独贡献。
+
+## 从哪里开始
+
+1. 在[待认领任务](https://github.com/GGGengXXX/beihang-campus-atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86)中选一个地点，或先搜索[现有 Issue](https://github.com/GGGengXXX/beihang-campus-atlas/issues)再[报告差异或补充资料](https://github.com/GGGengXXX/beihang-campus-atlas/issues/new/choose)。
+2. 想负责某项任务就在 Issue 下留言“我来做”，并写明准备交付的内容。维护者确认一名负责人，将标签从「待认领」换成「进行中」。其他人仍可在同一处补照片、走查或评审。
+3. 准备好后附资料或提交 PR，维护者换上「待验收」。通过后关闭 Issue。中途有事可以留言交还，维护者恢复「待认领」。资料征集可以直接在 Issue 验收。
+
+优先还原真实校园。照片与记忆不一致时，在同一 Issue 记录日期、机位和不同说法，由维护者确定这次呈现的时期；估算尺寸请标明。素材使用见[许可清单](ASSETS.md)。
+
+## 在本地复核
+
+在仓库根目录执行：
+
+```sh
+python -m http.server 4176 --bind 127.0.0.1 --directory dist
+```
+
+打开 <http://127.0.0.1:4176/>。分享机位时复制地址中 `#walk=…` 的部分，其他人可在本机网址后粘贴。按 M 搜索地标，按 F 查看资料。请记下站位、朝向和实际走过的起终点。
+
+## 提交代码
+
+按 [README 的分支规范](README.md#协作开发规范)从最新的上游 `dev` 签出独立分支，推到自己的 Fork，向本仓库 `dev` 发起 Pull Request。一个 PR 解决一个可验收的问题，说明中填 `Refs #任务号`，稳定版 PR 可用 `Closes #任务号`。建筑外观改动附同机位前后截图和实景依据；通行改动附路线、方向和预期能通过或应被阻挡的位置。
+
+建筑近景从 `dist/teaching-*.js` 等对应地标文件入手。地图与步行相关改动可查看 `dist/walk-network.js`、`dist/walking-height.js` 和 `tests/`。使用 Node.js 24 在仓库根目录运行与 CI 相同的检查：
+
+```sh
+node --test tests/*.test.mjs
+```
+
+测试使用 Node 内置工具，无需安装 npm 依赖。修复堵路或错层时，给对应路线保留回归测试。提交原创代码即同意按项目 MIT 许可分发，第三方内容按[素材说明](ASSETS.md)记录授权。
+
+## 谁来合并
+
+日常改动经 PR 合入 `dev`。只有 **@GGGengXXX** 可以通过 PR 把 `dev` 合入 `main`，或把 `main` 合入 `deploy`。GitHub Actions 的 `campus-tests` 和 `branch-flow` 必须通过。涉及现场差异时，维护者再按 Issue 的机位和验收条件走查。争议和最终取舍留在对应 Issue 或 PR，方便下一位贡献者接手。
