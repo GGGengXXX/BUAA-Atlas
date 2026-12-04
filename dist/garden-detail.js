@@ -1,9 +1,15 @@
 import * as T from "./vendor/three.module.min.js";
-import { areas, roads } from "./geography.js";
 import { inside } from "./terrain.js";
 import { makeNearbyTrees } from "./axis-scene.js";
+import { addGardenBridge } from "./garden-bridge.js";
+import { bridgeLocal, bridgeLength, gardenAreas as areas, gardenRoads as roads, gardenCrossing } from "./garden-bridge-plan.js";
 
-// The shoreline and paths are the surveyed polygons/ways used by the walk
+function onCrossing(x, z, margin) {
+  const [u, v] = bridgeLocal(x, z);
+  return Math.abs(u) < bridgeLength / 2 + margin && Math.abs(v) < 1.8 + margin;
+}
+
+// The shoreline and paths include the same inlet correction as the walk
 // network. Planting density, seat positions and seasonal colour are illustrative.
 // BUAA field photographs: https://zs.buaa.edu.cn/xxzl/xyfc.htm
 // Willows, lotus and seats: https://ltx.buaa.edu.cn/info/1049/3992.htm
@@ -200,7 +206,7 @@ function surfaces(parent) {
       );
     }
   for (const [a, b, r] of segments) {
-    if (r.kind !== "path") continue;
+    if (r.kind !== "path" || r.id === gardenCrossing.id) continue;
     const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const reading = inside(middle, readingGarden);
     if (!reading && !inside(middle, park)) continue;
@@ -474,7 +480,7 @@ function shoreAndSeats(parent) {
         w = 0.52 + random() * 0.58;
       const x = a[0] + (b[0] - a[0]) * t,
         z = a[1] + (b[1] - a[1]) * t;
-      if (!clearPath([x, z], w * 0.64)) continue;
+      if (onCrossing(x, z, w) || !clearPath([x, z], w * 0.64)) continue;
       stones.push([
         x,
         0.07 + random() * 0.14,
@@ -490,6 +496,7 @@ function shoreAndSeats(parent) {
     }
   }
   const rockTexture = granite();
+  addGardenBridge(parent, rockTexture);
   instanced(
     parent,
     boulder(),
@@ -579,7 +586,7 @@ function lotus(group) {
         r = Math.sqrt(random()) * spread;
       const x = cx + Math.cos(a) * r,
         z = cz + Math.sin(a) * r;
-      if (!inside([x, z], pond) || shoreDistance([x, z]) < 0.85) continue;
+      if (onCrossing(x, z, 0.65) || !inside([x, z], pond) || shoreDistance([x, z]) < 0.85) continue;
       const w = 0.2 + random() * 0.4,
         h = 0.065 + random() ** 2 * 0.48;
       leaves.push([

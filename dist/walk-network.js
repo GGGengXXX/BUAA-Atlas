@@ -27,7 +27,8 @@ import {
   northPlazaRoute,
 } from "./north-plaza.js";
 import { campusWalkingRoads as roads, mainPassages } from "./main-passages.js";
-import { areas, buildings, campusOutline } from "./geography.js";
+import { buildings, campusOutline } from "./geography.js";
+import { gardenAreas as areas, bridgeOpening, bridgeRails } from "./garden-bridge-plan.js";
 import { podiumParts } from "./podium.js";
 
 // All positions are [east, south] in local campus metres.
@@ -93,7 +94,10 @@ const barriers = [
   ...courtFenceObstacles,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
-  ...areas.filter((a) => a.kind === "water"),
+  ...bridgeRails,
+  ...areas.filter((a) => a.kind === "water").map((a) =>
+    a.id === "r11949167" ? { ...a, holes: [...(a.holes || []), bridgeOpening] } : a,
+  ),
 ].map((b) =>
   makePolygon(
     b.id === "265004775"

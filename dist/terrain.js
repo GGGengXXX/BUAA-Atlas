@@ -1,5 +1,6 @@
 import { campusWalkingRoads as roads, planBuildings } from "./main-passages.js";
-import { areas, buildings, campusOutline, bounds, trees } from "./geography.js";
+import { buildings, campusOutline, bounds, trees } from "./geography.js";
+import { gardenAreas as areas } from "./garden-bridge-plan.js";
 
 import { contextRoads } from "./context-roads.js";
 

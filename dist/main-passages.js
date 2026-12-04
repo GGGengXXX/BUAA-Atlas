@@ -9,7 +9,8 @@ import {
   mainPorchProjection,
 } from "./main-front-plan.js";
 import { podiumParts, northBridge } from "./podium.js";
-import { buildings, roads } from "./geography.js";
+import { buildings } from "./geography.js";
+import { gardenRoads as roads } from "./garden-bridge-plan.js";
 
 // Local east/south metres, elevation above the walking surface. OSM-derived
 // coordinates © OpenStreetMap contributors, ODbL 1.0 (see ../GEOGRAPHY.md).

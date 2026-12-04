@@ -9,7 +9,54 @@ import { libraryFrontViews } from "./library-frontage.js";
 import { fiveAisle } from "./student-five.js";
 import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
 import { heyiViews } from "./heyi-complex.js";
+import { bridgeWorld, bridgeYaw } from "./garden-bridge-plan.js";
 export const neighborhoodViews = [
+  {
+    id: "garden-bridge",
+    name: "绿园荷塘 · 石拱桥",
+    aliases: "绿园桥 小桥 白桥 石桥 荷花池 池塘",
+    category: "绿园 · 桥梁",
+    point: bridgeWorld(10),
+    heading: Math.PI / 2 + bridgeYaw,
+    pitch: 0.31,
+    camera: "eye",
+    detail: "从南桥头沿西岸向北过桥，桥下水口连通西侧小池与东侧荷塘。",
+    source: "https://www.xiaohongshu.com/explore/6908dde9000000000401411d",
+  },
+  {
+    id: "garden-bridge-west",
+    name: "绿园荷塘 · 北桥头",
+    category: "绿园 · 桥梁",
+    point: bridgeWorld(-10),
+    heading: -Math.PI / 2 + bridgeYaw,
+    pitch: 0.31,
+    camera: "eye",
+    detail: "从北桥头向南过桥，接南岸环湖步道。可在地标索引选择石拱桥旁的「走过去」。",
+    source: "https://www.xiaohongshu.com/explore/6b010013000000001f015d1b",
+  },
+  {
+    id: "garden-bridge-overview",
+    name: "绿园荷塘 · 桥位俯瞰",
+    category: "绿园 · 桥梁",
+    point: [565, 352.2],
+    heading: -0.31,
+    pitch: 0.68,
+    distance: 78,
+    shotCamera: "iso",
+    detail: "从南岸俯看荷塘。石桥在西南角，沿西岸跨过通往小池的水口。位置和岸线按公开场景估算。",
+    source: "https://hibuaa.com/",
+  },
+  {
+    id: "garden-bridge-view",
+    name: "绿园荷塘 · 东岸望桥",
+    category: "绿园 · 桥梁",
+    point: [587.7, 337.5],
+    heading: 1.52,
+    pitch: 0.235,
+    camera: "eye",
+    detail: "从东岸隔水向西看，桥沿西岸架在小水口上。沿南岸绕行可到南桥头。",
+    source: "https://www.xiaohongshu.com/explore/6b010013000000001f015d1b",
+  },
   {
     id: "741501052",
     name: "五号楼",

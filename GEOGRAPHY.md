@@ -1,5 +1,11 @@
 # 学院路校区地理数据说明
 
+## 绿园荷塘石拱桥
+
+对照 [HiBUAA 学院路校区](https://hibuaa.com/) 绿园三维俯视，桥位于荷塘西南角，沿西岸跨过通往西侧小池的水口。原始 OSM 水面和步道保留在 geography.js。garden-bridge-plan.js 在绘制与寻路时补出水口，将原西岸步道的一段替换为桥。两端步道节点相距约 19.4 米，含接坡。桥体约 14.4 米，每侧 14 级。位置、水口轮廓和尺寸均为估算，待实测核对。
+
+外形参考[桥头台阶照片](https://www.xiaohongshu.com/explore/6908dde9000000000401411d)和[池岸侧面照片](https://www.xiaohongshu.com/explore/6b010013000000001f015d1b)。仅作视觉参照，未复制站点模型或照片。搜索「绿园荷塘」可查看两侧桥头和东岸机位。
+
 地图以东门—主楼—图书馆—绿园一带为教学主轴。绿园西侧接住宅区，体育场和体育馆在校园南路以南，新主楼位于体育馆以东。以校方的双语平面图核对建筑名称、运动区与校门。 [学院路校区平面图](https://global.buaa.edu.cn/en/text/Beihang-Map-2015__International-Division-marked.pdf) · [校方关于教学与生活双轴线的说明](https://zwb.buaa.edu.cn/info/1289/3243.htm)
 
 ## 数据与授权
