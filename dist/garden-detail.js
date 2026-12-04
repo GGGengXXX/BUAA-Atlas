@@ -1,8 +1,8 @@
+import { rockerySlabs } from "./garden-rockery.js";
 import * as T from "./vendor/three.module.min.js";
 import { areas, roads } from "./geography.js";
 import { inside } from "./terrain.js";
 import { makeNearbyTrees } from "./axis-scene.js";
-import { rockerySlabs } from "./garden-rockery.js";
 
 // The shoreline and paths are the surveyed polygons/ways used by the walk
 // network. Planting density, seat positions and seasonal colour are illustrative.
