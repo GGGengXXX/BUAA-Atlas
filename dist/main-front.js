@@ -44,10 +44,10 @@ export function addMainFront(scene, refresh) {
     glazing = new T.MeshLambertMaterial({
       map: paint(128, 192, (g, w, h) => {
         let sky = g.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, "#6398b2");
-        sky.addColorStop(0.32, "#5a91af");
-        sky.addColorStop(0.34, "#647f8d");
-        sky.addColorStop(1, "#2b4251");
+        sky.addColorStop(0, "#a1bfdc");
+        sky.addColorStop(0.32, "#c4d7e9");
+        sky.addColorStop(0.34, "#95abc0");
+        sky.addColorStop(1, "#354958");
         g.fillStyle = sky;
         g.fillRect(0, 0, w, h);
         g.fillStyle = "#3b535d";
@@ -64,10 +64,12 @@ export function addMainFront(scene, refresh) {
         g.lineTo(w, h);
         g.lineTo(0, h);
         g.fill();
-        g.fillStyle = "#9ab9ca30";
-        g.fillRect(53, 0, 30, h);
-        g.fillStyle = "#22374455";
-        g.fillRect(12, 58, 9, 134);
+        // Dark side lights flank a wider reflective pane below the transom.
+        g.fillStyle = "#172432b8";
+        for (const left of [0, 97]) g.fillRect(left, 62, 31, h - 62);
+        g.strokeStyle = "#303337";
+        g.lineWidth = 5;
+        g.strokeRect(0, 0, w, h);
       }),
     });
   const travertine = paint(512, 256, (g, w, h) => {
@@ -107,18 +109,19 @@ export function addMainFront(scene, refresh) {
     trim = "#dcd4c4";
   function eave(u, v, y, w, depth) {
     block(u, y - 0.25, v, w, 0.37, depth, "#b4aa9c");
-    block(u, y + 0.005, v + 0.05, w + 0.33, 0.15, depth + 0.35, "#635748");
+    block(u, y + 0.005, v + 0.05, w + 0.33, 0.15, depth + 0.35, "#403930");
+    block(u, y - 0.21, v + depth / 2 + 0.045, w, 0.27, 0.08, "#494139");
     block(u, y + 0.15, v + 0.14, w + 0.68, 0.12, depth + 0.5, trim);
     const n = Math.round(w / 0.45);
     for (let i = 0; i < n; i++)
       block(
         u - w / 2 + ((i + 0.5) * w) / n,
         y - 0.09,
-        v + depth / 2 + 0.04,
+        v + depth / 2 + 0.16,
         0.19,
-        0.19,
-        0.18,
-        "#aa9270",
+        0.24,
+        0.28,
+        "#d5c3a1",
       );
   }
   function facade(w, bays, yMax, levels, uCenter = 0, v = 0, porch = false) {
@@ -154,14 +157,14 @@ export function addMainFront(scene, refresh) {
           "#545d61",
           metal,
         );
-        block(
-          u,
-          y - wh * 0.145,
+        for (const side of [-1, 1]) block(
+          u + side * win * 0.255,
+          y + 0.025 - wh * 0.16,
           v + 0.253,
           0.054,
           wh * 0.64,
           0.056,
-          "#59646a",
+          "#34363a",
           metal,
         );
         block(u, y - wh * 0.47, v + 0.27, win + 0.12, 0.085, 0.25, trim);
@@ -223,12 +226,32 @@ export function addMainFront(scene, refresh) {
   // Six squared piers with five openings across the front; three bronze doors behind.
   block(0, 9.57, 2.96, 25.85, 1.24, 6.39, "#d3c8bc");
   eave(0, 2.97, 10.42, 26.13, 6.55);
+  // Staggered stone courses across the lintel, behind the projecting sign.
+  for (let row = 0; row < 2; row++) {
+    const y = 8.95 + row * 0.62;
+    block(0, y, 6.16, 25.85, 0.024, 0.014, ash);
+    for (let u = -12 + row * 0.8; u < 12.9; u += 1.6)
+      block(u, y + 0.31, 6.16, 0.019, 0.62, 0.014, ash);
+  }
   for (const u of porchPierCenters) {
     block(u, 5.48, 5.34, 0.88, 7.72, 1.02, "#c7bbb0");
     block(u, 8.84, 5.34, 1.04, 0.22, 1.19, trim);
-    for (let k = 0; k < 5; k++)
-      block(u, 2.3 + k * 1.27, 5.855, 0.86, 0.019, 0.018, ash);
+    block(u, 2.06, 5.34, 0.93, 0.88, 1.07, "#bbb5ad");
+    for (let k = 0; k < 6; k++)
+      block(u, 2.5 + k * 1.08, 5.34, 0.89, 0.021, 1.03, ash);
   }
+  const nameplate = paint(128, 416, (g, w, h) => {
+    g.fillStyle = "#30282a";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = g.fillStyle = "#e4d2ac";
+    g.lineWidth = 3;
+    g.strokeRect(6, 6, w - 12, h - 12);
+    g.font = "80px KaiTi, serif";
+    g.textAlign = "center";
+    g.fillText("主", w / 2, 168);
+    g.fillText("楼", w / 2, 310);
+  });
+  plane(-2.15, 5.13, 5.88, 0.49, 1.59, new T.MeshLambertMaterial({ map: nameplate }));
   for (const [l, r] of [
     [-10.76, -5.8],
     [-3.15, -1.25],
@@ -261,19 +284,25 @@ export function addMainFront(scene, refresh) {
     }
   }
   const red = paint(896, 196, (g, w, h) => {
-    g.fillStyle = "#a82525";
+    g.fillStyle = "#bf2027";
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#f4cb77";
     g.font = "bold 145px KaiTi,STKaiti,serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
+    g.shadowColor = "#461715";
+    g.shadowOffsetX = 3;
+    g.shadowOffsetY = 5;
+    g.shadowBlur = 3;
     g.fillText("为人民服务", w * 0.47, h * 0.51, w * 0.88);
     g.font = "34px KaiTi,serif";
     g.fillText("毛泽东", w * 0.94, h * 0.77);
   });
-  plane(0, 8.85, 5.91, 8.7, 1.7, new T.MeshLambertMaterial({ map: red }));
+  // The lintel reaches v=6.155. Keep the entire plaque in front of it.
+  block(0, 8.82, 6.24, 9.04, 2.02, 0.14, "#652021", metal);
+  plane(0, 8.82, 6.315, 9, 1.98, new T.MeshLambertMaterial({ map: red }));
   block(0, foyerHeight / 2, 3.14, 25.35, foyerHeight, 6.72, base);
-  for (const [i, step] of mainFrontSteps.entries())
+  for (const [i, step] of mainFrontSteps.entries()) {
     block(
       0,
       step.height / 2,
@@ -281,8 +310,10 @@ export function addMainFront(scene, refresh) {
       25.35,
       step.height,
       0.4,
-      "#b7ada0",
+      "#9f9b92",
     );
+    block(0, step.height - 0.024, 6.69 + i * 0.4, 25.35, 0.048, 0.42, "#d0cec5");
+  }
   for (const side of [-1, 1]) {
     const u = side * 12.9;
     for (let j = 0; j < 9; j++)
