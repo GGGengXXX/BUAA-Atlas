@@ -41,7 +41,7 @@ import { addGardenDetail, replacesGardenTree } from "./garden-detail.js";
 import { canWalkSegment } from "./walk-network.js";
 import { addLandmarkDetails } from "./landmark-detail.js";
 import { addAxisScene, makeNearbyTrees } from "./axis-scene.js";
-import { createStudent } from "./walk.js";
+import { createStudent } from "./student.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings, trees as recordedTrees } from "./geography.js";
 import { extent } from "./terrain.js";
@@ -775,12 +775,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       r.render(scene, camera);
     },
     renderWalk(s, w, h, trees) {
-      avatar.pose(s.x, s.z, s.avatarYaw, s.phase, s.walking);
+      avatar.pose(s.x, s.z, s.avatarYaw, s.phase, s.motion, s.clock);
       const surfaceY = s.floor ?? walkingHeight(s.x, s.z);
       avatar.group.position.y = surfaceY;
       avatar.group.visible = !s.eye;
       perspective.aspect = w / h;
-      perspective.fov = s.eye ? 72 : w / h < 0.8 ? 77 : 56;
+      perspective.fov = s.eye ? 72 : w / h < 0.8 ? 65 : 52;
       const sx = Math.sin(s.bearing),
         sz = Math.cos(s.bearing);
       walkingCamera = s.iso ? oblique : perspective;
@@ -831,9 +831,9 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
           s.z + sz * d,
         );
         perspective.lookAt(
-          s.x - sx * d * 0.75,
-          surfaceY + 1.4 + d * 0.18,
-          s.z - sz * d * 0.75,
+          s.x - sx * d * 0.42,
+          surfaceY + 1.1 + d * 0.12,
+          s.z - sz * d * 0.42,
         );
       }
       walkingCamera.updateProjectionMatrix();

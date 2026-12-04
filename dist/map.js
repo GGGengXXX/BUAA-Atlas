@@ -558,6 +558,7 @@ export function startMap({
     setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
   return {
     setMode,
+    stopWalking: walker.stop,
     walkTrail: walker.walkTrail,
     playerPosition: walker.overview,
     setVisible(value) {
