@@ -1,4 +1,5 @@
 import { drawDormBasementPlan } from "./north-plaza.js";
+import { rockeryFootprint } from "./garden-rockery.js";
 import {
   campusWalkingRoads as roads,
   planBuildings,
@@ -44,6 +45,7 @@ export function travelMap(container, position, visit, follow) {
         stadium: "#99c2b8",
       }[a.kind] || "#d3dfba",
     );
+  polygon(rockeryFootprint, "#92958e");
   for (const road of roads) {
     trace(road.points);
     g.lineWidth = road.width + 1;

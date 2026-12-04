@@ -27,6 +27,7 @@ import {
   northPlazaRoute,
 } from "./north-plaza.js";
 import { campusWalkingRoads as roads, mainPassages } from "./main-passages.js";
+import { rockeryFootprint } from "./garden-rockery.js";
 import { areas, buildings, campusOutline } from "./geography.js";
 import { podiumParts } from "./podium.js";
 
@@ -85,6 +86,7 @@ const barriers = [
     )
     .flatMap(teachingGroundShapes),
   ...courtyardFixtures,
+  { points: rockeryFootprint },
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
   ...axisBarriers,
