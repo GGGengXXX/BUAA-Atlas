@@ -330,6 +330,7 @@ export function startMap({
         b.setAttribute("aria-pressed", String(b.dataset.mode === mode)),
       );
     area.classList.toggle("is-walking", mode === "walk");
+    document.querySelector("#night-toggle").style.display = mode === "plan" ? "none" : "";
     document.body.classList.toggle("is-walking", mode === "walk");
     document.querySelector(".map-tip span").textContent =
       mode === "walk"
@@ -535,6 +536,15 @@ export function startMap({
   };
   document.querySelector("#trees-toggle").onchange = (e) => {
     v.trees = e.target.checked;
+    schedule();
+  };
+  const nightToggle = document.querySelector("#night-toggle");
+  nightToggle.onclick = () => {
+    if (!model) return;
+    const enabled = nightToggle.getAttribute("aria-pressed") !== "true";
+    model.setNight(enabled);
+    nightToggle.setAttribute("aria-pressed", String(enabled));
+    if (enabled) notify("夜景已开启 · 在地标索引搜索「星空之路」查看投影");
     schedule();
   };
   document

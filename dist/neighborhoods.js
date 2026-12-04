@@ -157,6 +157,17 @@ export const neighborhoodViews = [
       "图书馆南门面向求是广场。蓝色玻璃弧窗分列中央雨棚两侧，门外设浅阶和坡道。",
   })),
   {
+    id: "axis-night-walk",
+    name: "星空之路 · 林荫步道",
+    point: [1026.4, 272.2],
+    heading: 1.61,
+    pitch: 0.16,
+    camera: "eye",
+    category: "中轴 · 景观",
+    detail: "向西沿步道走向主楼。点击「夜景」可查看地面星光投影、草坪灯带和透光校徽。星图为原创示意，灯光亮度与位置按照片估算。",
+    source: "https://zwb.buaa.edu.cn/info/1368/3986.htm",
+  },
+  {
     id: "axis-seal",
     name: "星空之路 · 透光校徽",
     point: [994.2, 271.4],
