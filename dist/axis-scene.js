@@ -261,7 +261,9 @@ function addPaving(group) {
   }
   // A continuous apron reaches the existing stairs. Its eastern limit meets
   // the north/south road; the outer campus service road remains visible.
-  patch(-31.4, 0.25, -23, 23, 0.018, stone, 5.4);
+  // The bottom riser spans x=-34.94 to -34.78 in axis coordinates.
+  // Tuck the paving under both ends despite the slight change in bearing.
+  patch(-35.1, 0.25, -23, 23, 0.018, stone, 5.4);
   patch(0.25, axisLength - 2.2, -14.0, 14.0, 0.02, stone, 5.4);
   const beds = [
     [1.3, 45.4],

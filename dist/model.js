@@ -541,7 +541,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   addHaitangCafe(scene);
   addHeyiComplex(scene);
   addStudentFive(scene);
-  addMainFront(scene, refresh);
+  const forecourtTrees = addMainFront(scene, refresh);
   addLibraryFrontage(scene);
   addNorthDining(scene);
   addAxisRefinements(scene);
@@ -736,6 +736,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       forest.visible = visible;
       axisTrees.visible = visible;
       gardenTrees.visible = visible;
+      forecourtTrees.visible = visible;
       r.shadowMap.needsUpdate = true;
     }
   }
@@ -768,6 +769,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         forest.visible = v.trees;
         axisTrees.visible = v.trees;
         gardenTrees.visible = v.trees;
+        forecourtTrees.visible = v.trees;
         r.shadowMap.needsUpdate = true;
       }
       r.render(scene, camera);
