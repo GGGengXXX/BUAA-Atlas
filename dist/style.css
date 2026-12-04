@@ -920,3 +920,9 @@ dialog::backdrop {
 .photo-credit {
   margin-top: 16px;
 }
+
+.index-filters{display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0 .8rem}
+.index-filters button{padding:.25rem .58rem;border:1px solid #c6ccc0;border-radius:3px;background:#fafbf7;color:#505d55;font:inherit;font-size:.78rem;cursor:pointer}
+.index-filters button[aria-pressed="true"]{background:#334e43;border-color:#334e43;color:#fff}
+dialog.room-dialog{width:min(980px,94vw);max-width:94vw}
+#hall-interior{position:relative;min-width:0}

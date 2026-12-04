@@ -52,7 +52,7 @@ export const references = {
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "originalTitle": "Beijing Air and Space Museum.jpg",
     "date": "2016-03-21",
-    "modifications": "按比例缩小并转存为 JPEG"
+    "modifications": "按比例缩小并转存为 JPEG。模型拱窗、侧翼玻璃及门楣取自原照，经裁切和透视校正。"
   },
   "gym": {
     "title": "北航体育馆外观（2008 年奥运会期间）",
@@ -74,7 +74,7 @@ export const references = {
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "originalTitle": "北京航空航天大学东门 BUAA.jpg",
     "date": "2005-06-06 22:20",
-    "modifications": "按比例缩小并转存为 JPEG"
+    "modifications": "按比例缩小并转存为 JPEG；模型中的校名石正面取自该照片，经局部裁切及透视映射。"
   },
   "stadium": {
     "title": "学院路田径场 · 师生运动会现场",

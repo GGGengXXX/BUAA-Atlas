@@ -1,9 +1,20 @@
+import { addMonumentDetails } from "./monument-detail.js";
+import {
+  addNeighborhoodDetails,
+  districtTexture,
+  neighborhoodStyle,
+} from "./neighborhood-detail.js";
+import { addStreetLife } from "./street-life.js";
+import { addStreetSurfaces } from "./street-surfaces.js";
+import { addVenueDetail } from "./venue-detail.js";
+import { addSportsDetail } from "./sports-detail.js";
+import { addGardenDetail, replacesGardenTree } from "./garden-detail.js";
 import { canWalkSegment } from "./walk-network.js";
 import { addLandmarkDetails } from "./landmark-detail.js";
 import { addAxisScene, makeNearbyTrees } from "./axis-scene.js";
 import { createStudent } from "./walk.js";
 import * as T from "./vendor/three.module.min.js";
-import { buildings, fixtures } from "./geography.js";
+import { buildings, trees as recordedTrees } from "./geography.js";
 import { extent } from "./terrain.js";
 import { podiumParts, northBridge } from "./podium.js";
 
@@ -135,7 +146,11 @@ function volumeData(walls, roofs, b) {
           0.15,
           Math.round(len / (kind === "main" ? 4.45 : 3.65)),
         ),
-        v = Math.max(1, Math.round((h - (b.baseHeight || 0)) / floorH));
+        v =
+          b.id === "190444424"
+            ? 5
+            : (neighborhoodStyle(b) && Number(b.levels)) ||
+              Math.max(1, Math.round((h - (b.baseHeight || 0)) / floorH));
       const pts = [
         [x, b.baseHeight || 0, z, 0, 0],
         [a, b.baseHeight || 0, d, u, 0],
@@ -154,10 +169,12 @@ function architecture(scene, renderer, skins) {
   const chunks = new Map(),
     roofs = bucket();
   function addVolume(b) {
-    if (!chunks.has(b.kind)) chunks.set(b.kind, bucket());
-    volumeData(chunks.get(b.kind), roofs, b);
+    const style = neighborhoodStyle(b) || b.kind;
+    if (!chunks.has(style)) chunks.set(style, bucket());
+    volumeData(chunks.get(style), roofs, b);
   }
   for (const b of buildings) {
+    if (["579096423", "190444423"].includes(b.id)) continue;
     if (b.id === "r7940925-p1") {
       for (const part of podiumParts) addVolume({ ...b, ...part });
       addVolume({ ...b, ...northBridge, holes: [] });
@@ -208,7 +225,7 @@ function architecture(scene, renderer, skins) {
     const mat = new T.MeshLambertMaterial({
       map: skins[kind]
         ? texture(skins[kind], renderer, true)
-        : wallTexture(kind, renderer),
+        : districtTexture(kind, renderer) || wallTexture(kind, renderer),
       vertexColors: true,
       side: T.DoubleSide,
     });
@@ -290,46 +307,25 @@ function architecture(scene, renderer, skins) {
   for (const x of [658, 704]) {
     const m = new T.Mesh(
       new T.CylinderGeometry(6.4, 6.4, 15, 22),
-      material("#b6bcb6"),
+      material("#455867"),
     );
     m.scale.z = 0.58;
     m.position.set(x, 8.9, 331.6 - (x - 658) * 0.028);
     m.castShadow = true;
     scene.add(m);
+    const rim = new T.Mesh(
+      new T.CylinderGeometry(6.43, 6.43, 1.18, 28),
+      material("#d0d3cf"),
+    );
+    rim.scale.z = 0.58;
+    rim.position.copy(m.position);
+    rim.position.y += 7.1;
+    scene.add(rim);
   }
   box(681.6, 6.1, 334.3, 28, 0.72, 6.1, "#c7cac1", 0.028);
   for (const x of [670.6, 681.5, 692.2])
     box(x, 2.9, 336.4, 1, 5.8, 1, "#c5c9c3");
   box(681, 22.55, 324.5, 62, 1.05, 9.5, "#bfc6c3", 0.028);
-  // Faceted metallic roof of the main gym, above the measured cross-shaped plan.
-  function peak(cx, cz, w, d, h, peakH, rot, color) {
-    const group = new T.Group();
-    group.position.set(cx, h, cz);
-    group.rotation.y = rot;
-    const pts = [
-      [-w / 2, 0, -d / 2],
-      [w / 2, 0, -d / 2],
-      [w / 2, 0, d / 2],
-      [-w / 2, 0, d / 2],
-    ];
-    const verts = [];
-    for (let i = 0; i < 4; i++)
-      verts.push(...pts[i], 0, peakH, 0, ...pts[(i + 1) % 4]);
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-    geo.computeVertexNormals();
-    const m = new T.Mesh(
-      geo,
-      new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
-    );
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-    scene.add(group);
-  }
-  peak(748.3, 676.5, 54, 68, 19.15, 8, 0.04, "#d7ddd9");
-  box(747.4, 19.4, 675, 89, 0.8, 38.5, "#b9c6c8", 0.04);
-  peak(748.5, 676.5, 33, 34, 24, 4.2, 0.04, "#9aaeb4");
   // The western housing rows show dark ridges and warmer pitched eaves in aerial views.
   const roofPanels = bucket();
   function panel(a, b, c, d, color) {
@@ -472,90 +468,6 @@ function architecture(scene, renderer, skins) {
       new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     ),
   );
-  // Museum's arched glazed entrance, on the south frontage.
-  const arch = document.createElement("canvas");
-  arch.width = 192;
-  arch.height = 220;
-  const ag = arch.getContext("2d");
-  ag.fillStyle = "#d6cbb6";
-  ag.fillRect(0, 0, 192, 220);
-  ag.beginPath();
-  ag.arc(96, 90, 67, Math.PI, 2 * Math.PI);
-  ag.lineTo(163, 220);
-  ag.lineTo(29, 220);
-  ag.closePath();
-  ag.fillStyle = "#445c66";
-  ag.fill();
-  ag.lineWidth = 8;
-  ag.strokeStyle = "#ece2ca";
-  ag.stroke();
-  ag.save();
-  ag.clip();
-  ag.strokeStyle = "#92a4a3";
-  ag.lineWidth = 2;
-  for (let i = 33; i < 164; i += 17) {
-    ag.beginPath();
-    ag.moveTo(i, 21);
-    ag.lineTo(i, 220);
-    ag.stroke();
-  }
-  for (let j = 65; j < 218; j += 23) {
-    ag.beginPath();
-    ag.moveTo(22, j);
-    ag.lineTo(170, j);
-    ag.stroke();
-  }
-  ag.restore();
-  const portal = new T.Mesh(
-    new T.PlaneGeometry(skins.museumFront ? 50 : 22, 21.7),
-    new T.MeshLambertMaterial({
-      map: texture(skins.museumFront || arch, renderer),
-    }),
-  );
-  portal.position.set(848.4, 10.95, 544.54);
-  portal.rotation.y = 0.01;
-  scene.add(portal);
-  // Gate name stone and the pair of aerospace exhibits marked in the map data.
-  box(1054, 1.7, 262.6, 1.7, 3.4, 14, "#cbc6b2", 0.038);
-  sign(
-    "北京航空航天大学",
-    "#375f78",
-    1054.94,
-    1.9,
-    262.6,
-    12.7,
-    2,
-    Math.PI / 2 + 0.038,
-  );
-  for (const f of fixtures) {
-    if (f.kind === "rocket") {
-      const mesh = new T.Mesh(
-        new T.CylinderGeometry(0.65, 0.8, 8, 10),
-        material("#dcdccf"),
-      );
-      mesh.position.set(f.x, 4.4, f.y);
-      scene.add(mesh);
-      const tip = new T.Mesh(
-        new T.ConeGeometry(0.66, 2.3, 10),
-        material("#b45e47"),
-      );
-      tip.position.set(f.x, 9.55, f.y);
-      scene.add(tip);
-    } else if (f.kind === "plane") {
-      box(f.x, 2.3, f.y, 11, 1, 1.55, "#c1c9c4");
-      box(f.x, 2.5, f.y, 2.1, 0.42, 15, "#c7ceca", -0.09);
-      box(f.x - 4.3, 2.8, f.y, 1, 0.35, 5.2, "#bdc6c4");
-      box(f.x - 4.1, 3.5, f.y, 1.4, 2.1, 0.35, "#abb5b1");
-    } else {
-      box(f.x, 0.7, f.y, 2.2, 1.4, 2.1, "#b3b2a4");
-      const m = new T.Mesh(
-        new T.CapsuleGeometry(0.46, 1.3, 3, 6),
-        material("#677166"),
-      );
-      m.position.set(f.x, 2.4, f.y);
-      scene.add(m);
-    }
-  }
 }
 function vegetation(positions) {
   const group = new T.Group(),
@@ -610,7 +522,35 @@ function vegetation(positions) {
   group.add(trunk, leaves);
   return group;
 }
-export function makeModel(canvas, ground, treePoints, skins) {
+function meadowMaterial(map) {
+  const material = new T.MeshLambertMaterial({ map });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 groundMetres;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ngroundMetres=position.xy;",
+      );
+    shader.fragmentShader =
+      "varying vec2 groundMetres;\n" +
+      shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+      #include <map_fragment>
+      float grass = smoothstep(0.015,0.085,diffuseColor.g-diffuseColor.r);
+      vec2 cell=groundMetres*vec2(13.0,17.0);
+      vec2 seed=floor(cell);
+      float noise=fract(sin(dot(seed,vec2(27.61,51.63)))*13053.22);
+      float blades=cos(fract(cell.y)*6.28+noise*3.)*.035+noise*.09-.045;
+      float nearField=1.-smoothstep(.22,1.,max(fwidth(cell.x),fwidth(cell.y)));
+      float tone=sin(groundMetres.x*.30+cos(groundMetres.y*.22))*.024;
+      diffuseColor.rgb *= mix(vec3(1.),vec3(.87,.87,.78)*(1.+tone+blades*nearField),grass);
+    `,
+      );
+  };
+  return material;
+}
+export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const r = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -646,27 +586,45 @@ export function makeModel(canvas, ground, treePoints, skins) {
   const t = texture(ground, r);
   const floor = new T.Mesh(
     new T.PlaneGeometry(extent.w, extent.h),
-    new T.MeshLambertMaterial({ map: t }),
+    meadowMaterial(t),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(extent.x + extent.w / 2, -0.06, extent.y + extent.h / 2);
   floor.receiveShadow = true;
   scene.add(floor);
   architecture(scene, r, skins);
+  addStreetSurfaces(scene, r);
+  addNeighborhoodDetails(scene);
+  addVenueDetail(scene, refresh);
+  addSportsDetail(scene);
+  addMonumentDetails(scene);
+  const gardenTrees = addGardenDetail(scene);
   addLandmarkDetails(scene);
   const axisGroup = new T.Group();
   const axisTrees = addAxisScene(axisGroup);
   scene.add(axisGroup);
   const avatar = createStudent();
   scene.add(avatar.group);
+  const surveyedTrees = new Set(recordedTrees.map((p) => p.join(",")));
+  function blocksEntrance(x, z) {
+    if (surveyedTrees.has([x, z].join(","))) return false;
+    // Keep the central approach clear of representative planting at these two entrances.
+    return (
+      (x > 442 && x < 470 && z > 201 && z < 223) ||
+      (x > 797 && x < 832 && z > 675 && z < 686)
+    );
+  }
   const surrounding = treePoints.filter(
     ([x, z]) =>
+      !blocksEntrance(x, z) &&
+      !replacesGardenTree(x, z) &&
       !(
         x > 914 &&
         x < 1048 &&
         Math.abs(z - (266.05 - 0.03634 * (x - 945.05))) < 32
       ),
   );
+  addStreetLife(scene, surrounding);
   const forest = vegetation(surrounding),
     nearTrees = makeNearbyTrees(surrounding);
   scene.add(nearTrees.group);
@@ -747,6 +705,7 @@ export function makeModel(canvas, ground, treePoints, skins) {
     if (forest.visible !== visible) {
       forest.visible = visible;
       axisTrees.visible = visible;
+      gardenTrees.visible = visible;
       r.shadowMap.needsUpdate = true;
     }
   }
@@ -777,6 +736,7 @@ export function makeModel(canvas, ground, treePoints, skins) {
       if (forest.visible !== v.trees) {
         forest.visible = v.trees;
         axisTrees.visible = v.trees;
+        gardenTrees.visible = v.trees;
         r.shadowMap.needsUpdate = true;
       }
       r.render(scene, camera);

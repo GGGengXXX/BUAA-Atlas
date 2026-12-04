@@ -217,10 +217,10 @@ function innerCanopyTexture() {
         ctx.fill();
       }
       ctx.globalCompositeOperation = "destination-out";
-      for (let i = 0; i < 170; i++) {
+      for (let i = 0; i < 510; i++) {
         const x = random() * size,
           y = random() * size,
-          w = 0.8 + random() * 3.4;
+          w = 1.3 + random() * 4.1;
         ctx.beginPath();
         ctx.ellipse(x, y, w, w * 0.65, random() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
@@ -664,7 +664,7 @@ export function makeNearbyTrees(treePoints) {
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.count = 0;
     mesh.frustumCulled = false;
-    // The campus-wide shadow pass already has these exact tree positions.
+    // Only bark and the inner crown enter the local shadow map.
     mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
@@ -683,6 +683,8 @@ export function makeNearbyTrees(treePoints) {
     }),
     6,
   );
+  wood.castShadow = true;
+  mass.castShadow = true;
   const leaf = pool(
     new T.PlaneGeometry(),
     new T.MeshLambertMaterial({
@@ -693,6 +695,8 @@ export function makeNearbyTrees(treePoints) {
     }),
     48,
   );
+  mass.material.map.repeat.set(3, 2);
+  wood.material.map.repeat.set(2, 3);
   const obj = new T.Object3D();
   const up = new T.Vector3(0, 1, 0),
     dir = new T.Vector3(),
@@ -730,7 +734,7 @@ export function makeNearbyTrees(treePoints) {
     const rand = sequence(seed);
     const angle0 = rand() * Math.PI * 2;
     const forkY = h * 0.51;
-    limb(x, 0.01, z, x, forkY, z, 0.26 + r * 0.055);
+    limb(x, 0.01, z, x, forkY, z, 0.16 + r * 0.047);
     for (let j = 0; j < 6; j++) {
       const angle = angle0 + (j * Math.PI * 2) / 5;
       const top = j === 5;
@@ -740,7 +744,7 @@ export function makeNearbyTrees(treePoints) {
       const px = x + dx,
         pz = z + dz;
       const w = r * (top ? 0.63 : 0.64 + rand() * 0.09);
-      if (!top) limb(x, forkY - 0.2, z, px, py, pz, 0.12 + r * 0.028);
+      if (!top) limb(x, forkY - 0.2, z, px, py, pz, 0.09 + r * 0.022);
       obj.position.set(px, py, pz);
       obj.rotation.set(0.1, angle, 0);
       obj.scale.set(w, w * (top ? 0.87 : 1.05), w * 0.94);

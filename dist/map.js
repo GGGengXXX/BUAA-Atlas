@@ -40,7 +40,7 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
     ready = false;
   let renderError = false;
   try {
-    model = makeModel(canvas, ground, treePoints, skins);
+    model = makeModel(canvas, ground, treePoints, skins, schedule);
   } catch (error) {
     console.info("三维渲染不可用，使用平面地图。", error);
     mode = "plan";
@@ -541,17 +541,17 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
         motion = null;
       } else schedule();
     },
-    walkTo(id) {
+    walkTo(id, view) {
       if (!model) {
         setMode("plan");
         this.select(id, true);
         return;
       }
       setMode("walk");
-      walker.go(id);
+      walker.go(id, view);
       active = id;
       document.querySelector("#walk-title").textContent =
-        stopLookup.get(id)?.name || "学院路校区";
+        view?.name || stopLookup.get(id)?.name || "学院路校区";
       schedule();
     },
     select(id, focus = false) {

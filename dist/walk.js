@@ -1,3 +1,4 @@
+import { neighborhoodViews } from "./neighborhoods.js";
 import * as T from "./vendor/three.module.min.js";
 import { stops, buildings, roads, areas } from "./geography.js";
 import { routeBetween, slideMove } from "./walk-network.js";
@@ -9,14 +10,23 @@ const viewpoints = {
   main: { point: [960.5, 272.4], heading: 1.51 },
   library: { point: [683, 370], heading: 0.025 },
   newmain: { point: [938.7, 733], heading: 0.015 },
-  museum: { point: [849.6, 565], heading: 0.02 },
-  gate: { point: [1051, 268], heading: 1.62 },
-  square: { point: [680, 399], heading: 0.02 },
-  garden: { heading: 1.4 },
-  gym: { heading: 1.53 },
-  stadium: { heading: 1.54 },
-  hall: { heading: 0.04 },
+  museum: { point: [849, 579.5], heading: 0.02, pitch: 0.15 },
+  gate: { point: [1063.8, 262.6], heading: Math.PI / 2 },
+  square: { point: [658.6, 417.2], heading: -0.352, pitch: 0.32 },
+  garden: { point: [585.4, 305.2], heading: 0.9914, pitch: 0.25 },
+  gym: { point: [819.25, 680.99], heading: 1.49, pitch: 0.34 },
+  stadium: { point: [491.2, 715.3], heading: 1.46, pitch: 0.31 },
+  hall: { point: [932, 574.5], heading: 0.04, pitch: 0.19 },
 };
+for (const v of neighborhoodViews) viewpoints[v.id] = v;
+const walkingPlaces = [
+  ...stops.map((s) => ({
+    ...s,
+    point: viewpoints[s.id]?.point || s.approach,
+    hasRecord: true,
+  })),
+  ...neighborhoodViews,
+];
 export function createStudent() {
   const group = new T.Group(),
     body = new T.Group();
@@ -172,7 +182,8 @@ export function startWalking({
     walking = false,
     activeId = "",
     thumb = null,
-    lastZone = null;
+    lastZone = null,
+    currentCustom = null;
   const $ = (s) => document.querySelector(s),
     mini = setupMiniMap(),
     hint = $("#walk-interact");
@@ -184,15 +195,17 @@ export function startWalking({
     last = 0;
     $("#walk-stick").style.transform = "";
   }
-  function go(id) {
+  function go(id, custom) {
     const s = stations[id];
-    if (!s) return;
-    const pos = viewpoints[id]?.point || s.approach;
+    const view = custom || viewpoints[id];
+    const pos = view?.point || s?.approach;
+    if (!pos) return;
+    currentCustom = custom || null;
     [x, z] = pos;
-    bearing = viewpoints[id]?.heading ?? 0.6;
+    bearing = view?.heading ?? 0.6;
     avatarYaw = bearing;
-    distance = id === "newmain" ? 14 : 12.5;
-    pitch = 0.28;
+    distance = view?.distance ?? (id === "newmain" ? 14 : 9.4);
+    pitch = view?.pitch ?? 0.28;
     eye = false;
     stop();
     nextMini = 0;
@@ -307,15 +320,25 @@ export function startWalking({
     if (time >= nextMini || !lastZone) {
       mini(x, z, bearing);
       nextMini = time + 110;
-      const nearest = stops
-        .map((s) => [s, Math.hypot(s.approach[0] - x, s.approach[1] - z)])
+      const nearest = (
+        currentCustom ? [currentCustom, ...walkingPlaces] : walkingPlaces
+      )
+        .map((s) => [s, Math.hypot(s.point[0] - x, s.point[1] - z)])
         .sort((a, b) => a[1] - b[1])[0];
       lastZone = nearest[0].name;
-      activeId = nearest[1] < 64 ? nearest[0].id : "";
+      const atHall = nearest[0].id === "265006591";
+      activeId =
+        (nearest[0].hasRecord || atHall) && nearest[1] < (atHall ? 30 : 64)
+          ? nearest[0].id
+          : "";
       $("#walk-location").textContent = lastZone + "附近";
       hint.hidden = !activeId;
       document.querySelector("#walk-title").textContent = lastZone;
-      hint.textContent = activeId ? "查看" + lastZone + "实景" : "";
+      hint.textContent = activeId
+        ? atHall
+          ? "参观学生服务大厅"
+          : "查看" + lastZone + "实景"
+        : "";
     }
     const live = Boolean(walking || rotation || movingManually || path.length);
     if (!live) last = 0;

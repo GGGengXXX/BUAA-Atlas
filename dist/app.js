@@ -1,3 +1,5 @@
+import { buildingView } from "./building-entry.js";
+import { neighborhoodViews } from "./neighborhoods.js";
 import { setupReality, hasStation } from "./reality.js";
 import { heightEvidence } from "./height-evidence.js";
 import { stops, buildings, roads, areas, projection } from "./geography.js";
@@ -157,6 +159,10 @@ function notify(t) {
   toastTimer = setTimeout(() => (n.textContent = ""), 2800);
 }
 function openModal(en, title, html) {
+  if (disposeRoom) {
+    disposeRoom();
+    disposeRoom = null;
+  }
   $("#modal-en").textContent = en;
   $("#modal-title").textContent = title;
   $("#modal-content").innerHTML = html;
@@ -263,6 +269,9 @@ function choose(id, focus = false) {
   const s = stops.find((q) => q.id === id);
   if (!s) return;
   selected = id;
+  extraSelected = null;
+  if (focus && explorer && document.body.dataset.surface === "map")
+    history.replaceState(null, "", "#walk=" + encodeURIComponent(id));
   if (document.body.dataset.surface === "real" && !hasStation(id))
     surface("map");
   const ref = references[id],
@@ -393,54 +402,194 @@ function inspect(b) {
     row.innerHTML = link(source.url, source.title);
     content.append(row);
   }
+  const viewpoint = neighborhoodViews.find((s) => s.id === b.id);
+  if (viewpoint) {
+    const enter = document.createElement("button");
+    enter.className = "secondary reality-compare";
+    enter.textContent = "到楼前看看";
+    enter.onclick = () => openPlace(b.id);
+    content.querySelector(".action-row").after(enter);
+  }
+  if (b.id === "265006591") {
+    const enter = document.createElement("button");
+    enter.className = "action reality-compare";
+    enter.id = "enter-service-hall";
+    enter.textContent = "参观学生服务大厅";
+    enter.onclick = openServiceHall;
+    content.querySelector(".action-row").after(enter);
+  }
   $("#focus").onclick = () => {
+    if (explorer.mode === "walk") explorer.setMode("model");
     explorer.focus(x, y);
     bringMap();
   };
   bindNeighbors();
   $("#panel").scrollTop = 0;
 }
+let disposeRoom = null;
+const serviceGuide =
+  "https://xszx.buaa.edu.cn/__local/F/1D/09/879231FA994664C1FD25A153658_AF0C1D08_3A9A1E.pdf";
+async function openServiceHall() {
+  history.replaceState(null, "", "#walk=265006591&inside=1");
+  dialog.classList.add("room-dialog");
+  openModal(
+    "STUDENT SERVICE HALL",
+    "知行北楼一层 · 学生服务大厅",
+    '<div id="hall-interior"></div><p class="photo-credit">空间及陈设按校方导览图与照片重建。' +
+      link(serviceGuide, "查看学生服务大厅指南") +
+      "</p>",
+  );
+  const container = $("#hall-interior");
+  try {
+    const { mountServiceHall } = await import("./service-hall.js");
+    if (dialog.open && container.isConnected)
+      disposeRoom = mountServiceHall(container);
+  } catch {
+    if (container.isConnected)
+      container.innerHTML =
+        "<p>此设备未能打开三维室内。" +
+        link(serviceGuide, "查看校方实景与平面图") +
+        "</p>";
+  }
+}
+dialog.addEventListener("close", () => {
+  if (dialog.open) return;
+  disposeRoom?.();
+  disposeRoom = null;
+  if (
+    dialog.classList.contains("room-dialog") &&
+    location.hash.includes("inside=1")
+  )
+    history.replaceState(null, "", "#walk=265006591");
+  dialog.classList.remove("room-dialog");
+});
+const byBuilding = new Map(buildings.map((b) => [b.id, b]));
+const byExtra = new Map(neighborhoodViews.map((v) => [v.id, v]));
+let extraSelected = null;
+function openPlace(id) {
+  if (stops.some((s) => s.id === id)) {
+    choose(id, true);
+    return;
+  }
+  const building = byBuilding.get(id),
+    view = byExtra.get(id) || (building && buildingView(building));
+  if (!view) return;
+  extraSelected = id;
+  history.replaceState(null, "", "#walk=" + encodeURIComponent(id));
+  surface("map");
+  if (building) inspect(building);
+  else {
+    content.innerHTML =
+      '<div class="item-meta"><span class="tag">' +
+      esc(view.category) +
+      '</span></div><h3 class="landmark-name">' +
+      esc(view.name) +
+      '</h3><p class="desc">' +
+      esc(view.detail || "") +
+      "</p>" +
+      (view.source
+        ? '<p class="photo-credit">' +
+          link(view.source, "查阅原始资料") +
+          "</p>"
+        : "");
+    $("#panel").scrollTop = 0;
+  }
+  explorer.walkTo(id, view);
+  if (explorer.mode !== "walk") explorer.focus(view.point[0], view.point[1]);
+  bringMap();
+}
+function indexGroup(name) {
+  if (/食堂|合一楼|美食|小吃|餐厅/.test(name)) return "餐饮";
+  if (/超市|咖啡|物美|Coffee|医院/.test(name)) return "生活";
+  if (/公寓|住宅/.test(name)) return "住宿";
+  if (/服务大厅|知行|行政/.test(name)) return "办事";
+  if (/雕像|纪念碑|博物馆|校史馆|逸夫科学/.test(name)) return "校史";
+  if (/球|体育|运动|泳|田径/.test(name)) return "运动";
+  if (/楼|馆|教学|主北|主南|主M/.test(name)) return "教学";
+  return "校园";
+}
 function catalog() {
   openModal(
-    "LANDMARK INDEX",
+    "CAMPUS INDEX",
     "地标索引",
-    '<input class="search" type="search" placeholder="搜索地标或类别" aria-label="搜索地标或类别"><div id="rows"></div>',
+    '<input class="search" type="search" placeholder="搜索楼名、食堂、雕塑…" aria-label="搜索校园地点"><div class="index-filters" aria-label="地点类别"></div><div id="rows"></div>',
   );
-  const input = dialog.querySelector("input");
+  const input = dialog.querySelector("input"),
+    filterBar = dialog.querySelector(".index-filters");
+  const curated = [
+    ...stops.map((s) => ({ id: s.id, name: s.name, category: notes[s.id][0] })),
+    ...neighborhoodViews,
+  ];
+  const exclude = new Set([
+    ...curated.map((s) => s.id),
+    ...stops.map((s) => s.buildingId),
+  ]);
+  const places = [
+    ...curated,
+    ...buildings
+      .filter((b) => b.name && !exclude.has(b.id))
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        category: types[b.kind] || "校园建筑",
+      })),
+  ];
+  let filter = "精选";
   function list() {
-    const q = input.value.trim(),
-      matched = stops.filter((s) =>
-        (
-          s.name +
-          notes[s.id][0] +
-          (s.id === "main" ? "老主楼 教学主楼" : "")
-        ).includes(q),
-      );
+    const q = input.value.trim().toLocaleLowerCase();
+    const matched = places.filter((s, i) => {
+      if (!q && filter === "精选" && i >= curated.length) return false;
+      if (filter !== "精选" && indexGroup(s.name) !== filter) return false;
+      return (s.name + s.category + (s.id === "main" ? "老主楼 教学主楼" : ""))
+        .toLocaleLowerCase()
+        .includes(q);
+    });
     $("#rows").innerHTML = matched.length
       ? matched
           .map(
             (s) =>
               '<button class="list-row" data-id="' +
-              s.id +
+              esc(s.id) +
               '">' +
               icon("pin") +
               esc(s.name) +
               "<small>" +
-              notes[s.id][0] +
+              esc(s.category) +
               "</small></button>",
           )
           .join("")
-      : '<p class="empty">没有匹配的地标，试试“图书馆”或“运动”。</p>';
-    $("#rows")
-      .querySelectorAll("button")
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            dialog.close();
-            choose(b.dataset.id, true);
-          }),
-      );
+      : '<p class="empty">当前分类里没有找到这个地点。</p>';
   }
+  for (const text of [
+    "精选",
+    "教学",
+    "住宿",
+    "餐饮",
+    "生活",
+    "办事",
+    "运动",
+    "校史",
+    "校园",
+  ]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.setAttribute("aria-pressed", String(text === filter));
+    b.onclick = () => {
+      filter = text;
+      for (const e of filterBar.children)
+        e.setAttribute("aria-pressed", String(e === b));
+      list();
+    };
+    filterBar.append(b);
+  }
+  $("#rows").onclick = (e) => {
+    const b = e.target.closest("[data-id]");
+    if (b) {
+      dialog.close();
+      openPlace(b.dataset.id);
+    }
+  };
   input.oninput = list;
   list();
   if (innerWidth > 700) input.focus();
@@ -478,7 +627,10 @@ function showReal(id, play = false) {
 }
 $("#map-tab").onclick = () => {
   surface("map");
-  if (explorer?.mode === "walk") explorer.walkTo(selected);
+  if (explorer?.mode === "walk") {
+    if (extraSelected) openPlace(extraSelected);
+    else explorer.walkTo(selected);
+  }
   bringMap();
   $("#map").focus({ preventScroll: true });
 };
@@ -528,10 +680,24 @@ $("#credits").onclick = () =>
       heightCounts.levels +
       " 个按层数换算，" +
       heightCounts.estimated +
-      ' 个按类别估算。窗格、屋顶、展品、跑道线及补绘树冠为参考示意。立面与历史照片可逐点对照。</p><ul class="refs"><li>' +
+      ' 个按类别估算。精细模型参照校方照片及场地轮廓重建。缺少逐面测绘的窗格、材质、植物和设施位置保留近似。立面与历史照片可逐点对照。</p><ul class="refs"><li>' +
       link(schoolMap, "北航国际合作部 · 学院路校区平面图（2015）") +
       "</li><li>" +
       link(axis, "北航总务部 · 教学轴线与历史教学区") +
+      "</li><li>" +
+      link(
+        "https://zwb.buaa.edu.cn/info/1308/3500.htm",
+        "新北区学生公寓建设实录",
+      ) +
+      "</li><li>" +
+      link(
+        "https://zwb.buaa.edu.cn/info/1285/3657.htm",
+        "逸夫科学馆外立面改造",
+      ) +
+      "</li><li>" +
+      link("https://bhhq.buaa.edu.cn/info/1019/2778.htm", "体育场地配置") +
+      "</li><li>" +
+      link(serviceGuide, "知行北楼一层 · 学生服务大厅指南") +
       "</li><li>" +
       link(mainGroup, "北航总务部 · 主楼群") +
       "</li><li>" +
@@ -550,7 +716,6 @@ await Promise.all(
   Object.entries({
     main: "main-window",
     modern: "newmain-facade",
-    museumFront: "museum-front",
   }).map(async ([key, file]) => {
     const img = new Image();
     img.src = "./photos/" + file + ".jpg";
@@ -575,10 +740,23 @@ reality = setupReality({
 choose("main");
 explorer = startMap({
   skins,
-  openReal: (id) => showReal(id, false),
+  openReal: (id) =>
+    id === "265006591" ? openServiceHall() : showReal(id, false),
   select: choose,
   inspect,
   notify,
   status: (t) => ($("#state").textContent = t + " · 学院路校区"),
 });
-explorer.walkTo("main");
+function visitLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const id = params.get("walk");
+  if (
+    id &&
+    (byExtra.has(id) || byBuilding.has(id) || stops.some((s) => s.id === id))
+  ) {
+    openPlace(id);
+    if (id === "265006591" && params.get("inside") === "1") openServiceHall();
+  } else explorer.walkTo("main");
+}
+visitLink();
+window.addEventListener("hashchange", visitLink);
