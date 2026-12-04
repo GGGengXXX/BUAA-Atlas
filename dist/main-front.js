@@ -10,6 +10,57 @@ import {
   foyerHeight,
 } from "./main-front-plan.js";
 
+// Draw a branching evergreen spray once. Crossed, inclined copies keep the
+// fine outline visible both from the pavement and from the overhead camera.
+function addEvergreenSprays(group, clusters) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  function branch(x, y, a, len, level) {
+    const dx = len * Math.cos(a), dy = len * Math.sin(a);
+    g.strokeStyle = ["#829b72", "#607c55", "#455e43", "#4a5039"][level];
+    g.lineWidth = [2.2, 3, 4, 5][level];
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + dx, y + dy);
+    g.stroke();
+    if (!level) return;
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 11;
+      for (const side of [-1, 1]) {
+        const turn = 0.81 + 0.15 * Math.sin(i * 3.7 + a + side);
+        branch(x + dx * t, y + dy * t, a + side * turn,
+          len * (0.54 - 0.43 * t), level - 1);
+      }
+    }
+  }
+  branch(128, 251, -Math.PI / 2, 238, 3);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new T.MeshLambertMaterial({
+    map, side: T.DoubleSide, alphaTest: 0.28,
+  });
+  const sprays = new T.InstancedMesh(new T.PlaneGeometry(), material, clusters.length * 5);
+  const pose = new T.Object3D(), tint = new T.Color();
+  clusters.forEach(({ x, y, z, w, h, angle }, i) => {
+    for (let j = 0; j < 5; j++) {
+      const a = Math.PI / 2 - angle + (j - 2) * 0.68;
+      const length = 1.55 * w + 0.42;
+      const tilt = 1.39 + 0.39 * Math.sin(i + j * 2.3);
+      pose.position.set(x + 0.23 * length * Math.sin(a),
+        y + h * (0.28 * Math.cos(j * 2.1)), z + 0.23 * length * Math.cos(a));
+      pose.rotation.set(tilt, a, 0.46 * Math.sin(i * 2 + j), "YXZ");
+      pose.scale.set(length * 1.24, length, 1);
+      pose.updateMatrix();
+      sprays.setMatrixAt(i * 5 + j, pose.matrix);
+      sprays.setColorAt(i * 5 + j, tint.setScalar(0.52 + 0.24 * (j % 3)));
+    }
+  });
+  sprays.castShadow = sprays.receiveShadow = true;
+  group.add(sprays);
+}
+
 // Reference: https://www.xiaohongshu.com/explore/6ab63edf000000001303e55b
 // Low rounded crowns frame the steps, with taller evergreens against the wings.
 function addForecourt(group) {
@@ -20,22 +71,32 @@ function addForecourt(group) {
   const broad = [], evergreen = [];
   for (const [x, z, height] of forecourtTrees) {
     const tall = height > 15;
-    trunks.pole(x, height * 0.39, z, tall ? 0.25 : 0.18, height * 0.78, "#59483a");
-    const layers = tall ? 11 : 4;
-    for (let i = 0; i < layers; i++) {
-      const t = i / (layers - 1);
-      const radius = tall ? 4.6 * (1 - t) + 0.45 : 3.3 - 2.4 * t * t;
-      const count = tall ? 5 : 6;
-      for (let j = 0; j < count; j++) {
-        const angle = x + i * 2.4 + j * 2 * Math.PI / count;
-        const reach = radius * (0.52 + 0.09 * Math.sin(angle * 3.1));
-        (tall ? evergreen : broad).push({
-          x: x + reach * Math.cos(angle),
-          z: z + reach * Math.sin(angle),
-          y: 3.4 + t * (height - 4.2) + 0.3 * Math.sin(angle),
-          w: radius * 0.58, d: radius * 0.55,
-          h: tall ? 0.85 + radius * 0.1 : 1.55, angle,
-        });
+    const bark = "#59483a";
+    trunks.pole(x, height * 0.35, z, tall ? 0.21 : 0.16, height * 0.7, bark);
+    trunks.pole(x, height * 0.82, z, 0.075, height * 0.25, bark);
+    // Spiral branches break up horizontal rings. Coordinate-based variation
+    // keeps the silhouette stable across reloads and camera changes.
+    const count = tall ? 49 : 23;
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const angle = x + 2.39996 * i + 0.24 * Math.sin(z + i);
+      const spread = tall ? 0.42 + 4.35 * (1 - t) : 1.2 + 2.1 * Math.sin(Math.PI * t);
+      const reach = spread * (0.58 + 0.17 * Math.sin(i * 5.3 + x));
+      const dx = reach * Math.cos(angle), dz = reach * Math.sin(angle);
+      const y = 3.7 + t * (height - 4.4) + 0.25 * Math.sin(i + x);
+      const rise = tall ? 0.14 + 0.32 * Math.sin(angle) : 0.95;
+      const thickness = 0.035 + 0.075 * (1 - t);
+      trunks.box(x + dx / 2, y - rise / 2, z + dz / 2,
+        thickness, thickness, Math.hypot(reach, rise), bark,
+        Math.PI / 2 - angle, -Math.atan2(rise, reach));
+      const width = spread * (0.44 + 0.08 * Math.cos(i + z));
+      const depth = tall ? 0.38 + spread * 0.105 : 1.16;
+      const clusters = tall ? evergreen : broad;
+      clusters.push({ x: x + dx, z: z + dz, y, w: width, d: width, h: depth, angle });
+      if (tall) {
+        // Short inner sprays connect the flattened boughs to the leader.
+        clusters.push({ x: x + dx * 0.34, z: z + dz * 0.34, y: y + 0.19,
+          w: width * 0.81, d: width * 0.81, h: depth * 1.32, angle: angle + 1 });
       }
     }
     for (let j = 0; j < 9; j++) {
@@ -46,10 +107,7 @@ function addForecourt(group) {
   }
   trunks.finish();
   addLeafClusters(plants, broad);
-  const dark = new T.Group();
-  addLeafClusters(dark, evergreen);
-  for (const mesh of dark.children) mesh.material.color.set("#98b9b2");
-  plants.add(dark);
+  addEvergreenSprays(plants, evergreen);
 
   const bronze = "#45453e";
   for (const [x, z] of forecourtLamps) {
@@ -197,6 +255,17 @@ export function addMainFront(scene, refresh) {
           win = bay * (k === levels - 1 ? 0.62 : 0.59),
           wh = rise * 0.61;
         block(u, y, v - 0.02, bay - 0.028, rise - 0.025, 0.18, pale);
+        // The central facade has projecting stone piers. Leave the five
+        // entrance bays open below the canopy, including the central doors.
+        if (porch) {
+          const shoulder = (bay - win - 0.18) / 2;
+          for (const side of [-1, 1]) {
+            const edge = u + side * (bay - shoulder) / 2;
+            block(edge, y, v + 0.22, shoulder - 0.008, rise - 0.018, 0.32, pale);
+            block(edge, y, v + 0.381, shoulder - 0.008, 0.016, 0.004, ash);
+          }
+          block(u, y + wh / 2 + 0.12, v + 0.19, win + 0.18, 0.14, 0.25, trim);
+        }
         block(u, y + 0.025, v + 0.13, win + 0.15, wh + 0.17, 0.12, "#a49e91");
         block(
           u,
@@ -229,7 +298,16 @@ export function addMainFront(scene, refresh) {
           metal,
         );
         block(u, y - wh * 0.47, v + 0.27, win + 0.12, 0.085, 0.25, trim);
-        if (k > 0 && k < levels - 1) {
+        if (porch && k >= 2 && k < levels - 1) {
+          const center = y - rise / 2;
+          block(u, center, v + 0.14, win + 0.15, rise - wh - 0.18, 0.17, "#e1dbd0");
+          // Stepped relief between windows, with a small diamond at its centre.
+          block(u, center, v + 0.25, 0.89, 0.065, 0.08, trim);
+          block(u, center, v + 0.27, 0.53, 0.14, 0.08, trim);
+          for (let n = -2; n <= 2; n++)
+            block(u, center + n * 0.066, v + 0.31,
+              0.34 - Math.abs(n) * 0.13, 0.067, 0.08, "#e7dfcd");
+        } else if (!porch && k > 0 && k < levels - 1) {
           block(
             u,
             y - rise * 0.405,
