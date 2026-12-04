@@ -321,6 +321,25 @@ export function addMainFront(scene, refresh) {
   ])
     block((l + r) / 2, 4.85, -0.17, r - l, 8.13, 0.35, cream);
   block(0, 8.6, -0.15, 21.52, 1.52, 0.38, cream);
+  // Recessed side windows and panelled soffit visible from the east steps.
+  // Reference: https://www.xiaohongshu.com/explore/6b017159000000002501cece
+  for (const side of [-1, 1]) {
+    const u = side * 8.18;
+    block(u, 4.55, 0.04, 2.53, 3.22, 0.06, "#383937", metal);
+    block(u, 4.55, 0.08, 2.37, 3.06, 0.03, "#65747b", glazing);
+    block(u, 4.55, 0.11, 0.055, 3.06, 0.035, "#383937", metal);
+    block(u, 5.31, 0.11, 2.38, 0.055, 0.035, "#383937", metal);
+    block(u, 2.91, 0.1, 2.7, 0.09, 0.23, base);
+  }
+  for (let i = -5; i <= 5; i++)
+    block(i * 2.15, 8.949, 3, 0.022, 0.006, 6, ash);
+  for (const v of [1.5, 3, 4.5])
+    block(0, 8.949, v, 25.8, 0.006, 0.022, ash);
+  for (const u of [-8.18, -4.48, 0, 4.48, 8.18])
+    for (const v of [2.25, 3.75]) {
+      block(u, 8.927, v, 0.38, 0.04, 0.38, "#827e74", metal);
+      block(u, 8.903, v, 0.31, 0.012, 0.31, "#fff6dd", light);
+    }
   for (const u of [-4.48, 0, 4.48]) {
     for (const side of [-1, 1])
       block(u + 1.23 * side, 4.51, -0.1, 0.12, 5.79, 0.21, "#6b5a48", metal);

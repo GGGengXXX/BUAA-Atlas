@@ -9,6 +9,19 @@ import {
 } from "../dist/walk-network.js";
 import { neighborhoodViews } from "../dist/neighborhoods.js";
 import { walkingHeight } from "../dist/walking-height.js";
+import { mainWorld, forecourtTrees, forecourtLamps } from "../dist/main-front-plan.js";
+
+test("Main forecourt keeps the stair approach open and blocks trunks and lamps", () => {
+  assert.ok(canWalkSegment(mainWorld(0, 18), mainWorld(0, 1)));
+  assert.equal(walkingHeight(...mainWorld(0, 12)), 0);
+  for (let i = 0; i < 9; i++) {
+    const height = walkingHeight(...mainWorld(0, 9.88 - i * 0.4));
+    assert.ok(Math.abs(height - (i + 1) * 0.18) < 1e-6);
+  }
+  assert.equal(walkingHeight(...mainWorld(0, 4)), 1.62);
+  for (const [u, v] of [...forecourtTrees, ...forecourtLamps])
+    assert.equal(isWalkable(mainWorld(u, v)), false);
+});
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function traverse(a, b) {

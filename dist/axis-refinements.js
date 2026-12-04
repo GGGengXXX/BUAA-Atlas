@@ -452,20 +452,20 @@ export function addAxisRefinements(scene) {
   group.add(cloth);
 
   // Linear inset light in a bronze collar starts below the main stairs.
-  block(-14.9, 0.037, 0, 32.2, 0.022, 0.48, "#726857");
-  block(-14.9, 0.052, 0, 32.16, 0.013, 0.13, "#babfae");
-  for (let x = -29; x < 1; x += 2.5)
+  block(-16.78, 0.037, 0, 35.96, 0.022, 0.48, "#726857");
+  block(-16.78, 0.052, 0, 35.92, 0.013, 0.13, "#babfae");
+  for (let x = -34; x < 1; x += 2.5)
     block(x, 0.061, 0, 0.021, 0.009, 0.46, "#625e53");
   // The design documents two parallel lines of recessed lights. Thin strips
   // and small metal-rimmed lenses remain visible by day.
   for (const side of [-1, 1]) {
-    block(31.9, 0.036, side * 5.48, 125.7, 0.022, 0.24, "#999b91");
+    block(30.04, 0.036, side * 5.48, 129.42, 0.022, 0.24, "#999b91");
     for (let x = -28.0; x <= 94; x += 4.12) {
       cyl(x, 0.063, side * 5.48, 0.102, 0.042, "#686b65");
       cyl(x, 0.086, side * 5.48, 0.066, 0.011, "#d5d6bb");
     }
     // Orthogonal darker stone bands frame the generous western apron.
-    block(-14.6, 0.037, side * 12.9, 30.7, 0.017, 0.3, "#9d9e98");
+    block(-17, 0.037, side * 12.9, 35.5, 0.017, 0.3, "#9d9e98");
     for (let x = -28.5; x < 1; x += 6.65)
       block(x, 0.037, side * 12.4, 0.29, 0.016, 13.0, "#9c9e97");
   }
