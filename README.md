@@ -4,7 +4,7 @@
 
 ## 参与共建
 
-欢迎补实景、核对校园路线或修改模型。[认领校园任务](https://github.com/GGGengXXX/beihang-campus-atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86) · [报告偏差或提交资料](https://github.com/GGGengXXX/beihang-campus-atlas/issues/new/choose) · [贡献指南](CONTRIBUTING.md)
+欢迎补实景、核对校园路线或修改模型。[认领校园任务](https://github.com/GGGengXXX/beihang-campus-atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86) · [报问题、提建议或分享资料](https://github.com/GGGengXXX/beihang-campus-atlas/issues/new/choose) · [贡献指南](CONTRIBUTING.md)
 
 原创代码采用 [MIT](LICENSE)。地图、照片和其他第三方素材的来源及许可见[素材清单](ASSETS.md)。
 
