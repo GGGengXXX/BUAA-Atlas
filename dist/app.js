@@ -102,7 +102,7 @@ function visit(id, index) {
   if (!view && !stopsById.has(id) && building) view = buildingView(building);
   if (!view && !stopsById.has(id)) return false;
   const shot = closeViews[id]?.[index];
-  if (shot && view) view = { ...view, ...shot, shotCamera: "eye" };
+  if (shot && view) view = { ...view, ...shot, explicitCamera: "eye" };
   move(
     id,
     view,
@@ -124,6 +124,7 @@ function visitPoint(point) {
 }
 function openMap() {
   if (dialog.open) return;
+  explorer.stopWalking();
   $("#travel-map").replaceChildren();
   $("#map-message").textContent = "";
   dialog.showModal();
