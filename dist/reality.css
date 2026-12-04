@@ -746,3 +746,21 @@ body.is-walking[data-surface="map"] #walk-keys {
 .travel-controls button { background:#18323eea;color:white;border:1px solid #79949a;border-radius:3px;padding:3px 7px;min-width:27px;font-size:12px; }
 .place-shots { display:flex;gap:8px;flex-wrap:wrap;margin:12px 0; }
 .place-shots button { color:#1c5146;background:#e6f0e7;border:1px solid #adc9b9;border-radius:3px;padding:7px 11px; }
+
+body[data-surface="map"] main { display:block; }
+body[data-surface="map"] .map-area { height:100%; }
+body.is-walking[data-surface="map"] .topbar { display:none; }
+.map-area.is-walking .map-buttons { display:none; }
+.walk-minimap strong { display:block; font-size:12px; color:#fff; }
+footer a { color:inherit; pointer-events:auto; }
+dialog.travel-dialog { width:fit-content; max-width:96vw; max-height:96dvh; padding:12px; }
+.travel-dialog .modal-head { padding:0 0 4px; }
+.travel-dialog .map-instruction { margin:0 0 8px; font-size:.85rem; }
+.travel-dialog #travel-map canvas { width:min(86vw,74dvh); max-width:100%; height:auto; }
+#map-message { display:block; font-size:.85rem; }
+
+.map-area.is-walking .walk-place:not(:has(#walk-progress:not(:empty))) { display:none; }
+body.is-walking[data-surface="map"] footer {
+  height:auto; padding:2px 7px; left:auto; border-radius:4px 0 0 0; font-size:10px;
+}
+body.is-walking[data-surface="map"] footer a { text-decoration:none; }
