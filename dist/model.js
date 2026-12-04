@@ -24,6 +24,7 @@ import {
 } from "./north-plaza.js";
 import { addHeyiComplex } from "./heyi-complex.js";
 import { walkingHeight } from "./walking-height.js";
+import { gardenFloor } from "./garden-bridge-plan.js";
 import { addBakeryDetail } from "./bakery-detail.js";
 import { addEastDining } from "./east-dining.js";
 import { mainPassages, passageArchTriangles } from "./main-passages.js";
@@ -856,7 +857,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         plane.constant = -h;
         const hit = ray.ray.intersectPlane(plane, vector);
         if (!hit || hit.distanceTo(walkingCamera.position) > 450) continue;
-        const level = newMainFloor(
+        const level = gardenFloor(hit.x, hit.z) || newMainFloor(
           hit.x,
           hit.z,
           playerFloor < newMainRoofHeight - 0.4 &&

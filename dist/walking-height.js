@@ -2,6 +2,7 @@ import { teachingFloor } from "./teaching-blocks.js";
 import { axisPlatformFloor } from "./axis-refinements.js";
 import { newMainFloor } from "./newmain-stairs.js";
 import { mainFloor, mainFrontSteps } from "./main-front-plan.js";
+import { gardenFloor } from "./garden-bridge-plan.js";
 import { libraryApproachHeight } from "./library-frontage.js";
 import { fiveFloor } from "./student-five.js";
 const heightFields = [];
@@ -36,6 +37,7 @@ export function walkingHeight(x, z, previousY = 0) {
   let y = Math.max(
     axisPlatformFloor(x, z),
     mainFloor(x, z),
+    gardenFloor(x, z),
     teachingFloor(x, z),
     libraryApproachHeight(x, z),
     newMainFloor(x, z, previousY),

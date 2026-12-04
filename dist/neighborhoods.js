@@ -9,7 +9,42 @@ import { libraryFrontViews } from "./library-frontage.js";
 import { fiveAisle } from "./student-five.js";
 import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
 import { heyiViews } from "./heyi-complex.js";
+import { bridgeWorld, bridgeYaw } from "./garden-bridge-plan.js";
 export const neighborhoodViews = [
+  {
+    id: "garden-bridge",
+    name: "绿园荷塘 · 石拱桥",
+    aliases: "绿园桥 小桥 白桥 石桥 荷花池 池塘",
+    category: "绿园 · 桥梁",
+    point: bridgeWorld(10),
+    heading: Math.PI / 2 + bridgeYaw,
+    pitch: 0.015,
+    camera: "eye",
+    detail: "从东侧登上石阶，越过拱顶可到西岸环湖步道。桥位、跨度和级数按实拍与现有岸线估算。",
+    source: "https://www.xiaohongshu.com/explore/6908dde9000000000401411d",
+  },
+  {
+    id: "garden-bridge-west",
+    name: "绿园荷塘 · 西桥头",
+    category: "绿园 · 桥梁",
+    point: bridgeWorld(-10),
+    heading: -Math.PI / 2 + bridgeYaw,
+    pitch: 0.015,
+    camera: "eye",
+    detail: "从西桥头向东过桥，接东岸环湖步道。可在地标索引选择石拱桥旁的「走过去」。",
+    source: "https://www.xiaohongshu.com/explore/6b010013000000001f015d1b",
+  },
+  {
+    id: "garden-bridge-view",
+    name: "绿园荷塘 · 南岸望桥",
+    category: "绿园 · 桥梁",
+    point: [586.6, 328],
+    heading: 0.88,
+    pitch: 0.035,
+    camera: "eye",
+    detail: "从东南岸向西北看单孔石拱桥。沿岸向北可到桥头。",
+    source: "https://www.xiaohongshu.com/explore/6b010013000000001f015d1b",
+  },
   {
     id: "741501052",
     name: "五号楼",
