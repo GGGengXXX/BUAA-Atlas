@@ -105,6 +105,18 @@ export const neighborhoodViews = [
     source: "https://www.thepaper.cn/newsDetail_forward_9650942",
   },
   {
+    id: "newmain-north",
+    name: "新主楼北立面",
+    category: "教学 · 新主楼",
+    aliases: "新主楼外观 校园南路 连桥 A座 G座",
+    point: [938.9, 572.4],
+    heading: -3.03,
+    pitch: 0.26,
+    overviewDistance: 100,
+    detail: "从校园南路望向 A 座、G 座和高位连桥，向南可进入北侧前庭。",
+    source: "https://hibuaa.com/",
+  },
+  {
     id: "newmain-stairs",
     name: "新主楼北侧大台阶",
     aliases: "新主楼楼梯 新主楼大台阶 A座 G座",
@@ -121,6 +133,7 @@ export const neighborhoodViews = [
   {
     id: "newmain-plaza",
     name: "新主楼二层中央广场",
+    overviewDistance: 48,
     point: [943.3, 684],
     floor: newMainRoofHeight,
     heading: -2.87,
