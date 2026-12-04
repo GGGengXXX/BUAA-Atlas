@@ -1,3 +1,32 @@
+import {
+  addNewMainStairs,
+  newMainRoofHeight,
+  newMainFloor,
+} from "./newmain-stairs.js";
+import { addCourtFences } from "./court-fences.js";
+import { addTDCourse } from "./td-course.js";
+import { addMainFront } from "./main-front.js";
+import { mainVolumes } from "./main-front-plan.js";
+import { addAxisRefinements } from "./axis-refinements.js";
+import {
+  addLibraryFrontage,
+  libraryRearFootprint,
+} from "./library-frontage.js";
+import { addNorthDining } from "./north-dining.js";
+import { addStudentFive, fiveFloor } from "./student-five.js";
+import { addTeachingFour, teachingVolumes } from "./teaching-four.js";
+import { addHaitangCafe } from "./haitang-cafe.js";
+import { groundGeometry } from "./campus-floor.js";
+import {
+  addNorthPlaza,
+  northPlazaFloor,
+  replacesNorthPlazaTree,
+} from "./north-plaza.js";
+import { addHeyiComplex } from "./heyi-complex.js";
+import { walkingHeight } from "./walking-height.js";
+import { addBakeryDetail } from "./bakery-detail.js";
+import { addEastDining } from "./east-dining.js";
+import { mainPassages, passageArchTriangles } from "./main-passages.js";
 import { addMonumentDetails } from "./monument-detail.js";
 import {
   addNeighborhoodDetails,
@@ -141,7 +170,7 @@ function volumeData(walls, roofs, b) {
       const [x, z] = points[i],
         [a, d] = points[(i + 1) % points.length],
         len = Math.hypot(a - x, d - z);
-      if (len < 0.04) continue;
+      if (len < 0.04 || (b.openEast && i === 3 && points === ring)) continue;
       const u = Math.max(
           0.15,
           Math.round(len / (kind === "main" ? 4.45 : 3.65)),
@@ -157,7 +186,39 @@ function volumeData(walls, roofs, b) {
         [a, h, d, u, v],
         [x, h, z, 0, v],
       ];
-      for (const j of [0, 2, 1, 0, 3, 2]) vertex(walls, ...pts[j], base);
+      // Glazing occupies the south-west corner of the dining hall. The south
+      // entrance of Student 5 opens onto the public stair to the B1 shop.
+      const doorWall = points === ring && i === 1;
+      const cut = !doorWall
+        ? null
+        : b.id === "190427995"
+          ? [0, 14.8, 4.7]
+          : b.id === "190427809"
+            ? [59.35 - 1.31, 59.35 + 1.31, 2.65]
+            : null;
+      if (cut) {
+        const [lo, hi, lintel] = cut;
+        for (const [first, end, bottom] of [
+          [0, lo / len, 0],
+          [lo / len, hi / len, lintel],
+          [hi / len, 1, 0],
+        ]) {
+          if (end <= first) continue;
+          for (const j of [0, 2, 1, 0, 3, 2]) {
+            const t = j === 1 || j === 2 ? end : first,
+              y = j > 1 ? h : bottom;
+            vertex(
+              walls,
+              x + (a - x) * t,
+              y,
+              z + (d - z) * t,
+              u * t,
+              (v * y) / h,
+              base,
+            );
+          }
+        }
+      } else for (const j of [0, 2, 1, 0, 3, 2]) vertex(walls, ...pts[j], base);
       const lip = new T.Color(kind === "main" ? "#e1d9bf" : "#c9c9bb");
       for (const j of [0, 2, 1, 0, 3, 2]) {
         const [xx, , zz] = pts[j];
@@ -174,14 +235,36 @@ function architecture(scene, renderer, skins) {
     volumeData(chunks.get(style), roofs, b);
   }
   for (const b of buildings) {
-    if (["579096423", "190444423"].includes(b.id)) continue;
+    const passage = mainPassages.find((p) => p.buildingId === b.id);
+    if (passage) {
+      addVolume(passage.upper);
+      continue;
+    }
+    if (
+      [
+        "1215950374",
+        "1105974658",
+        "579096423",
+        "190444423",
+        "190427810",
+        "1368385730",
+        "1368385731",
+        "1368385740",
+        "727034429",
+      ].includes(b.id)
+    )
+      continue;
+    if (b.id === "265004775") {
+      mainVolumes(b).forEach(addVolume);
+      continue;
+    }
     if (b.id === "r7940925-p1") {
       for (const part of podiumParts) addVolume({ ...b, ...part });
       addVolume({ ...b, ...northBridge, holes: [] });
       continue;
     }
     if (b.kind === "library") {
-      addVolume({ ...b, height: 7.1 });
+      addVolume({ ...b, points: libraryRearFootprint(b.points), height: 7.1 });
       const upper = [
         [
           [626.2, 270],
@@ -214,12 +297,22 @@ function architecture(scene, renderer, skins) {
           [649.3, 304.1],
         ],
       ];
-      upper.forEach((points, i) =>
-        addVolume({ ...b, points, height: [18, 19, 17, 22, 20.5][i] }),
+      upper.forEach(
+        (points, i) =>
+          i !== 3 &&
+          addVolume({ ...b, points, height: [18, 19, 17, 22, 20.5][i] }),
       );
       continue;
     }
-    addVolume(b.name === "新主楼会议中心" ? { ...b, kind: "library" } : b);
+    if (b.id === "265003801") {
+      teachingVolumes(b).forEach(addVolume);
+      continue;
+    }
+    addVolume(
+      b.name === "新主楼会议中心"
+        ? { ...b, height: newMainRoofHeight - 0.45, kind: "library" }
+        : b,
+    );
   }
   for (const [kind, group] of chunks) {
     const mat = new T.MeshLambertMaterial({
@@ -255,77 +348,6 @@ function architecture(scene, renderer, skins) {
     scene.add(m);
     return m;
   }
-  function sign(content, color, x, y, z, w, h, angle) {
-    const c = document.createElement("canvas");
-    c.width = 768;
-    c.height = 112;
-    const g = c.getContext("2d");
-    g.fillStyle = color;
-    g.font = 'bold 91px "Microsoft YaHei",sans-serif';
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(content, 384, 58, 750);
-    const mat = new T.MeshBasicMaterial({
-      map: texture(c, renderer),
-      transparent: true,
-      side: T.DoubleSide,
-      depthWrite: false,
-    });
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
-    m.position.set(x, y, z);
-    m.rotation.y = angle;
-    scene.add(m);
-  }
-  // On the east-facing front the central range rises above the wings.
-  box(891, 23.65, 269.8, 24, 3.3, 45, "#cdc4a9", 0.038);
-  box(891, 25.46, 269.8, 25.4, 0.5, 46, "#afad9a", 0.038);
-  sign(
-    "北京航空航天大学",
-    "#9c3d31",
-    904.4,
-    26.8,
-    269.7,
-    32,
-    2.9,
-    Math.PI / 2 + 0.038,
-  );
-  box(907, 5.95, 269.5, 8.1, 1.25, 26.5, "#d7cfb9", 0.038);
-  for (let i = -2; i <= 2; i++)
-    box(909.6, 2.9, 269.4 + i * 5.6, 1.2, 5.8, 1.35, "#dfd7bf", 0.038);
-  for (let i = 0; i < 4; i++)
-    box(
-      910 + i,
-      1 - i * 0.22,
-      269.4,
-      3,
-      1.65 - i * 0.4,
-      28.8,
-      "#c9c2b1",
-      0.038,
-    );
-  // South-facing library entrance: recessed glass, paired solid bays and a thin canopy.
-  for (const x of [658, 704]) {
-    const m = new T.Mesh(
-      new T.CylinderGeometry(6.4, 6.4, 15, 22),
-      material("#455867"),
-    );
-    m.scale.z = 0.58;
-    m.position.set(x, 8.9, 331.6 - (x - 658) * 0.028);
-    m.castShadow = true;
-    scene.add(m);
-    const rim = new T.Mesh(
-      new T.CylinderGeometry(6.43, 6.43, 1.18, 28),
-      material("#d0d3cf"),
-    );
-    rim.scale.z = 0.58;
-    rim.position.copy(m.position);
-    rim.position.y += 7.1;
-    scene.add(rim);
-  }
-  box(681.6, 6.1, 334.3, 28, 0.72, 6.1, "#c7cac1", 0.028);
-  for (const x of [670.6, 681.5, 692.2])
-    box(x, 2.9, 336.4, 1, 5.8, 1, "#c5c9c3");
-  box(681, 22.55, 324.5, 62, 1.05, 9.5, "#bfc6c3", 0.028);
   // The western housing rows show dark ridges and warmer pitched eaves in aerial views.
   const roofPanels = bucket();
   function panel(a, b, c, d, color) {
@@ -385,80 +407,6 @@ function architecture(scene, renderer, skins) {
           "#b9bcb2",
           0.036,
         );
-      }
-    }
-    if (b.name === "新主楼会议中心") {
-      // The photo shows raised lawns, square skylights and perimeter railings on the terrace.
-      const tile = document.createElement("canvas");
-      tile.width = tile.height = 256;
-      const g = tile.getContext("2d");
-      g.fillStyle = "#bdb9a9";
-      g.fillRect(0, 0, 256, 256);
-      for (let row = 0; row < 8; row++)
-        for (let col = -1; col < 8; col++) {
-          const shade = (row * 13 + col * 5 + 32) % 11;
-          g.fillStyle =
-            "rgb(" +
-            (199 + shade) +
-            "," +
-            (195 + shade) +
-            "," +
-            (181 + shade) +
-            ")";
-          g.fillRect(col * 40 + (row % 2) * 20 + 0.7, row * 32 + 0.7, 39, 31);
-        }
-      const paving = texture(tile, renderer, true);
-      paving.repeat.set(24, 23);
-      const terrace = new T.Mesh(
-        new T.PlaneGeometry(69, 61.5),
-        new T.MeshLambertMaterial({ map: paving }),
-      );
-      terrace.rotation.order = "YXZ";
-      terrace.rotation.set(-Math.PI / 2, 0.025, 0, "YXZ");
-      terrace.position.set(cx, h + 0.03, cz);
-      terrace.receiveShadow = true;
-      scene.add(terrace);
-      const lower = new T.Mesh(
-        new T.PlaneGeometry(125, 99),
-        new T.MeshLambertMaterial({ map: paving }),
-      );
-      lower.rotation.set(-Math.PI / 2, 0.025, 0, "YXZ");
-      lower.position.set(cx, 0.018, cz + 6);
-      lower.receiveShadow = true;
-      scene.add(lower);
-      for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 3; j++) {
-          const bx = cx + (i - 1) * 17,
-            bz = cz + (j - 1) * 14;
-          if (i === 2 && j === 0) {
-            box(bx, h + 0.55, bz, 11.5, 1.1, 7.5, "#93acb0", 0.025);
-            continue;
-          }
-          box(bx, h + 0.13, bz, 14, 0.26, 9.6, "#b6ae98", 0.025);
-          box(bx, h + 0.31, bz, 13.6, 0.32, 9.2, "#688852", 0.025);
-          if ((i + j) % 2 === 0) {
-            const shrub = new T.Mesh(
-              new T.ConeGeometry(0.95, 3.6, 10),
-              material("#527250"),
-            );
-            shrub.position.set(bx + 5.2, h + 2.18, bz + 2);
-            shrub.castShadow = true;
-            scene.add(shrub);
-          }
-        }
-      for (const direction of [-1, 1]) {
-        const oz = cz + direction * 30;
-        box(cx, h + 1.14, oz, 69, 0.12, 0.12, "#878a83", 0.025);
-        for (let i = -8; i <= 8; i++)
-          box(
-            cx + i * 4,
-            h + 0.59,
-            oz - i * 4 * 0.025,
-            0.12,
-            1.15,
-            0.12,
-            "#8b8e87",
-          );
       }
     }
   }
@@ -529,7 +477,7 @@ function meadowMaterial(map) {
       "varying vec2 groundMetres;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\ngroundMetres=position.xy;",
+        "#include <begin_vertex>\ngroundMetres=position.xz;",
       );
     shader.fragmentShader =
       "varying vec2 groundMetres;\n" +
@@ -584,16 +532,57 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   sun.shadow.normalBias = 0.35;
   sun.shadow.bias = -0.00016;
   const t = texture(ground, r);
-  const floor = new T.Mesh(
-    new T.PlaneGeometry(extent.w, extent.h),
-    meadowMaterial(t),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(extent.x + extent.w / 2, -0.06, extent.y + extent.h / 2);
+  const floor = new T.Mesh(groundGeometry(extent), meadowMaterial(t));
   floor.receiveShadow = true;
   scene.add(floor);
   architecture(scene, r, skins);
   addStreetSurfaces(scene, r);
+  addBakeryDetail(scene);
+  addEastDining(scene);
+  addNorthPlaza(scene);
+  addHaitangCafe(scene);
+  addTeachingFour(
+    scene,
+    buildings.find((b) => b.id === "265003801"),
+  );
+  addHeyiComplex(scene);
+  addStudentFive(scene);
+  addMainFront(scene, refresh);
+  addLibraryFrontage(scene);
+  addNorthDining(scene);
+  addAxisRefinements(scene);
+  addTDCourse(scene);
+  addCourtFences(scene);
+  addNewMainStairs(scene);
+  const structure = [...passageArchTriangles];
+  for (const { supports } of mainPassages)
+    for (const { points, height } of supports) {
+      for (let i = 0; i < 4; i++) {
+        const a = points[i],
+          b = points[(i + 1) % 4];
+        for (const [p, y] of [
+          [a, 0],
+          [b, 0],
+          [a, height],
+          [a, height],
+          [b, 0],
+          [b, height],
+        ])
+          structure.push(p[0], y, p[1]);
+      }
+    }
+  const corridorGeometry = new T.BufferGeometry();
+  corridorGeometry.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(structure, 3),
+  );
+  corridorGeometry.computeVertexNormals();
+  const corridorStone = new T.Mesh(
+    corridorGeometry,
+    new T.MeshLambertMaterial({ color: "#c7bdab", side: T.DoubleSide }),
+  );
+  corridorStone.castShadow = corridorStone.receiveShadow = true;
+  scene.add(corridorStone);
   addNeighborhoodDetails(scene);
   addVenueDetail(scene, refresh);
   addSportsDetail(scene);
@@ -607,9 +596,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   scene.add(avatar.group);
   const surveyedTrees = new Set(recordedTrees.map((p) => p.join(",")));
   function blocksEntrance(x, z) {
+    if (x > 775 && x < 800 && z > 448 && z < 484) return true;
     if (surveyedTrees.has([x, z].join(","))) return false;
     // Keep the central approach clear of representative planting at these two entrances.
     return (
+      (x > 553 && x < 579 && z > 521 && z < 541) ||
       (x > 442 && x < 470 && z > 201 && z < 223) ||
       (x > 797 && x < 832 && z > 675 && z < 686)
     );
@@ -617,6 +608,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const surrounding = treePoints.filter(
     ([x, z]) =>
       !blocksEntrance(x, z) &&
+      !replacesNorthPlazaTree(x, z) &&
       !replacesGardenTree(x, z) &&
       !(
         x > 914 &&
@@ -658,6 +650,49 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   scene.add(forest);
   const vector = new T.Vector3(),
     perspective = new T.PerspectiveCamera(56, 1, 0.13, 1650);
+  const oblique = new T.OrthographicCamera(-16, 16, 10, -10, 0.1, 550);
+  let walkingCamera = perspective;
+  const breadcrumbs = new T.InstancedMesh(
+    new T.CircleGeometry(0.18, 12),
+    new T.MeshBasicMaterial({
+      color: "#2b8b80",
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+    }),
+    48,
+  );
+  const crumbMatrix = new T.Object3D();
+  crumbMatrix.rotation.x = -Math.PI / 2;
+  breadcrumbs.frustumCulled = false;
+  breadcrumbs.visible = false;
+  scene.add(breadcrumbs);
+  function showTrail(s) {
+    let count = 0,
+      from = [s.x, s.z],
+      ahead = 1.1,
+      floor = s.floor || 0;
+    for (const to of s.path || []) {
+      const dx = to[0] - from[0],
+        dz = to[1] - from[1],
+        len = Math.hypot(dx, dz);
+      while (ahead < len && count < 48) {
+        const px = from[0] + (dx * ahead) / len,
+          pz = from[1] + (dz * ahead) / len;
+        floor = northPlazaFloor(px, pz, floor) || walkingHeight(px, pz, floor);
+        crumbMatrix.position.set(px, floor + 0.1, pz);
+        crumbMatrix.updateMatrix();
+        breadcrumbs.setMatrixAt(count++, crumbMatrix.matrix);
+        ahead += 1.8;
+      }
+      if (count >= 48) break;
+      ahead -= len;
+      from = to;
+    }
+    breadcrumbs.count = count;
+    breadcrumbs.visible = count > 0;
+    if (count) breadcrumbs.instanceMatrix.needsUpdate = true;
+  }
   const skyCanvas = document.createElement("canvas");
   skyCanvas.width = 1024;
   skyCanvas.height = 512;
@@ -715,6 +750,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       r.setSize(w, h, false);
     },
     render(v, w, h) {
+      breadcrumbs.visible = false;
       scene.background = mapSky;
       scene.fog = null;
       avatar.group.visible = false;
@@ -743,21 +779,43 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     },
     renderWalk(s, w, h, trees) {
       avatar.pose(s.x, s.z, s.avatarYaw, s.phase, s.walking);
+      const surfaceY = s.floor ?? walkingHeight(s.x, s.z);
+      avatar.group.position.y = surfaceY;
       avatar.group.visible = !s.eye;
       perspective.aspect = w / h;
       perspective.fov = s.eye ? 72 : w / h < 0.8 ? 77 : 56;
       const sx = Math.sin(s.bearing),
         sz = Math.cos(s.bearing);
-      if (s.eye) {
-        perspective.position.set(s.x, 1.68, s.z);
+      walkingCamera = s.iso ? oblique : perspective;
+      showTrail(s);
+      if (s.iso) {
+        const rise = Math.max(0.52, Math.min(1.2, 0.66 + s.pitch * 0.58)),
+          span = Math.max(9, s.distance * 1.55);
+        oblique.left = (-span * w) / h / 2;
+        oblique.right = -oblique.left;
+        oblique.top = span / 2;
+        oblique.bottom = -span / 2;
+        oblique.position.set(
+          s.x + sx * 100,
+          surfaceY + 1.0 + Math.tan(rise) * 100,
+          s.z + sz * 100,
+        );
+        // Frame the approach and the facade ahead of the walker.
+        const lead = span * (s.distance > 28 ? 0.28 : 0.19);
+        oblique.position.x -= sx * lead;
+        oblique.position.z -= sz * lead;
+        oblique.lookAt(s.x - sx * lead, surfaceY + 1.0, s.z - sz * lead);
+      } else if (s.eye) {
+        perspective.position.set(s.x, surfaceY + 1.68, s.z);
         perspective.lookAt(
           s.x - sx * 14,
-          1.68 + (s.pitch - 0.28) * 18,
+          surfaceY + 1.68 + (s.pitch - 0.28) * 18,
           s.z - sz * 14,
         );
       } else {
         const origin = [s.x, s.z],
-          clear = (d) => canWalkSegment(origin, [s.x + sx * d, s.z + sz * d]);
+          clear = (d) =>
+            canWalkSegment(origin, [s.x + sx * d, s.z + sz * d], surfaceY);
         let d = s.distance;
         if (!clear(d)) {
           let lo = 0,
@@ -772,33 +830,70 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         }
         perspective.position.set(
           s.x + sx * d,
-          1.2 + Math.max(-0.3, Math.sin(s.pitch) * d),
+          surfaceY + 1.2 + Math.max(-0.3, Math.sin(s.pitch) * d),
           s.z + sz * d,
         );
         perspective.lookAt(
           s.x - sx * d * 0.75,
-          1.4 + d * 0.18,
+          surfaceY + 1.4 + d * 0.18,
           s.z - sz * d * 0.75,
         );
       }
-      perspective.updateProjectionMatrix();
-      perspective.updateMatrixWorld();
+      walkingCamera.updateProjectionMatrix();
+      walkingCamera.updateMatrixWorld();
       scene.background = skyMap;
       scene.fog = haze;
       updateTrees(s.x, s.z, trees);
       lightView(s.x, s.z, true);
       foliage(trees);
-      r.render(scene, perspective);
+      r.render(scene, walkingCamera);
     },
-    groundPoint(px, py, w, h) {
+    groundPoint(px, py, w, h, playerFloor = 0) {
       ray.setFromCamera(
         { x: (px / w) * 2 - 1, y: 1 - (py / h) * 2 },
-        perspective,
+        walkingCamera,
       );
-      const hit = ray.ray.intersectPlane(plane, vector);
-      return hit && hit.distanceTo(perspective.position) < 450
-        ? [hit.x, hit.z]
-        : null;
+      // Choose the topmost visible tread or deck before intersecting the pavement below.
+      // A player walking under a side bridge can still pick the ground underneath.
+      for (let h = newMainRoofHeight; h > 0.05; h -= 0.15) {
+        plane.constant = -h;
+        const hit = ray.ray.intersectPlane(plane, vector);
+        if (!hit || hit.distanceTo(walkingCamera.position) > 450) continue;
+        const level = newMainFloor(
+          hit.x,
+          hit.z,
+          playerFloor < newMainRoofHeight - 0.4 &&
+            walkingCamera.position.y < newMainRoofHeight
+            ? 0
+            : undefined,
+        );
+        if (level > 0.05 && Math.abs(level - h) < 0.075)
+          return { point: [hit.x, hit.z], floor: level };
+      }
+      plane.constant = 0;
+      const top = ray.ray.intersectPlane(plane, vector);
+      if (
+        top &&
+        (fiveFloor(top.x, top.z) ||
+          northPlazaFloor(top.x, top.z, playerFloor)) >= -0.02 &&
+        playerFloor >= -0.65
+      )
+        return top.distanceTo(walkingCamera.position) < 450
+          ? { point: [top.x, top.z], floor: 0 }
+          : null;
+      // Below a colonnade the upper pavement occupies the same map coordinates.
+      // Intersect the lower walking surface, refining on the stair slope or lawn.
+      let y = playerFloor < -0.65 ? playerFloor : -3.85;
+      for (let i = 0; i < 6; i++) {
+        plane.constant = -y;
+        const p = ray.ray.intersectPlane(plane, vector);
+        if (!p || p.distanceTo(walkingCamera.position) > 450) return null;
+        const next = fiveFloor(p.x, p.z) || northPlazaFloor(p.x, p.z, y);
+        if (Math.abs(next - y) < 0.04)
+          return { point: [p.x, p.z], floor: next };
+        y = next;
+      }
+      return { point: [vector.x, vector.z], floor: y };
     },
     project(x, y, h, w, height) {
       vector.set(x, h, y).project(camera);

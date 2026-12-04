@@ -1,15 +1,29 @@
+import { tdStationAt } from "./td-course.js";
+import { drawDormBasementPlan, northPlazaFloor } from "./north-plaza.js";
+import { walkingHeight } from "./walking-height.js";
+import {
+  campusWalkingRoads as roads,
+  planBuildings,
+  markOverhead,
+} from "./main-passages.js";
 import { neighborhoodViews } from "./neighborhoods.js";
 import * as T from "./vendor/three.module.min.js";
-import { stops, buildings, roads, areas } from "./geography.js";
+import { stops, areas } from "./geography.js";
 import { routeBetween, slideMove } from "./walk-network.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const stations = Object.fromEntries(stops.map((s) => [s.id, s]));
 // World x points east and z points south. Each shot looks back toward the real frontage.
 const viewpoints = {
-  main: { point: [960.5, 272.4], heading: 1.51 },
+  main: { point: [920.3, 274.2], heading: 1.31, distance: 31.5, pitch: 0.15 },
   library: { point: [683, 370], heading: 0.025 },
-  newmain: { point: [938.7, 733], heading: 0.015 },
+  newmain: {
+    point: [944, 700],
+    floor: 5.25,
+    heading: 0.035,
+    pitch: 0.35,
+    camera: "eye",
+  },
   museum: { point: [849, 579.5], heading: 0.02, pitch: 0.15 },
   gate: { point: [1063.8, 262.6], heading: Math.PI / 2 },
   square: { point: [658.6, 417.2], heading: -0.352, pitch: 0.32 },
@@ -23,6 +37,7 @@ const walkingPlaces = [
   ...stops.map((s) => ({
     ...s,
     point: viewpoints[s.id]?.point || s.approach,
+    floor: viewpoints[s.id]?.floor || 0,
     hasRecord: true,
   })),
   ...neighborhoodViews,
@@ -115,7 +130,7 @@ function setupMiniMap() {
     base = document.createElement("canvas");
   base.width = 240;
   base.height = 174;
-  return function draw(x, z, yaw) {
+  return function draw(x, z, yaw, path, floor) {
     const w = cv.width,
       h = cv.height,
       k = 0.81;
@@ -140,9 +155,73 @@ function setupMiniMap() {
       r.points.forEach(([p, q], i) => (i ? b.lineTo(p, q) : b.moveTo(p, q)));
       b.stroke();
     }
-    for (const item of buildings) polygon(item.points, "#9baca2");
+    for (const item of planBuildings) {
+      polygon(
+        item.points,
+        item.kind === "housing"
+          ? "#c68391"
+          : item.kind === "gym"
+            ? "#76adb3"
+            : "#d39a69",
+      );
+      for (const hole of item.holes || []) polygon(hole, "#cbd8be");
+    }
+    markOverhead(b);
+    if (floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
+    if (path.length) {
+      b.beginPath();
+      b.moveTo(x, z);
+      for (const [px, pz] of path) b.lineTo(px, pz);
+      b.lineWidth = 4 / k;
+      b.strokeStyle = "#f3f4d8";
+      b.stroke();
+      b.lineWidth = 2 / k;
+      b.strokeStyle = "#137e76";
+      b.stroke();
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(base, 0, 0);
+    if (document.getElementById("labels-toggle").checked) {
+      ctx.font = 'bold 16px "Microsoft YaHei",sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f4eee0";
+      ctx.fillStyle = "#4c5049";
+      const occupied = [];
+      for (const p of walkingPlaces) {
+        const anchor = p.labelPoint || p.point;
+        const px = w / 2 + (anchor[0] - x) * k,
+          py = h / 2 + (anchor[1] - z) * k;
+        if (
+          px < 8 ||
+          py < 16 ||
+          px > w - 14 ||
+          py > h - 12 ||
+          Math.hypot(px - w / 2, py - h / 2) < 26
+        )
+          continue;
+        const text = p.name.split(" · ")[0],
+          tw = ctx.measureText(text).width;
+        const left = clamp(px - tw / 2, 4, w - tw - 4);
+        if (
+          occupied.some(
+            (r) =>
+              left < r[0] + r[2] + 3 &&
+              left + tw > r[0] - 3 &&
+              Math.abs(py - r[1]) < 18,
+          )
+        )
+          continue;
+        ctx.strokeText(text, left, py);
+        ctx.fillText(text, left, py);
+        occupied.push([left, py, tw]);
+        if (occupied.length === 2) break;
+      }
+    }
+    ctx.fillStyle = "#1e3542";
+    ctx.fillRect(w - 22, 3, 19, 22);
+    ctx.fillStyle = "#e6f0e2";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("N", w - 18, 20);
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.rotate(-yaw);
@@ -163,18 +242,21 @@ function setupMiniMap() {
 export function startWalking({
   schedule,
   interact,
+  onArrival,
   groundPoint,
   notify,
   active,
 }) {
   let x = 940,
     z = 272,
+    floor = 0,
     bearing = 1.62,
     avatarYaw = 1.62,
     phase = 0,
     distance = 12.5,
     pitch = 0.28,
-    eye = false;
+    cameraMode = "follow",
+    preferredCamera = null;
   let path = [],
     keys = new Set(),
     last = 0,
@@ -183,12 +265,16 @@ export function startWalking({
     activeId = "",
     thumb = null,
     lastZone = null,
-    currentCustom = null;
+    currentCustom = null,
+    destinationName = "",
+    arrival = null,
+    trackHeading = true;
   const $ = (s) => document.querySelector(s),
     mini = setupMiniMap(),
     hint = $("#walk-interact");
   function stop() {
     keys.clear();
+    arrival = null;
     path = [];
     thumb = null;
     walking = false;
@@ -202,38 +288,95 @@ export function startWalking({
     if (!pos) return;
     currentCustom = custom || null;
     [x, z] = pos;
+    floor =
+      northPlazaFloor(x, z, view?.floor || 0) ||
+      walkingHeight(x, z, view?.floor || 0);
     bearing = view?.heading ?? 0.6;
     avatarYaw = bearing;
     distance = view?.distance ?? (id === "newmain" ? 14 : 9.4);
     pitch = view?.pitch ?? 0.28;
-    eye = false;
+    setCamera(
+      view?.shotCamera ||
+        preferredCamera ||
+        view?.camera ||
+        (id === "main" ? "iso" : "follow"),
+    );
+    if (cameraMode === "iso") bearing += 0.53;
     stop();
     nextMini = 0;
     schedule();
   }
   function look(dx, dy) {
+    trackHeading = false;
     bearing -= dx * 0.006;
     pitch = clamp(pitch + dy * 0.003, -0.14, 0.85);
     schedule();
   }
   function zoom(f) {
-    distance = clamp(distance * f, 3, 28);
+    distance = clamp(distance * f, 3, 36);
     schedule();
   }
+  function setCamera(mode) {
+    cameraMode = mode;
+    const labels = { iso: "2.5D 斜俯视", follow: "第三人称", eye: "第一人称" };
+    const button = $("#walk-view");
+    button.textContent = labels[mode] + " ▾";
+    button.title = labels[mode] + " · 点击或按 V 切换";
+  }
   function cameraView() {
-    eye = !eye;
+    const order = ["follow", "iso", "eye"];
+    preferredCamera = order[(order.indexOf(cameraMode) + 1) % order.length];
+    setCamera(preferredCamera);
     schedule();
   }
   function aim(px, py) {
-    const hit = groundPoint(px, py);
+    const hit = groundPoint(px, py, floor);
     if (!hit) return;
-    const route = routeBetween([x, z], hit);
-    if (!route || route.length < 2) {
-      notify("请点道路或广场上的可达位置");
-      return;
+    navigate(hit.point, "目的地", null, hit.floor);
+  }
+  function finishArrival() {
+    if (!arrival) return;
+    const { id, view } = arrival;
+    arrival = null;
+    currentCustom = view?.name && view?.point ? view : null;
+    setCamera(
+      view?.shotCamera ||
+        preferredCamera ||
+        view?.camera ||
+        (id === "main" ? "iso" : "follow"),
+    );
+    bearing = (view?.heading ?? bearing) + (cameraMode === "iso" ? 0.53 : 0);
+    avatarYaw = bearing;
+    pitch = view?.pitch ?? 0.28;
+    distance = view?.distance ?? 9.4;
+    nextMini = 0;
+    onArrival?.(id);
+  }
+  function navigate(
+    target,
+    label = "目的地",
+    arrivalInfo = null,
+    endFloor = arrivalInfo?.view?.floor || 0,
+  ) {
+    const route = routeBetween([x, z], target, floor, endFloor);
+    if (!route) {
+      notify("这个位置无法步行到达，请点入口外的路面");
+      return false;
+    }
+    arrival = arrivalInfo;
+    if (route.length < 2) {
+      path = [];
+      finishArrival();
+      notify("已在" + label);
+      schedule();
+      return true;
     }
     path = route.slice(1);
+    trackHeading = true;
+    destinationName = label;
+    nextMini = 0;
     schedule();
+    return true;
   }
   function key(e, down) {
     const k = e.key.toLowerCase();
@@ -268,9 +411,10 @@ export function startWalking({
     return true;
   }
   function tick(time) {
-    let dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016;
+    let dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
     last = time;
     const rotation = Number(keys.has("e")) - Number(keys.has("q"));
+    if (rotation) trackHeading = false;
     bearing += rotation * dt * 1.7;
     let front =
       Number(keys.has("w") || keys.has("arrowup")) -
@@ -286,6 +430,7 @@ export function startWalking({
       movingManually = Math.hypot(front, side) > 0.025;
     if (movingManually) {
       path = [];
+      arrival = null;
       const len = Math.max(1, Math.hypot(front, side));
       dx =
         ((side * Math.cos(bearing) - front * Math.sin(bearing)) / len) *
@@ -298,8 +443,9 @@ export function startWalking({
     } else if (path.length) {
       let [a, b] = path[0],
         len = Math.hypot(a - x, b - z);
-      if (len < 0.18) {
+      if (len < 0.00001) {
         path.shift();
+        if (!path.length) finishArrival();
       } else {
         const d = Math.min(len, speed * 1.45 * dt);
         dx = ((a - x) * d) / len;
@@ -308,48 +454,100 @@ export function startWalking({
     }
     const before = [x, z];
     if (dx || dz) {
-      [x, z] = slideMove([x, z], dx, dz);
-      if (path.length && Math.hypot(x - before[0], z - before[1]) < 0.001)
+      [x, z] = slideMove([x, z], dx, dz, floor);
+      floor = northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor);
+      if (
+        path.length &&
+        dt > 0 &&
+        Math.hypot(x - before[0], z - before[1]) < 0.000001
+      ) {
         path = [];
+        arrival = null;
+        notify("前方有障碍，请重新选择目标");
+      }
     }
     walking = Math.hypot(x - before[0], z - before[1]) > 0.002;
     if (walking) {
       avatarYaw = Math.atan2(before[0] - x, before[1] - z);
+      if (trackHeading && path.length && cameraMode !== "iso") {
+        const turn = avatarYaw - bearing;
+        bearing +=
+          Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-4 * dt));
+      }
       phase += dt * (speed > 5 ? 12 : 8);
     }
     if (time >= nextMini || !lastZone) {
-      mini(x, z, bearing);
+      mini(x, z, bearing, path, floor);
+      const cancel = $("#walk-cancel");
+      cancel.hidden = !path.length;
+      if (path.length) {
+        let metres = 0,
+          prev = [x, z];
+        for (const p of path) {
+          metres += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+          prev = p;
+        }
+        $("#walk-progress").textContent =
+          destinationName + " · " + Math.ceil(metres) + " 米";
+      } else $("#walk-progress").textContent = "";
       nextMini = time + 110;
       const nearest = (
         currentCustom ? [currentCustom, ...walkingPlaces] : walkingPlaces
       )
-        .map((s) => [s, Math.hypot(s.point[0] - x, s.point[1] - z)])
+        .filter((s) => (s.floor || 0) < -1.9 === floor < -1.9)
+        .map((s) => [
+          s,
+          Math.hypot(
+            s.point[0] - x,
+            s.point[1] - z,
+            2 * ((s.floor || 0) - floor),
+          ),
+        ])
         .sort((a, b) => a[1] - b[1])[0];
       lastZone = nearest[0].name;
       const atHall = nearest[0].id === "265006591";
       activeId =
-        (nearest[0].hasRecord || atHall) && nearest[1] < (atHall ? 30 : 64)
+        (stations[nearest[0].id] || nearest[0].category) &&
+        nearest[1] < (stations[nearest[0].id] ? 64 : 30)
           ? nearest[0].id
           : "";
-      $("#walk-location").textContent = lastZone + "附近";
+      const station = tdStationAt(x, z);
+      $("#walk-location").textContent = station
+        ? "TD走廊 · " + station.name
+        : floor < -1.9
+          ? "地下一层 · " +
+            (nearest[0].id === "north-dorm-b1"
+              ? "十三楼纪念门斗"
+              : lastZone.replace("负一层", "").split(" · ")[0])
+          : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
       hint.hidden = !activeId;
       document.querySelector("#walk-title").textContent = lastZone;
       hint.textContent = activeId
         ? atHall
           ? "参观学生服务大厅"
-          : "查看" + lastZone + "实景"
+          : stations[nearest[0].id]
+            ? "查看" + lastZone + "实景"
+            : "查看地点资料"
         : "";
     }
     const live = Boolean(walking || rotation || movingManually || path.length);
-    if (!live) last = 0;
+    if (!live) {
+      last = 0;
+      $("#walk-cancel").hidden = true;
+      $("#walk-progress").textContent = "";
+      mini(x, z, bearing, path, floor);
+    }
     return {
       x,
       z,
       bearing,
       avatarYaw,
+      floor,
       phase,
       walking,
-      eye,
+      eye: cameraMode === "eye",
+      iso: cameraMode === "iso",
+      path,
       distance,
       pitch,
       live,
@@ -383,6 +581,12 @@ export function startWalking({
     if (activeId) interact(activeId);
   };
   $("#walk-view").onclick = cameraView;
+  $("#walk-cancel").onclick = () => {
+    path = [];
+    arrival = null;
+    nextMini = 0;
+    schedule();
+  };
   window.addEventListener("keydown", (e) => {
     if (
       active() &&
@@ -401,13 +605,32 @@ export function startWalking({
   });
   return {
     go,
+    walkTrail(points, view) {
+      path = points.slice(1);
+      arrival = { id: view.id, view };
+      destinationName = view.name;
+      trackHeading = true;
+      nextMini = 0;
+      schedule();
+    },
+    navigateTo(id, custom) {
+      const place = custom || viewpoints[id] || stations[id];
+      const target = place?.point || place?.approach;
+      if (!target) return false;
+      return navigate(
+        target,
+        custom?.name || stations[id]?.name || place.name,
+        { id, view: place },
+      );
+    },
     look,
     zoom,
     aim,
     tick,
     stop,
     cameraView,
-    overview: () => [x, z],
+    overview: () => [x, z, floor],
+    nearbyPlace: () => activeId,
     get bearing() {
       return bearing;
     },

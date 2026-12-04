@@ -74,7 +74,7 @@ export const references = {
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "originalTitle": "北京航空航天大学东门 BUAA.jpg",
     "date": "2005-06-06 22:20",
-    "modifications": "按比例缩小并转存为 JPEG；模型中的校名石正面取自该照片，经局部裁切及透视映射。"
+    "modifications": "按比例缩小并转存为 JPEG；校名石正面取自该照片，经局部裁切及透视映射；主楼屋顶题字取其字形作红色重绘。"
   },
   "stadium": {
     "title": "学院路田径场 · 师生运动会现场",

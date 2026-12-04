@@ -1,8 +1,230 @@
+import { courtFenceViews } from "./court-fences.js";
+import { newMainRoofHeight } from "./newmain-stairs.js";
+import { tdCourse, tdStations } from "./td-course.js";
+import { mainFrontViews } from "./main-front-plan.js";
+import { libraryFrontViews } from "./library-frontage.js";
+import { fiveAisle } from "./student-five.js";
+import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
+import { heyiViews } from "./heyi-complex.js";
 export const neighborhoodViews = [
+  {
+    id: "td-line",
+    name: "TD线北入口",
+    aliases: "体锻 体能锻炼走廊 TD线路",
+    point: tdCourse.entranceView,
+    category: "运动 · 体能锻炼走廊",
+    camera: "eye",
+    heading: tdCourse.entranceHeading,
+    pitch: 0.3,
+    detail: "从蓝色拱棚下入场，沿红色场地东侧的小道向南，依次经过十项器械。",
+    source: "https://www.thepaper.cn/newsDetail_forward_9650942",
+  },
+  {
+    id: "td-pools",
+    name: "TD线跳跃水池",
+    point: tdStations[6].view,
+    category: "运动 · 体能锻炼走廊",
+    camera: "eye",
+    heading: 1.85,
+    pitch: 0.08,
+    detail: "走廊第七项是跳跃水池。可以沿东侧经过两处水池，继续走向翻越板墙。",
+    source: "https://www.thepaper.cn/newsDetail_forward_9650942",
+  },
+  {
+    id: "td-exit",
+    name: "TD线南出口",
+    point: tdCourse.exitView,
+    category: "运动 · 体能锻炼走廊",
+    camera: "eye",
+    heading: tdCourse.exitHeading,
+    pitch: 0.28,
+    detail: "南口内是最后一项登上攀下台，向北可回望整条走廊。",
+    source: "https://www.thepaper.cn/newsDetail_forward_9650942",
+  },
+  {
+    id: "newmain-stairs",
+    name: "新主楼北侧大台阶",
+    aliases: "新主楼楼梯 新主楼大台阶 A座 G座",
+    point: [940.8, 616.1],
+    floor: 0.45,
+    heading: -3.105,
+    pitch: 0.33,
+    camera: "eye",
+    category: "教学 · 新主楼",
+    detail:
+      "从A、G座之间向南，穿过连体楼下的前庭，大台阶一直上到二层中央广场。",
+    source: "https://rse.buaa.edu.cn/info/1122/4084.htm",
+  },
+  {
+    id: "newmain-plaza",
+    name: "新主楼二层中央广场",
+    point: [943.3, 684],
+    floor: newMainRoofHeight,
+    heading: -2.87,
+    pitch: 0.17,
+    camera: "eye",
+    category: "教学 · 新主楼",
+    detail:
+      "会议中心上方是露天广场。沿花池之间的步道可以走到连桥，再沿北侧大台阶下楼。",
+    source: "https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=11",
+  },
+  {
+    id: "court-north",
+    name: "篮球场北门",
+    ...courtFenceViews.north,
+    category: "运动 · 篮球场",
+    detail: "深绿色菱形围网在北侧留有通行口。沿网内向南，西侧另有三处开口。",
+    source: "https://news.buaa.edu.cn/info/1004/57418.htm",
+  },
+  {
+    id: "court-east",
+    name: "篮球场东侧铁门",
+    ...courtFenceViews.east,
+    category: "运动 · 篮球场",
+    detail: "东侧双扇门在地理记录中为锁闭状态。沿外侧向北走，可由北门进入。",
+    source: "https://www.openstreetmap.org/way/190426948",
+  },
+  ...dormB1Views,
+  ...mainFrontViews,
+  ...Object.values(libraryFrontViews).map((v) => ({
+    ...v,
+    category: "教学区 · 图书馆",
+    source: "https://xyh.buaa.edu.cn/info/1194/3319.htm",
+    detail:
+      "图书馆南门面向求是广场。蓝色玻璃弧窗分列中央雨棚两侧，门外设浅阶和坡道。",
+  })),
+  {
+    id: "axis-seal",
+    name: "星空之路 · 透光校徽",
+    point: [994.2, 271.4],
+    heading: 0.04,
+    pitch: 0.05,
+    camera: "eye",
+    category: "中轴 · 铺装",
+    detail:
+      "两块草坪间的六米圆形校徽嵌在路面中。继续往东是校风石及教学区中轴线铭牌。",
+    source: "https://www.yuanyebei.com/bbs/forum.php?mod=viewthread&tid=20898",
+  },
+  {
+    id: "axis-spirit",
+    name: "东门校风石",
+    point: [1040.5, 264.4],
+    heading: 1.33,
+    pitch: 0.27,
+    camera: "eye",
+    category: "中轴 · 校史",
+    detail: "校风石与东门校名石分别立在草地与门前，铜质坐标铭牌嵌在两石之间。",
+    source: "https://news.buaa.edu.cn/info/1002/23090.htm",
+  },
+  {
+    id: "north-dining-east",
+    name: "北区食堂东门",
+    category: "新北食堂 · 餐饮",
+    point: [385, 160],
+    heading: 0.61,
+    pitch: 0.43,
+    camera: "eye",
+    distance: 6,
+    detail: "东侧蓝白攀岩墙的南端设有玻璃入口。沿楼外向南走，可以到两处南门。",
+    source: "https://zwb.buaa.edu.cn/info/1308/3500.htm",
+  },
+  ...Object.entries(northPlazaViews).map(([key, view]) => ({
+    ...view,
+    category: {
+      cafe: "新北区 · 咖啡",
+      market: "新北区 · 超市",
+      courtyard: "新北区 · 庭院",
+      east: "新北区 · 台阶",
+      west: "新北区 · 台阶",
+    }[key],
+    camera: ["market", "cafe"].includes(key) ? "eye" : undefined,
+    aliases: key === "cafe" ? "新北咖啡厅 北区咖啡 库迪咖啡北区店" : "",
+    buildingId: key === "cafe" ? "1368385740" : undefined,
+    detail: {
+      cafe: "学生13公寓下沉广场东南角，东侧大台阶下。循地下一层环廊可到咖啡店的玻璃门前。",
+      market:
+        "超市位于下沉广场西南侧。从店门前沿环廊绕过草坡，可以走到对面的咖啡厅。",
+      courtyard:
+        "两栋高层公寓之间的庭院比校园道路低一层。台阶通向庭院里的草坡、汀步与环廊。",
+      east: "东侧大台阶通往下沉广场。走到阶下沿东南侧的环廊可以找到咖啡店。",
+      west: "西侧大台阶通往下沉广场西侧的环廊。沿环廊向南是天猫超市。",
+    }[key],
+    source:
+      key === "cafe"
+        ? "https://www.buaa.edu.cn/info/1065/1758.htm"
+        : key === "market"
+          ? "https://www.buaa.edu.cn/info/1065/1759.htm"
+          : "https://zwb.buaa.edu.cn/info/1308/3500.htm",
+  })),
+  {
+    id: "727034429",
+    name: "海棠咖啡馆",
+    aliases: "海棠咖啡厅 库迪咖啡海棠店 艺文雅苑",
+    category: "海棠园 · 咖啡",
+    point: [790.5, 452.7],
+    labelPoint: [802.4, 463.7],
+    heading: -1.65,
+    distance: 4.5,
+    pitch: 0.2,
+    detail:
+      "六号楼东侧，咖啡馆的西门朝海棠园开。门上是红色遮篷，沿灰墙花格窗向南走，可看到艺文雅苑的通高格栅。园里三处木台设有伞座。",
+    source: "https://news.buaa.edu.cn/info/1002/18854.htm",
+  },
+  {
+    id: "bakery",
+    name: "航味星语烘焙坊",
+    category: "学二食堂 · 餐饮 · 面包蛋糕",
+    point: [565.4, 532.8],
+    labelPoint: [565.9, 522.8],
+    heading: -0.015,
+    distance: 4.6,
+    pitch: 0.12,
+    detail:
+      "位于学院路校区东区食堂一层西南角。面向墨绿色招牌，左侧橱窗能看到法棍篮和弧面展柜，右侧台阶通向玻璃门。",
+    source: "https://www.buaa.edu.cn/info/1065/1756.htm",
+  },
+  {
+    id: "north-passage",
+    name: "主北连廊",
+    category: "主楼 · 校园北路 · 过街通道",
+    point: [862.4, 197.4],
+    labelPoint: [876.1, 196.9],
+    heading: -1.62,
+    distance: 6,
+    pitch: 0.21,
+    detail:
+      "沿校园北路向东，穿过主北至三、四号楼之间的连廊。桥下街道与沿廊步道都可以走。",
+    source: "https://zwb.buaa.edu.cn/info/1538/5263.htm",
+  },
+  {
+    id: "middle-passage",
+    name: "主南连廊",
+    category: "主楼 · 校园中路 · 过街通道",
+    point: [895, 353.2],
+    labelPoint: [881.8, 353.7],
+    heading: 1.56,
+    distance: 6,
+    pitch: 0.21,
+    detail: "沿校园中路向西，从主南至一、二号楼的连廊下穿行。",
+  },
+  {
+    id: "east-dining-south",
+    name: "学二食堂南门",
+    category: "东区食堂 · 餐饮",
+    point: [588.99, 536.67],
+    labelPoint: [597.16, 522.14],
+    heading: -0.512,
+    detail: "沿南巷向西走即可到航味星语烘焙坊。",
+    source: "https://www.buaa.edu.cn/info/1065/1756.htm",
+  },
   {
     id: "949452369",
     name: "学生13公寓",
     category: "新北区 · 学生宿舍",
+    aliases: "新北宿舍 新北南楼 十三公寓",
+    detail:
+      "新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
+    source: "https://m.thepaper.cn/newsDetail_forward_2567683",
     point: [462.6, 214.2],
     heading: 0.46,
   },
@@ -17,8 +239,14 @@ export const neighborhoodViews = [
     id: "1105974658",
     name: "北区食堂",
     category: "新北区 · 餐饮",
-    point: [345.46, 171.02],
-    heading: 0.05,
+    point: [356.19, 166.5],
+    heading: 0.057,
+    distance: 4.4,
+    pitch: 0.21,
+    aliases: "新北食堂 北区食堂南门",
+    detail:
+      "南面两处入口之间是落地玻璃与竖向遮阳板；沿玻璃可以看到餐桌和黄色吊灯。",
+    source: "https://zwb.buaa.edu.cn/info/1308/3500.htm",
   },
   {
     id: "265003803",
@@ -42,19 +270,56 @@ export const neighborhoodViews = [
     point: [585, 455.9],
     heading: 0.48,
   },
+  ...heyiViews.map((view, i) => ({
+    ...view,
+    category: ["合一楼 · 餐饮", "生活区 · 超市", "南区 · 宿舍"][i],
+    distance: [7.3, 5.1, 5.6][i],
+    detail: [
+      "从东厅可以沿楼向南走到一层的物美超市。",
+      "物美合一楼店开在合一楼东侧一层，从东侧小路到店门口。",
+      "南入口有浅色弧形门楣，蓝色楼名朝向门前道路。",
+    ][i],
+    source:
+      i === 1
+        ? "https://www.buaa.edu.cn/info/1065/1759.htm"
+        : "https://www.sohu.com/a/492156174_434501",
+  })),
   {
-    id: "190427810",
-    name: "合一楼",
-    category: "生活区 · 餐饮",
-    point: [372.08, 469.82],
-    heading: 1.6,
+    id: "265003801",
+    name: "四号楼",
+    category: "教学区 · 历史建筑",
+    point: [808.6, 193.6],
+    heading: 0.037,
+    distance: 11,
+    detail:
+      "四号楼呈 H 形，中间主体四层，东西两翼三层。由南门前往校园北路，向东可走到主北连廊。",
+    source: "https://zwb.buaa.edu.cn/info/1538/5263.htm",
   },
   {
     id: "1368385731",
     name: "物美超市（学五）",
     category: "生活区 · 超市",
-    point: [566.08, 580.11],
-    heading: -0.03,
+    point: [604.84, 571.5],
+    heading: 0.016,
+    distance: 4,
+    pitch: 0.17,
+    detail:
+      "物美学五店在学五公寓地下一层。由南侧偏东的入口沿楼梯下到 B1，向西进入货架间的通道。",
+    source: "https://www.buaa.edu.cn/info/1065/1759.htm",
+  },
+  {
+    id: "five-market-aisle",
+    name: "学五物美 · 地下一层",
+    category: "生活区 · 超市",
+    point: fiveAisle,
+    floor: -3.15,
+    camera: "eye",
+    heading: 1.585,
+    pitch: 0.28,
+    distance: 2,
+    detail:
+      "地下一层公共通道按地图中的东西向步行线绘制。可从东侧台阶原路回到宿舍楼南侧。货架陈列按场景估算。",
+    source: "https://www.buaa.edu.cn/info/1065/1759.htm",
   },
   {
     id: "courts",
@@ -63,7 +328,8 @@ export const neighborhoodViews = [
     point: [581.7, 642.5],
     heading: 3.08,
     pitch: 0.3,
-    detail: "沿南北向球场可以连续看到篮架、场线和隔网。西侧为田径场。",
+    detail:
+      "十五片球场共用一圈绿色围网。场内可以连续穿行；从西侧开口可走向相邻的排球、网球和小足球场。",
     source: "https://bhhq.buaa.edu.cn/info/1019/2778.htm",
   },
   {
@@ -113,3 +379,107 @@ export const neighborhoodViews = [
     detail: "杨为民半身像，底座正面有姓名及生卒年。",
   },
 ];
+
+// Standing points outside each threshold. Keep the camera on public walkable ground.
+export const closeViews = {
+  "north-dorm-b1": [
+    {
+      label: "近看门匾和门灯",
+      point: northDormPoint(17.4, 63.4),
+      floor: -3.85,
+      heading: 1.46,
+      pitch: 0.42,
+    },
+    {
+      label: "从庭院看南楼入口",
+      point: northDormPoint(28, 48.5),
+      floor: -3.85,
+      heading: -3.12,
+      pitch: 0.25,
+    },
+  ],
+  "newmain-stairs": [
+    {
+      label: "从北侧看连体楼与台阶",
+      point: [938.3, 581.9],
+      heading: -3.07,
+      pitch: 0.53,
+      floor: 0,
+    },
+    {
+      label: "近看彩绘踢面和扶手",
+      point: [946.1, 634.4],
+      heading: 2.73,
+      pitch: 0.4,
+    },
+    {
+      label: "站在上平台回望",
+      point: [942.15, 651.4],
+      heading: 0.035,
+      pitch: 0.15,
+      floor: newMainRoofHeight,
+    },
+  ],
+  "court-north": [
+    { label: "北门入口", ...courtFenceViews.north },
+    { label: "西侧连通口", ...courtFenceViews.west },
+    { label: "东侧铁门与门闩", ...courtFenceViews.east },
+  ],
+  "td-line": [
+    {
+      label: "看北入口门楣",
+      point: tdCourse.entranceView,
+      heading: tdCourse.entranceHeading,
+      pitch: 0.31,
+    },
+    ...[0, 3, 4, 5, 6, 8, 9].map((i) => ({
+      label: tdStations[i].name,
+      point: tdStations[i].view,
+      heading: 2.08,
+      pitch: i === 4 ? 0.33 : 0.17,
+    })),
+  ],
+  727034429: [
+    { label: "西门与红篷", point: [790.5, 452.7], heading: -1.65, pitch: 0.32 },
+    {
+      label: "艺文雅苑格栅",
+      point: [790.7, 480.9],
+      heading: -1.28,
+      pitch: 0.42,
+    },
+    {
+      label: "门前看吧台",
+      point: [797.23, 453.28],
+      heading: -1.57,
+      pitch: 0.27,
+    },
+  ],
+  bakery: [
+    {
+      label: "街巷看门头",
+      point: [565.4, 532.8],
+      heading: -0.015,
+      pitch: 0.39,
+    },
+    { label: "橱窗看展柜", point: [563.4, 524.5], heading: 0, pitch: 0.23 },
+    {
+      label: "玻璃门与台阶",
+      point: [570.1, 527.3],
+      heading: -0.03,
+      pitch: 0.25,
+    },
+  ],
+  1368385730: [
+    { label: "门前看全店", point: [371.2, 518.1], heading: 1.6, pitch: 0.35 },
+    {
+      label: "近看店内陈列",
+      point: [365.5, 518.4],
+      heading: 1.56,
+      pitch: 0.28,
+    },
+  ],
+  265003801: [
+    { label: "南立面", point: [808.6, 193.6], heading: 0.037, pitch: 0.49 },
+    { label: "南门门廊", point: [808.3, 183.3], heading: 0.04, pitch: 0.4 },
+  ],
+};

@@ -1,5 +1,5 @@
+import { campusWalkingRoads as roads } from "./main-passages.js";
 import * as T from "./vendor/three.module.min.js";
-import { roads } from "./geography.js";
 import { isWalkable } from "./walk-network.js";
 
 // Representative movable objects, positioned around the mapped footways rather than through traffic.

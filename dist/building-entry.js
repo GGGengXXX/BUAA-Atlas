@@ -1,6 +1,21 @@
-import { isWalkable, nearestRoad } from "./walk-network.js";
+import { mappedDoors } from "./entrances.js";
+import { isWalkable, nearestRoad, canWalkSegment } from "./walk-network.js";
 
 export function buildingView(b) {
+  // Prefer the surveyed exterior threshold and face the door on arrival.
+  for (const [x, z, degrees] of mappedDoors[b.id] || []) {
+    const heading = (degrees * Math.PI) / 180;
+    const outside = (d) => [
+      x + Math.sin(heading) * d,
+      z + Math.cos(heading) * d,
+    ];
+    const threshold = outside(0.55);
+    for (const d of [6.5, 4, 2]) {
+      const point = outside(d);
+      if (canWalkSegment(threshold, point))
+        return { id: b.id, name: b.name, point, heading, distance: 5.6 };
+    }
+  }
   const ring = b.points,
     xs = ring.map((p) => p[0]),
     zs = ring.map((p) => p[1]);

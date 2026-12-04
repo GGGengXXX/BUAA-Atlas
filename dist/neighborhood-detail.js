@@ -1,3 +1,5 @@
+import { teachingVolumes } from "./teaching-four.js";
+import { mappedDoors } from "./entrances.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings } from "./geography.js";
 import { neighborhoodViews } from "./neighborhoods.js";
@@ -254,7 +256,86 @@ export function addNeighborhoodDetails(scene) {
     m.position.set(e.x + t * e.ux + 0.3 * e.nx, y, e.z + t * e.uz + 0.3 * e.nz);
     scene.add(m);
   }
+  // Surveyed entrances on the ordinary teaching and residential blocks. Widths
+  // and finishes represent their building class; specialist facades own their doors.
+  const dedicated = new Set([
+    "265003801",
+    "88777864",
+    "190426330",
+    "190444423",
+    "190444424",
+    "190444425",
+    "265004775",
+    "265004778",
+    "265004779",
+    "190427995",
+    "190427810",
+    "190427801",
+    "1368385731",
+    "1368385730",
+    "1368385740",
+    "727034429",
+    "579096423",
+    "949452369",
+    "1105974658",
+    "1105974776",
+  ]);
   for (const b of buildings) {
+    if (dedicated.has(b.id) || !mappedDoors[b.id]) continue;
+    const dorm = /公寓/.test(b.name),
+      historic = /^[一二三四五]号楼/.test(b.name);
+    for (const [i, [x, z, degrees]] of mappedDoors[b.id].entries()) {
+      if (b.id === "190427809" && z > 565) continue;
+      const yaw = (degrees * Math.PI) / 180,
+        nx = Math.sin(yaw),
+        nz = Math.cos(yaw);
+      const e = { x, z, ux: nz, uz: -nx, nx, nz, rot: yaw };
+      const width = dorm ? 2.45 : historic ? 3.05 : 2.85,
+        h = dorm ? 2.55 : 2.9;
+      wall(
+        e,
+        0,
+        0.19,
+        h / 2,
+        width + 0.36,
+        h + 0.12,
+        0.32,
+        historic ? "#c2b39d" : "#9b9d95",
+      );
+      wall(e, 0, 0.37, h / 2, width, h, 0.08, dorm ? "#445455" : "#455c62");
+      for (const side of [-1, 1]) {
+        wall(
+          e,
+          side * width * 0.25,
+          0.424,
+          h * 0.56,
+          width * 0.43,
+          h * 0.65,
+          0.03,
+          historic ? "#536366" : "#65777a",
+        );
+        wall(e, side * 0.14, 0.486, 1.05, 0.038, 0.4, 0.065, "#cfd1c4");
+      }
+      wall(e, 0, 0.42, h * 0.88, width, 0.1, 0.06, "#a5aca6");
+      wall(e, 0, 0.439, h / 2, 0.065, h, 0.055, "#aaafa9");
+      if (i === 0 && (historic || dorm)) plaque(e, 0, h + 0.61, b.name);
+    }
+  }
+  for (const b of buildings.flatMap(teachingVolumes)) {
+    if (
+      [
+        "1105974658",
+        "190427995",
+        "1390953496",
+        "1390953493",
+        "190427810",
+        "1368385731",
+        "1368385730",
+        "1368385740",
+        "727034429",
+      ].includes(b.id)
+    )
+      continue;
     const style = neighborhoodStyle(b);
     if (!style || ["579096423", "190444423"].includes(b.id)) continue;
     const h = b.height,
@@ -268,16 +349,17 @@ export function addNeighborhoodDetails(scene) {
       res = style === "residence",
       dorm = style === "dormitory";
     for (const e of edges) {
-      wall(
-        e,
-        e.l / 2,
-        0.03,
-        0.42,
-        e.l,
-        0.84,
-        0.22,
-        old ? "#a89b85" : style === "yifu" ? "#784337" : "#9c9889",
-      );
+      if (!(b.id === "190427809" && e.nz > 0.9 && e.l > 50))
+        wall(
+          e,
+          e.l / 2,
+          0.03,
+          0.42,
+          e.l,
+          0.84,
+          0.22,
+          old ? "#a89b85" : style === "yifu" ? "#784337" : "#9c9889",
+        );
       wall(
         e,
         e.l / 2,
@@ -344,7 +426,12 @@ export function addNeighborhoodDetails(scene) {
       }
     }
     const station = neighborhoodViews.find((s) => s.id === b.id);
-    if (!station) continue;
+    if (
+      !station ||
+      ["190427801", "265003801"].includes(b.id) ||
+      (mappedDoors[b.id] && !dedicated.has(b.id))
+    )
+      continue;
     const edge = edges
       .filter((e) => {
         const x = e.x + (e.ux * e.l) / 2,

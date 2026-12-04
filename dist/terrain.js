@@ -1,11 +1,5 @@
-import {
-  areas,
-  buildings,
-  campusOutline,
-  roads,
-  bounds,
-  trees,
-} from "./geography.js";
+import { campusWalkingRoads as roads, planBuildings } from "./main-passages.js";
+import { areas, buildings, campusOutline, bounds, trees } from "./geography.js";
 
 import { contextRoads } from "./context-roads.js";
 
@@ -204,7 +198,7 @@ export function makeGround() {
     )
       court(a);
   }
-  for (const b of buildings) {
+  for (const b of planBuildings) {
     const p = pathFor(b.points);
     (b.holes || []).forEach((h) => p.addPath(pathFor(h)));
     c.lineWidth = 4;

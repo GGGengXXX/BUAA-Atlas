@@ -1,5 +1,8 @@
+import { northPlazaRoadIds } from "./north-plaza.js";
+import { trimGroundRibbons } from "./campus-floor.js";
+import { campusWalkingRoads as roads } from "./main-passages.js";
 import * as T from "./vendor/three.module.min.js";
-import { roads, buildings } from "./geography.js";
+import { buildings } from "./geography.js";
 
 function surfaceTexture(kind, renderer) {
   const canvas = document.createElement("canvas"),
@@ -89,7 +92,13 @@ export function addStreetSurfaces(scene, renderer) {
     }
   }
   for (const b of buildings) {
-    if (!b.name || b.kind === "gym" || /看台/.test(b.name)) continue;
+    if (
+      ["1368385730", "1368385740", "1368385731"].includes(b.id) ||
+      !b.name ||
+      b.kind === "gym" ||
+      /看台/.test(b.name)
+    )
+      continue;
     const closed = [...b.points, b.points[0]];
     ribbon("apron", closed, b.kind === "academic" ? 5.2 : 3.2, -0.052);
   }
@@ -99,11 +108,13 @@ export function addStreetSurfaces(scene, renderer) {
     [[906, 550], [951, 549], 13],
     [[778, 541], [805, 540], 12],
     [[927, 178], [957, 177], 14],
+    [[807.99, 177.84], [808.83, 198.5], 22.5],
     [[413, 202.4], [484, 200.5], 6.2],
     [[329, 161], [357, 160], 6],
   ])
     strip("apron", a, b, w, -0.05);
   for (const r of roads) {
+    if (northPlazaRoadIds.has(r.id)) continue;
     const path = r.kind === "path",
       y = path ? -0.034 : -0.024;
     ribbon("edge", r.points, r.width + (path ? 0.33 : 1.75), -0.045);
@@ -157,6 +168,7 @@ export function addStreetSurfaces(scene, renderer) {
       asphalt: -3,
       stripe: -4,
     }[key];
+    trimGroundRibbons(m);
     const mesh = new T.Mesh(g, m);
     mesh.receiveShadow = true;
     scene.add(mesh);

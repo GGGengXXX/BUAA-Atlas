@@ -264,8 +264,8 @@ function addPaving(group) {
   patch(-31.4, 0.25, -23, 23, 0.018, stone, 5.4);
   patch(0.25, axisLength - 2.2, -14.0, 14.0, 0.02, stone, 5.4);
   const beds = [
-    [1.3, 46.5],
-    [50.9, axisLength - 3.1],
+    [1.3, 45.4],
+    [52.0, axisLength - 3.1],
   ];
   for (const [x0, x1] of beds) {
     patch(x0, x1, -5.3, 5.3, 0.086, borders, 3);
@@ -295,92 +295,6 @@ function addPaving(group) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-}
-
-function addBronzeInlay(group) {
-  // A bronze paving inlay marks the crossing between the two lawns. It is
-  // flush with the granite and remains walkable in the street view.
-  const map = makeTexture(512, (ctx, size) => {
-    const c = size / 2;
-    ctx.translate(c, c);
-    ctx.fillStyle = "#8d7951";
-    ctx.beginPath();
-    ctx.arc(0, 0, 252, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = "#cab483";
-    ctx.lineWidth = 4;
-    for (const radius of [243, 178]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
-    function arcType(text, top, span, font) {
-      ctx.fillStyle = "#ddc89b";
-      ctx.font = font;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      [...text].forEach((char, i) => {
-        const a = (i / (text.length - 1) - 0.5) * span;
-        ctx.save();
-        ctx.rotate(top ? a : -a);
-        ctx.fillText(char, 0, top ? -207 : 207);
-        ctx.restore();
-      });
-    }
-    arcType(
-      "北京航空航天大学",
-      true,
-      2.36,
-      '30px "Microsoft YaHei",sans-serif',
-    );
-    arcType("BEIHANG UNIVERSITY", false, 2.67, "bold 21px Georgia,serif");
-    ctx.fillStyle = "#d9c494";
-    const shapes = [
-      [
-        [-112, 14],
-        [100, -92],
-        [32, -23],
-        [-64, 21],
-      ],
-      [
-        [-106, 26],
-        [29, -13],
-        [-12, 22],
-        [-88, 37],
-      ],
-      [
-        [-53, 61],
-        [28, 1],
-        [52, 0],
-        [-25, 55],
-      ],
-      [
-        [34, -20],
-        [112, -11],
-        [80, 0],
-        [5, -7],
-      ],
-    ];
-    for (const points of shapes) {
-      ctx.beginPath();
-      points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.textAlign = "center";
-    ctx.font = "bold 37px Georgia,serif";
-    ctx.fillText("1952", 0, 94);
-  });
-  const disk = new T.Mesh(
-    new T.PlaneGeometry(3.55, 3.55),
-    new T.MeshLambertMaterial({ map, alphaTest: 0.5 }),
-  );
-  disk.rotation.order = "YXZ";
-  disk.rotation.x = -Math.PI / 2;
-  disk.rotation.y = Math.PI / 2;
-  disk.position.set(48.7, 0.034, 0);
-  disk.receiveShadow = true;
-  group.add(disk);
 }
 
 function instanceBatch(group, geometry, material, poses, shadow = true) {
@@ -629,7 +543,6 @@ export function addAxisScene(scene) {
   axis.rotation.y = -Math.atan2(east[1] - west[1], east[0] - west[0]);
   scene.add(axis);
   addPaving(axis);
-  addBronzeInlay(axis);
   addLights(axis);
   const vegetation = new T.Group();
   vegetation.name = "东门法桐与草缘";

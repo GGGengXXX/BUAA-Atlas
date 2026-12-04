@@ -1,3 +1,5 @@
+import { planBuildings, markOverhead } from "./main-passages.js";
+import { neighborhoodViews } from "./neighborhoods.js";
 import { startWalking } from "./walk.js";
 import { bounds, buildings, stops, projection } from "./geography.js";
 import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
@@ -7,7 +9,17 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const halfPi = Math.PI / 2,
   bearing0 = 0.56,
   elevation0 = 0.69;
-export function startMap({ select, inspect, notify, status, skins, openReal }) {
+export function startMap({
+  select,
+  inspect,
+  notify,
+  status,
+  skins,
+  openReal,
+  openExtra,
+  openTravel,
+  onArrival,
+}) {
   const canvas = document.querySelector("#map"),
     area = canvas.parentElement,
     markers = document.querySelector("#markers");
@@ -51,24 +63,38 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
   const walker = startWalking({
     schedule,
     interact: openReal,
+    onArrival,
     notify,
     active: () => mode === "walk" && document.body.dataset.surface === "map",
-    groundPoint: (x, y) => model?.groundPoint(x, y, width, height),
+    groundPoint: (x, y, floor) =>
+      model?.groundPoint(x, y, width, height, floor),
   });
   let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
-  for (const s of stops) {
+  const mappedPlaces = [
+    ...stops,
+    ...neighborhoodViews.map((place) => ({
+      ...place,
+      x: place.labelPoint?.[0] ?? place.point[0],
+      y: place.labelPoint?.[1] ?? place.point[1],
+      extra: true,
+      buildingId: place.buildingId || place.id,
+    })),
+  ];
+  for (const s of mappedPlaces) {
     const button = document.createElement("button");
     button.className = "marker";
     button.setAttribute("aria-label", "查看" + s.name);
     button.innerHTML = '<span class="point"></span>';
     button.append(s.id === "museum" ? "航空航天博物馆" : s.name);
-    button.addEventListener("click", () => select(s.id, false));
+    button.addEventListener("click", () =>
+      s.extra ? openExtra(s.id) : select(s.id, false),
+    );
     markers.append(button);
     pins.set(s.id, button);
   }
-  const shapes = buildings.map((b) => {
+  const shapes = planBuildings.map((b) => {
     const p = pathFor(b.points);
     (b.holes || []).forEach((h) => p.addPath(pathFor(h)));
     return p;
@@ -111,7 +137,7 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
       }
     }
     for (let i = 0; i < shapes.length; i++) {
-      const b = buildings[i],
+      const b = planBuildings[i],
         p = shapes[i],
         highlight =
           b.id === selectedRoof || (active === "newmain" && b.complexId);
@@ -127,6 +153,7 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
       ctx.fill(p, "evenodd");
       ctx.stroke(p);
     }
+    markOverhead(ctx);
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -181,7 +208,7 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
       ".map-bottom",
     ])
       occupied.push(reserve(document.querySelector(sel)));
-    const sOrder = [...stops].sort(
+    const sOrder = [...mappedPlaces].sort(
       (a, b) => (b.id === active) - (a.id === active),
     );
     for (const s of sOrder) {
@@ -475,7 +502,7 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
     mode === "walk"
       ? walker.look(-70, 0)
       : animate({ bearing: v.bearing + Math.PI / 6 });
-  document.querySelector("#walk-mini-open").onclick = () => setMode("model");
+  document.querySelector("#walk-mini-open").onclick = openTravel;
   document.querySelector("#overview").onclick = () => {
     if (mode === "walk") setMode("model");
     const pts = [
@@ -527,19 +554,27 @@ export function startMap({ select, inspect, notify, status, skins, openReal }) {
     )
       return;
     e.preventDefault();
-    setMode(mode === "walk" ? "plan" : model ? "walk" : "plan");
+    openTravel();
   });
   setMode(mode);
   if (renderError)
     setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
   return {
     setMode,
+    walkTrail: walker.walkTrail,
+    playerPosition: walker.overview,
+    nearbyPlace: walker.nearbyPlace,
     setVisible(value) {
       visible = value;
       if (!visible) {
         walker.stop();
         motion = null;
       } else schedule();
+    },
+    followRoute(id, view) {
+      if (!model) return false;
+      setMode("walk");
+      return walker.navigateTo(id, view);
     },
     walkTo(id, view) {
       if (!model) {

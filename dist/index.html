@@ -104,7 +104,7 @@
           <button
             class="walk-minimap"
             id="walk-mini-open"
-            title="展开校园鸟瞰图"
+            title="打开校园大地图"
           >
             <canvas
               id="walk-mini"
@@ -115,13 +115,15 @@
             ><span id="walk-location">主楼附近</span>
           </button>
           <div class="walk-place">
-            <span class="eyebrow">北京航空航天大学 · 学院路校区</span>
+            <span class="eyebrow">学院路校区</span>
             <h2 id="walk-title">教学主楼</h2>
+            <span id="walk-progress"></span>
           </div>
         </div>
         <div class="walk-actions">
-          <button id="walk-interact">查看校园实景</button
-          ><button id="walk-view" title="切换第一或第三人称">
+          <button id="walk-cancel" hidden>停止寻路</button
+          ><button id="walk-interact">查看校园实景</button
+          ><button id="walk-view" title="点击或按 V 切换视角">
             切换视角 <kbd>V</kbd>
           </button>
         </div>
@@ -214,6 +216,12 @@
       </aside>
     </main>
     <footer>
+      <div id="walk-keys" aria-label="键盘操作">
+        <span><kbd>W A S D</kbd> 移动</span><span><kbd>Shift</kbd> 加速</span>
+        <span><kbd>Q / E</kbd> 转向</span><span><kbd>V</kbd> 视角</span>
+        <button id="walk-key-map"><kbd>M</kbd> 校园大地图</button>
+      </div>
+
       <span class="status"><b></b><span id="state">学院路校区</span></span
       ><span class="coords" id="coords"></span
       ><button id="credits">

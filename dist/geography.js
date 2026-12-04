@@ -506,7 +506,7 @@ export const stops = [
   {"id":"museum","name":"北京航空航天博物馆","x":846.2,"y":484.1,"buildingId":"190444425","approach":[849.6,557.5],"lat":39.9808396,"lon":116.3445088,"positionSource":"interior-point"},
   {"id":"hall","name":"晨兴音乐厅","x":919.1,"y":520.9,"buildingId":"190444423","approach":[920.3,555.1],"lat":39.9805091,"lon":116.3453628,"positionSource":"interior-point"},
   {"id":"stadium","name":"体育场","x":433.3,"y":717.6,"areaId":"39702848","approach":[491.2,715.3],"lat":39.9787371,"lon":116.3396735,"positionSource":"interior-point"},
-  {"id":"newmain","name":"新主楼","x":937.7,"y":692.9,"buildingId":"553445440","approach":[938.7,724.5],"lat":39.97896,"lon":116.34558,"positionSource":"courtyard"},
+  {"id":"newmain","name":"新主楼","x":937.7,"y":692.9,"buildingId":"553445440","approach":[944,700],"lat":39.97896,"lon":116.34558,"positionSource":"courtyard"},
   {"id":"gym","name":"体育馆","x":749.0,"y":683.6,"buildingId":"190426330","approach":[802.5,681.3],"lat":39.9790433,"lon":116.3433712,"positionSource":"interior-point"},
   {"id":"gate","name":"东门","x":1064.6,"y":262.5,"approach":[1064.6,262.5],"lat":39.9828359,"lon":116.3470665,"positionSource":"gate-node"},
 ];

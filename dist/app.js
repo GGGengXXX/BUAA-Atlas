@@ -1,8 +1,11 @@
+import { tdCourse, tdCourseRoads } from "./td-course.js";
+import { campusWalkingRoads as roads } from "./main-passages.js";
+import { travelMap } from "./travel-map.js";
 import { buildingView } from "./building-entry.js";
-import { neighborhoodViews } from "./neighborhoods.js";
+import { neighborhoodViews, closeViews } from "./neighborhoods.js";
 import { setupReality, hasStation } from "./reality.js";
 import { heightEvidence } from "./height-evidence.js";
-import { stops, buildings, roads, areas, projection } from "./geography.js";
+import { stops, buildings, areas, projection } from "./geography.js";
 import { references } from "./references.js";
 import { startMap } from "./map.js";
 
@@ -461,14 +464,16 @@ dialog.addEventListener("close", () => {
     location.hash.includes("inside=1")
   )
     history.replaceState(null, "", "#walk=265006591");
-  dialog.classList.remove("room-dialog");
+  dialog.classList.remove("room-dialog", "travel-dialog");
 });
 const byBuilding = new Map(buildings.map((b) => [b.id, b]));
 const byExtra = new Map(neighborhoodViews.map((v) => [v.id, v]));
 let extraSelected = null;
-function openPlace(id) {
+function openPlace(id, arrived = false) {
   if (stops.some((s) => s.id === id)) {
-    choose(id, true);
+    choose(id, !arrived);
+    if (arrived)
+      history.replaceState(null, "", "#walk=" + encodeURIComponent(id));
     return;
   }
   const building = byBuilding.get(id),
@@ -477,7 +482,7 @@ function openPlace(id) {
   extraSelected = id;
   history.replaceState(null, "", "#walk=" + encodeURIComponent(id));
   surface("map");
-  if (building) inspect(building);
+  if (building && !view.detail) inspect(building);
   else {
     content.innerHTML =
       '<div class="item-meta"><span class="tag">' +
@@ -494,25 +499,28 @@ function openPlace(id) {
         : "");
     $("#panel").scrollTop = 0;
   }
-  explorer.walkTo(id, view);
+  if (!arrived) explorer.walkTo(id, view);
   if (explorer.mode !== "walk") explorer.focus(view.point[0], view.point[1]);
   bringMap();
 }
 function indexGroup(name) {
-  if (/食堂|合一楼|美食|小吃|餐厅/.test(name)) return "餐饮";
+  if (/超市|物美/.test(name)) return "生活";
+  if (/咖啡/.test(name)) return "休闲";
+  if (/食堂|合一楼|美食|小吃|餐厅|烘焙|航味星语/.test(name)) return "餐饮";
   if (/超市|咖啡|物美|Coffee|医院/.test(name)) return "生活";
   if (/公寓|住宅/.test(name)) return "住宿";
   if (/服务大厅|知行|行政/.test(name)) return "办事";
   if (/雕像|纪念碑|博物馆|校史馆|逸夫科学/.test(name)) return "校史";
-  if (/球|体育|运动|泳|田径/.test(name)) return "运动";
+  if (/球|体育|运动|泳|田径|TD|体能锻炼/.test(name)) return "运动";
   if (/楼|馆|教学|主北|主南|主M/.test(name)) return "教学";
   return "校园";
 }
 function catalog() {
+  dialog.classList.add("travel-dialog");
   openModal(
     "CAMPUS INDEX",
     "地标索引",
-    '<input class="search" type="search" placeholder="搜索楼名、食堂、雕塑…" aria-label="搜索校园地点"><div class="index-filters" aria-label="地点类别"></div><div id="rows"></div>',
+    '<input class="search" type="search" placeholder="搜索楼名、食堂、雕塑…" aria-label="搜索校园地点"><div class="index-filters" aria-label="地点类别"></div><div class="travel-layout"><div id="travel-map"></div><div id="rows"></div></div>',
   );
   const input = dialog.querySelector("input"),
     filterBar = dialog.querySelector(".index-filters");
@@ -520,8 +528,13 @@ function catalog() {
     ...stops.map((s) => ({ id: s.id, name: s.name, category: notes[s.id][0] })),
     ...neighborhoodViews,
   ];
+  const first = ["north-dorm-b1", "newmain-stairs", "court-north", "td-line"];
+  const rank = (p) =>
+    first.includes(p.id) ? first.indexOf(p.id) : first.length;
+  curated.sort((a, b) => rank(a) - rank(b));
   const exclude = new Set([
     ...curated.map((s) => s.id),
+    ...neighborhoodViews.map((v) => v.buildingId).filter(Boolean),
     ...stops.map((s) => s.buildingId),
   ]);
   const places = [
@@ -534,28 +547,75 @@ function catalog() {
         category: types[b.kind] || "校园建筑",
       })),
   ];
+  for (const p of places) {
+    const core = stops.find((s) => s.id === p.id),
+      extra = byExtra.get(p.id),
+      b = byBuilding.get(p.id);
+    if (core) p.mapPoint = [core.x, core.y];
+    else if (extra) p.mapPoint = extra.labelPoint || extra.point;
+    else if (b)
+      p.mapPoint = b.points.reduce(
+        (c, v) => [
+          c[0] + v[0] / b.points.length,
+          c[1] + v[1] / b.points.length,
+        ],
+        [0, 0],
+      );
+  }
+  const visit = (id) => {
+    dialog.close();
+    openPlace(id);
+  };
+  const follow = (id) => {
+    const b = byBuilding.get(id),
+      view = byExtra.get(id) || (b && buildingView(b));
+    dialog.close();
+    surface("map");
+    explorer.followRoute(id, view);
+    bringMap();
+  };
+  const updateMap = travelMap(
+    $("#travel-map"),
+    explorer.playerPosition(),
+    visit,
+    explorer.mode === "walk" ? follow : null,
+  );
   let filter = "精选";
   function list() {
     const q = input.value.trim().toLocaleLowerCase();
     const matched = places.filter((s, i) => {
       if (!q && filter === "精选" && i >= curated.length) return false;
       if (filter !== "精选" && indexGroup(s.name) !== filter) return false;
-      return (s.name + s.category + (s.id === "main" ? "老主楼 教学主楼" : ""))
+      return (
+        s.name +
+        s.category +
+        (s.aliases || "") +
+        (s.id === "main" ? "老主楼 教学主楼" : "")
+      )
         .toLocaleLowerCase()
         .includes(q);
     });
+    updateMap(matched);
     $("#rows").innerHTML = matched.length
       ? matched
           .map(
             (s) =>
-              '<button class="list-row" data-id="' +
+              '<div class="index-place"><button class="list-row" data-id="' +
               esc(s.id) +
               '">' +
               icon("pin") +
               esc(s.name) +
               "<small>" +
               esc(s.category) +
-              "</small></button>",
+              "</small></button>" +
+              (explorer.mode === "walk"
+                ? '<button class="route-there" data-route="' +
+                  esc(s.id) +
+                  '" aria-label="从当前位置步行到' +
+                  esc(s.name) +
+                  '">走过去</button>'
+                : "") +
+              "</div>",
           )
           .join("")
       : '<p class="empty">当前分类里没有找到这个地点。</p>';
@@ -565,6 +625,7 @@ function catalog() {
     "教学",
     "住宿",
     "餐饮",
+    "休闲",
     "生活",
     "办事",
     "运动",
@@ -584,6 +645,11 @@ function catalog() {
     filterBar.append(b);
   }
   $("#rows").onclick = (e) => {
+    const routeButton = e.target.closest("[data-route]");
+    if (routeButton) {
+      follow(routeButton.dataset.route);
+      return;
+    }
     const b = e.target.closest("[data-id]");
     if (b) {
       dialog.close();
@@ -592,9 +658,113 @@ function catalog() {
   };
   input.oninput = list;
   list();
-  if (innerWidth > 700) input.focus();
+  if (innerWidth > 700) dialog.querySelector(".close").focus();
 }
 $("#catalog").onclick = catalog;
+$("#walk-key-map").onclick = catalog;
+function showCloseView(place, index) {
+  const shot = closeViews[place.id]?.[index];
+  if (!shot) return;
+  if (dialog.open) dialog.close();
+  surface("map");
+  explorer.walkTo(place.id, { ...place, ...shot, shotCamera: "eye" });
+  history.replaceState(
+    null,
+    "",
+    "#walk=" + encodeURIComponent(place.id) + "&view=" + index,
+  );
+}
+function placeRecord(id) {
+  const place = byExtra.get(id);
+  if (!place) return showReal(id, false);
+  const building = byBuilding.get(place.buildingId || id);
+  const point = place.labelPoint || place.point;
+  const lat = projection.originLat - point[1] / projection.metersPerDegreeLat;
+  const lon = projection.originLon + point[0] / projection.metersPerDegreeLon;
+  openModal(
+    "学院路校区",
+    place.name,
+    '<div class="copy"><p>' +
+      esc(place.category) +
+      "</p><p>" +
+      esc(place.detail || "从大地图可查看该建筑的位置和步行路线。") +
+      '</p><ul class="refs">' +
+      (place.source
+        ? "<li>" + link(place.source, "查看原始资料与实景") + "</li>"
+        : "") +
+      (building && /^\d+$/.test(building.id)
+        ? "<li>" +
+          link(
+            "https://www.openstreetmap.org/way/" + building.id,
+            "查看建筑轮廓",
+          ) +
+          "</li>"
+        : "") +
+      "<li>" +
+      link(earth(lat, lon), "在 Google Earth 对照位置") +
+      "</li></ul></div>",
+  );
+  const nextVisit = {
+    949452369: [["步行到负一层纪念门斗", "north-dorm-b1"]],
+    "north-east-stairs": [["下楼去十三楼纪念门斗", "north-dorm-b1"]],
+    "north-dorm-b1": [
+      ["走到负一层洗衣房", "north-dorm-laundry"],
+      ["从西侧台阶回地面", "north-west-stairs"],
+    ],
+    "north-dorm-laundry": [["走到十三楼纪念门斗", "north-dorm-b1"]],
+    "newmain-stairs": [["沿大台阶上二层", "newmain-plaza"]],
+    "newmain-plaza": [["沿大台阶下到北侧", "newmain-stairs"]],
+    "court-north": [["从北门走进篮球场", "courts"]],
+  };
+  if (nextVisit[id]) {
+    const row = document.createElement("div");
+    row.className = "place-shots";
+    for (const [label, target] of nextVisit[id]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.onclick = () => {
+        dialog.close();
+        surface("map");
+        explorer.followRoute(target, byExtra.get(target));
+        bringMap();
+      };
+      row.append(button);
+    }
+    $("#modal-content .refs").before(row);
+  }
+  if (id === "td-line") {
+    const row = document.createElement("div"),
+      button = document.createElement("button");
+    row.className = "place-shots";
+    button.type = "button";
+    button.textContent = "沿参观侧道走到南口";
+    button.onclick = () => {
+      dialog.close();
+      surface("map");
+      explorer.walkTo(id, place);
+      explorer.walkTrail(
+        [tdCourse.entranceView, ...tdCourseRoads[1].points, tdCourse.exitView],
+        byExtra.get("td-exit"),
+      );
+      bringMap();
+    };
+    row.append(button);
+    $("#modal-content .refs").before(row);
+  }
+  if (closeViews[id]) {
+    const row = document.createElement("div");
+    row.className = "place-shots";
+    for (const [index, shot] of closeViews[id].entries()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = shot.label;
+      button.onclick = () => showCloseView(place, index);
+      row.append(button);
+    }
+    $("#modal-content .refs").before(row);
+  }
+}
 function surface(which) {
   document.body.dataset.surface = which;
   for (const [id, type] of [
@@ -634,8 +804,14 @@ $("#map-tab").onclick = () => {
   bringMap();
   $("#map").focus({ preventScroll: true });
 };
-$("#real-tab").onclick = () =>
-  showReal(hasStation(selected) ? selected : "main");
+$("#real-tab").onclick = () => {
+  const here = explorer?.mode === "walk" && explorer.nearbyPlace();
+  if (here && byExtra.has(here)) placeRecord(here);
+  else
+    showReal(
+      hasStation(here) ? here : hasStation(selected) ? selected : "main",
+    );
+};
 $("#prev").onclick = () =>
   choose(
     stops[
@@ -658,7 +834,7 @@ $("#help").onclick = () =>
   openModal(
     "MAP CONTROLS",
     "使用指南",
-    '<div class="copy"><h3>在校园里走走</h3><p>WASD 或方向键移动，Shift 加速，点可达的路面会沿道路前往。拖动转向，Q / E 环视，V 切换第一和第三人称。手机可用左下摇杆。点左上角小地图展开鸟瞰，地标索引可直达地点。</p><h3>现场对照</h3><p>在地标附近按 F 或点击实景按钮，可打开北航招生网采用的 720 云实拍机位。播放全景需要联网。</p><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
+    '<div class="copy"><h3>在校园里走走</h3><p>WASD 或方向键移动，Shift 加速，点可达的路面会沿道路前往。拖动转向，Q / E 环视，V 切换跟随、2.5D 和第一人称。手机可用左下摇杆。按 M 或点左上角小地图打开校园目的地地图，地标索引可直达地点，点「走过去」会沿路步行。</p><h3>现场对照</h3><p>在地标附近按 F 或点击实景按钮，可打开北航招生网采用的 720 云实拍机位。播放全景需要联网。</p><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
   );
 $("#credits").onclick = () =>
   openModal(
@@ -740,8 +916,10 @@ reality = setupReality({
 choose("main");
 explorer = startMap({
   skins,
-  openReal: (id) =>
-    id === "265006591" ? openServiceHall() : showReal(id, false),
+  openExtra: openPlace,
+  onArrival: (id) => openPlace(id, true),
+  openTravel: catalog,
+  openReal: (id) => (id === "265006591" ? openServiceHall() : placeRecord(id)),
   select: choose,
   inspect,
   notify,
@@ -755,8 +933,23 @@ function visitLink() {
     (byExtra.has(id) || byBuilding.has(id) || stops.some((s) => s.id === id))
   ) {
     openPlace(id);
+    const index = params.get("view");
+    if (closeViews[id] && index !== null && /^\d+$/.test(index))
+      showCloseView(byExtra.get(id), Number(index));
     if (id === "265006591" && params.get("inside") === "1") openServiceHall();
   } else explorer.walkTo("main");
 }
 visitLink();
 window.addEventListener("hashchange", visitLink);
+dialog.addEventListener("keydown", (e) => {
+  if (
+    e.key.toLowerCase() === "m" &&
+    !e.repeat &&
+    dialog.classList.contains("travel-dialog") &&
+    e.target.tagName !== "INPUT"
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    dialog.close();
+  }
+});

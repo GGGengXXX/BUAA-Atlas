@@ -1,0 +1,402 @@
+import * as T from "./vendor/three.module.min.js";
+import {
+  mainWorld,
+  mainYaw,
+  porchPierCenters,
+  mainFrontSteps,
+  foyerHeight,
+} from "./main-front-plan.js";
+
+// Elevations, material joints and the visible foyer are reconstructed from the
+// completed 2022 BUAA restoration. Measured widths come from the OSM outline.
+export function addMainFront(scene, refresh) {
+  const group = new T.Group();
+  const [x, z] = mainWorld(0, 0);
+  group.position.set(x, 0, z);
+  group.rotation.y = mainYaw;
+  scene.add(group);
+  const pieces = new Map(),
+    cube = new T.BoxGeometry(),
+    tr = new T.Object3D(),
+    color = new T.Color();
+  function paint(w, h, fn) {
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    fn(cv.getContext("2d"), w, h);
+    const t = new T.CanvasTexture(cv);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 6;
+    return t;
+  }
+  const stoneTex = paint(256, 256, (g, w, h) => {
+    const img = g.createImageData(w, h);
+    let n = 861;
+    for (let i = 0; i < img.data.length; i += 4) {
+      n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+      let k = 244 + (n % 11);
+      img.data.set([k, k - 1, k - 3, 255], i);
+    }
+    g.putImageData(img, 0, 0);
+  });
+  const stone = new T.MeshLambertMaterial({ map: stoneTex }),
+    metal = new T.MeshLambertMaterial(),
+    glazing = new T.MeshLambertMaterial({
+      map: paint(128, 192, (g, w, h) => {
+        let sky = g.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, "#6398b2");
+        sky.addColorStop(0.32, "#5a91af");
+        sky.addColorStop(0.34, "#647f8d");
+        sky.addColorStop(1, "#2b4251");
+        g.fillStyle = sky;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = "#3b535d";
+        g.beginPath();
+        g.moveTo(0, 156);
+        for (let i = 0; i <= 128; i += 2)
+          g.lineTo(
+            i,
+            131 +
+              12 * Math.sin(i * 0.09) +
+              14 * Math.sin(i * 0.19) +
+              6 * Math.cos(i * 0.83),
+          );
+        g.lineTo(w, h);
+        g.lineTo(0, h);
+        g.fill();
+        g.fillStyle = "#9ab9ca30";
+        g.fillRect(53, 0, 30, h);
+        g.fillStyle = "#22374455";
+        g.fillRect(12, 58, 9, 134);
+      }),
+    });
+  const travertine = paint(512, 256, (g, w, h) => {
+    const data = g.createImageData(w, h);
+    let seed = 17;
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const t =
+          206 +
+          3 * Math.sin(j * 0.39 + i * 0.011) +
+          4 * Math.sin(j * 0.7 + 3 * Math.sin(i * 0.018)) +
+          (seed % 12);
+        data.data.set([t + 3, t, t - 9, 255], 4 * (i + j * w));
+      }
+    g.putImageData(data, 0, 0);
+  });
+  const interior = new T.MeshBasicMaterial({ map: travertine }),
+    light = new T.MeshBasicMaterial();
+  function block(u, y, v, w, h, d, tint, mat = stone, rot = 0) {
+    if (!pieces.has(mat)) pieces.set(mat, []);
+    pieces.get(mat).push([u, y, v, w, h, d, tint, rot]);
+  }
+  function plane(u, y, v, w, h, mat, tilt = 0, turn = 0) {
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+    mesh.rotation.order = "YXZ";
+    mesh.rotation.y = turn;
+    mesh.rotation.x = tilt;
+    mesh.position.set(u, y, v);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  }
+  const cream = "#d6d0c7",
+    base = "#b6aca3",
+    ash = "#a59888",
+    trim = "#dcd4c4";
+  function eave(u, v, y, w, depth) {
+    block(u, y - 0.25, v, w, 0.37, depth, "#b4aa9c");
+    block(u, y + 0.005, v + 0.05, w + 0.33, 0.15, depth + 0.35, "#635748");
+    block(u, y + 0.15, v + 0.14, w + 0.68, 0.12, depth + 0.5, trim);
+    const n = Math.round(w / 0.45);
+    for (let i = 0; i < n; i++)
+      block(
+        u - w / 2 + ((i + 0.5) * w) / n,
+        y - 0.09,
+        v + depth / 2 + 0.04,
+        0.19,
+        0.19,
+        0.18,
+        "#aa9270",
+      );
+  }
+  function facade(w, bays, yMax, levels, uCenter = 0, v = 0, porch = false) {
+    const bay = w / bays,
+      rise = (yMax - 0.45) / levels;
+    for (let j = 0; j < bays; j++)
+      for (let k = 0; k < levels; k++) {
+        const u = uCenter - w / 2 + (j + 0.5) * bay,
+          y = 0.45 + (k + 0.5) * rise;
+        if (porch && k < 2 && Math.abs(u) < 10.6) continue;
+        const pale = k === 0 ? base : cream,
+          win = bay * (k === levels - 1 ? 0.62 : 0.59),
+          wh = rise * 0.61;
+        block(u, y, v - 0.02, bay - 0.028, rise - 0.025, 0.18, pale);
+        block(u, y + 0.025, v + 0.13, win + 0.15, wh + 0.17, 0.12, "#a49e91");
+        block(
+          u,
+          y + 0.025,
+          v + 0.209,
+          win,
+          wh,
+          0.05,
+          k % 2 && j % 4 === 0 ? "#bac8c9" : "#ffffff",
+          glazing,
+        );
+        block(
+          u,
+          y + 0.025 + wh * 0.18,
+          v + 0.25,
+          win,
+          0.065,
+          0.06,
+          "#545d61",
+          metal,
+        );
+        block(
+          u,
+          y - wh * 0.145,
+          v + 0.253,
+          0.054,
+          wh * 0.64,
+          0.056,
+          "#59646a",
+          metal,
+        );
+        block(u, y - wh * 0.47, v + 0.27, win + 0.12, 0.085, 0.25, trim);
+        if (k > 0 && k < levels - 1) {
+          block(
+            u,
+            y - rise * 0.405,
+            v + 0.095,
+            win * 0.48,
+            0.055,
+            0.045,
+            "#c5beb3",
+          );
+          block(
+            u,
+            y - rise * 0.425,
+            v + 0.102,
+            win * 0.17,
+            0.041,
+            0.04,
+            "#bfb7ad",
+          );
+        }
+      }
+    block(uCenter, 0.22, v, w, 0.45, 0.21, base);
+    block(uCenter, yMax - rise * 0.99 + 0.12, v + 0.12, w, 0.13, 0.43, trim);
+    eave(uCenter, v + 0.1, yMax + 0.18, w, 1.01);
+  }
+  facade(47.24, 11, 26.5, 6, 0, 0, true);
+  facade(23.65, 6, 21.75, 5, -35.47, -2.15);
+  facade(23.65, 6, 21.75, 5, 35.47, -2.15);
+  // Lettering is adapted from rainoo's CC BY 2.0 photo of the campus-name stone.
+  const loader = new T.TextureLoader();
+  function artwork(url, fn) {
+    loader.load(new URL(url, import.meta.url).href, (t) => {
+      t.colorSpace = T.SRGBColorSpace;
+      t.anisotropy = 6;
+      fn(t);
+      refresh();
+    });
+  }
+  artwork("./art/main-roof-name.png", (map) => {
+    const mat = new T.MeshLambertMaterial({
+      map,
+      alphaTest: 0.4,
+      side: T.DoubleSide,
+    });
+    plane(0, 29.17, 0.12, 42.25, 3.42, mat);
+    plane(0, 29.17, -0.06, 42.25, 3.42, mat);
+  });
+  for (let k = 0; k < 8; k++) {
+    const u = (k - 3.5) * 5.33;
+    for (const a of [-0.9, 0.9]) {
+      block(u + a, 28.23, -0.1, 0.062, 2.9, 0.08, "#665c59", metal);
+      block(u + a, 27.75, -0.68, 0.065, 2.45, 0.07, "#756864", metal, 0.5);
+    }
+    block(u, 27.52, -0.12, 2.4, 0.068, 0.07, "#756864", metal);
+  }
+  // Six squared piers with five openings across the front; three bronze doors behind.
+  block(0, 9.57, 2.96, 25.85, 1.24, 6.39, "#d3c8bc");
+  eave(0, 2.97, 10.42, 26.13, 6.55);
+  for (const u of porchPierCenters) {
+    block(u, 5.48, 5.34, 0.88, 7.72, 1.02, "#c7bbb0");
+    block(u, 8.84, 5.34, 1.04, 0.22, 1.19, trim);
+    for (let k = 0; k < 5; k++)
+      block(u, 2.3 + k * 1.27, 5.855, 0.86, 0.019, 0.018, ash);
+  }
+  for (const [l, r] of [
+    [-10.76, -5.8],
+    [-3.15, -1.25],
+    [1.25, 3.15],
+    [5.8, 10.76],
+  ])
+    block((l + r) / 2, 4.85, -0.17, r - l, 8.13, 0.35, cream);
+  block(0, 8.6, -0.15, 21.52, 1.52, 0.38, cream);
+  for (const u of [-4.48, 0, 4.48]) {
+    for (const side of [-1, 1])
+      block(u + 1.23 * side, 4.51, -0.1, 0.12, 5.79, 0.21, "#6b5a48", metal);
+    block(u, 5.36, -0.1, 2.47, 0.16, 0.25, "#706150", metal);
+    block(u, 6.56, -0.15, 2.32, 2.15, 0.11, "#989c91", glazing);
+    for (let j = -2; j <= 2; j++)
+      block(u + j * 0.43, 6.52, -0.07, 0.032, 2.05, 0.045, "#6a6557", metal);
+    for (const side of [-1, 1]) {
+      // open door leaves run along the jamb, preserving a clear path
+      block(
+        u + side * 1.17,
+        3.38,
+        -0.72,
+        0.087,
+        3.48,
+        1.16,
+        "#727671",
+        glazing,
+      );
+      for (const y of [1.78, 3.02, 5.06])
+        block(u + side * 1.17, y, -0.72, 0.12, 0.093, 1.18, "#665a49", metal);
+    }
+  }
+  const red = paint(896, 196, (g, w, h) => {
+    g.fillStyle = "#a82525";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#f4cb77";
+    g.font = "bold 145px KaiTi,STKaiti,serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("为人民服务", w * 0.47, h * 0.51, w * 0.88);
+    g.font = "34px KaiTi,serif";
+    g.fillText("毛泽东", w * 0.94, h * 0.77);
+  });
+  plane(0, 8.85, 5.91, 8.7, 1.7, new T.MeshLambertMaterial({ map: red }));
+  block(0, foyerHeight / 2, 3.14, 25.35, foyerHeight, 6.72, base);
+  for (const [i, step] of mainFrontSteps.entries())
+    block(
+      0,
+      step.height / 2,
+      6.48 + (i + 0.5) * 0.4,
+      25.35,
+      step.height,
+      0.4,
+      "#b7ada0",
+    );
+  for (const side of [-1, 1]) {
+    const u = side * 12.9;
+    for (let j = 0; j < 9; j++)
+      block(
+        u,
+        (2.7 - j * 0.15) / 2,
+        6.25 + j * 0.45,
+        0.47,
+        2.7 - j * 0.15,
+        0.47,
+        base,
+      );
+    for (let k = 0; k < 4; k++) {
+      block(u, 2.65 - k * 0.32, 6.03 + k * 1.22, 0.33, 0.83, 0.34, "#cfc8bc");
+      block(u, 3.15 - k * 0.32, 6.03 + k * 1.22, 0.52, 0.18, 0.55, trim);
+    }
+    block(u, 2.65, 7.95, 0.26, 0.19, 4.05, cream, 0.245);
+  }
+  // Ground-floor lobby: limestone gallery, bronze lift surrounds, terrazzo and three coffered light bays.
+  const floorMap = paint(512, 512, (g, w, h) => {
+    g.drawImage(travertine.image, 0, 0, w, h);
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = "#b0a99d";
+      g.fillRect(0, k * 128, w, 1.4);
+      g.fillRect(k * 128, 0, 1.4, h);
+    }
+  });
+  floorMap.wrapS = floorMap.wrapT = T.RepeatWrapping;
+  floorMap.repeat.set(3.2, 2.7);
+  plane(
+    0,
+    1.629,
+    -7.1,
+    17.25,
+    14.87,
+    new T.MeshBasicMaterial({ map: floorMap }),
+    -Math.PI / 2,
+  );
+  for (const side of [-1, 1]) {
+    block(side * 8.7, 5.29, -7.08, 0.34, 7.33, 14.33, "#f1eadf", interior);
+    for (let j = 0; j < 8; j++)
+      block(side * 8.515, 4.8, -j * 1.83, 0.016, 6.32, 0.015, "#bab4aa", light);
+  }
+  block(0, 8.98, -6.9, 17.3, 0.3, 14.7, "#d5d3cb", light);
+  for (let j = 0; j < 3; j++)
+    for (let i = -1; i <= 1; i++) {
+      block(i * 5.3, 8.77, -2 - j * 4.13, 4.4, 0.11, 3.32, "#4f5152", light);
+      block(i * 5.3, 8.695, -2 - j * 4.13, 3.93, 0.048, 2.87, "#f6f8f6", light);
+    }
+  block(0, 6.36, -11.1, 17.12, 1.49, 3.14, "#f6f0e4", interior);
+  for (let i of [-1, 1]) {
+    block(i * 2.8, 4.47, -11.1, 0.92, 5.7, 1.25, "#f7f1e5", interior);
+    block(i * 2.8, 7.91, -11.1, 0.92, 1.64, 1.25, "#f7f1e5", interior);
+  }
+  block(0, 7.36, -13.83, 17.3, 2.97, 0.28, "#626462", light);
+  block(0, 3.8, -14.21, 17.3, 4.4, 0.27, "#c7c3b9", interior);
+  for (const side of [-1, 1]) {
+    const u = side * 5.7;
+    block(u, 3.04, -14, 1.8, 2.88, 0.15, "#827e77", metal);
+    block(u, 3.04, -13.9, 0.05, 2.86, 0.025, "#4b4d4b", metal);
+    block(u + side * 1.14, 2.87, -13.98, 0.19, 0.47, 0.07, "#7c7971", metal);
+  }
+  for (let i = 0; i < 11; i++)
+    block(
+      0,
+      1.63 + i * 0.08,
+      -13.63 - i * 0.21,
+      2.4,
+      0.1 + i * 0.16,
+      0.22,
+      "#b9b5ac",
+      interior,
+    );
+  const inscription = paint(1024, 88, (g, w, h) => {
+    g.fillStyle = "#47423c";
+    g.font = "57px Georgia,serif";
+    g.textBaseline = "middle";
+    g.fillText("1952  BEIHANG UNIVERSITY", 12, h * 0.53);
+  });
+  plane(
+    -4.7,
+    6.1,
+    -9.513,
+    6.88,
+    0.57,
+    new T.MeshBasicMaterial({
+      map: inscription,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  artwork("./art/foyer-seal.png", (map) =>
+    plane(
+      0,
+      1.644,
+      -5.4,
+      3.27,
+      3.27,
+      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+      -Math.PI / 2,
+    ),
+  );
+  for (const [mat, items] of pieces) {
+    const mesh = new T.InstancedMesh(cube, mat, items.length);
+    items.forEach(([u, y, v, w, h, d, tint, rot], i) => {
+      tr.position.set(u, y, v);
+      tr.rotation.set(rot, 0, 0);
+      tr.scale.set(w, h, d);
+      tr.updateMatrix();
+      mesh.setMatrixAt(i, tr.matrix);
+      mesh.setColorAt(i, color.set(tint));
+    });
+    mesh.receiveShadow = true;
+    mesh.castShadow = mat !== light && mat !== interior;
+    group.add(mesh);
+  }
+}

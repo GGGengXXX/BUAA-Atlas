@@ -16,10 +16,11 @@ export const podiumParts = [
 
 // Engineering records report a 56.7 × 32.4 m steel truss and installation at 41 m.
 // The two OSM tower façades lie ~72 m apart. This strip includes their approximate
-// connecting end sections; 40 m soffit / 48 m eaves are visual model elevations.
+// connecting end sections; the Beijing construction chronicle places the double-storey truss at 37 m.
+// https://zjw.beijing.gov.cn/bjjs/gcjs/sznj/zjcg/sz/10934391/2021020215490162055.pdf#page=73
 // The two-storey link is overhead. Its ground projection is walkable.
 export const northBridge = {
   points: [[899.6,612.2],[971.6,608.0],[972.7,640.0],[900.7,644.5]],
-  baseHeight: 40,
+  baseHeight: 37,
   height: 48,
 };
