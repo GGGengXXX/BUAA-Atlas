@@ -1,0 +1,52 @@
+name: Campus tests
+on:
+  pull_request:
+    branches: [dev, main, deploy]
+  push:
+    branches: [dev, main, deploy]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-flow:
+    name: branch-flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check pull request source and target
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ github.base_ref }}
+          SOURCE: ${{ github.head_ref }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$EVENT" != "pull_request" ]]; then exit 0; fi
+          case "$TARGET" in
+            dev)
+              if [[ "$SOURCE" =~ ^(dev|main|deploy)$ ]]; then
+                echo "::error::请从 dev 签出独立工作分支，再向 dev 提交 PR。"
+                exit 1
+              fi ;;
+            main|deploy)
+              expected=dev
+              if [[ "$TARGET" == deploy ]]; then expected=main; fi
+              if [[ "$SOURCE_REPO" != "$GITHUB_REPOSITORY" || "$SOURCE" != "$expected" ]]; then
+                echo "::error::此目标分支只接受本仓库 $expected 分支的 PR。"
+                exit 1
+              fi ;;
+            *) exit 1 ;;
+          esac
+
+  campus-tests:
+    name: campus-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs
