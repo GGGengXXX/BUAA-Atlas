@@ -22,7 +22,17 @@ const rectangle = (l, r, back, front) =>
     [l, front],
   ].map((p) => mainWorld(...p));
 export const porchPierCenters = [-10.6, -6.55, -2.15, 2.15, 6.55, 10.6];
+// Approximate planting and lamp positions from the east-facing facade photo.
+// Keep the stair approach clear and share trunk locations with walking.
+export const forecourtTrees = [
+  [-17, 6, 10], [17, 7, 11], [-26, 6, 22], [27, 5, 21],
+  [-35, 9, 18], [36, 8, 19],
+];
+export const forecourtLamps = [[-23, 14], [23, 14]];
 export const mainObstacleDetails = [
+  ...[...forecourtTrees, ...forecourtLamps].map(([u, v]) =>
+    rectangle(u - 0.26, u + 0.26, v - 0.26, v + 0.26),
+  ),
   ...porchPierCenters.map((u) => rectangle(u - 0.44, u + 0.44, 4.85, 5.82)),
   ...[
     [-8.56, -5.8],

@@ -1,11 +1,130 @@
 import * as T from "./vendor/three.module.min.js";
+import { addLeafClusters, furnishingBatch } from "./site-furniture.js";
 import {
+  forecourtTrees,
+  forecourtLamps,
   mainWorld,
   mainYaw,
   porchPierCenters,
   mainFrontSteps,
   foyerHeight,
 } from "./main-front-plan.js";
+
+// Draw a branching evergreen spray once. Crossed, inclined copies keep the
+// fine outline visible both from the pavement and from the overhead camera.
+function addEvergreenSprays(group, clusters) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  function branch(x, y, a, len, level) {
+    const dx = len * Math.cos(a), dy = len * Math.sin(a);
+    g.strokeStyle = ["#829b72", "#607c55", "#455e43", "#4a5039"][level];
+    g.lineWidth = [2.2, 3, 4, 5][level];
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + dx, y + dy);
+    g.stroke();
+    if (!level) return;
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 11;
+      for (const side of [-1, 1]) {
+        const turn = 0.81 + 0.15 * Math.sin(i * 3.7 + a + side);
+        branch(x + dx * t, y + dy * t, a + side * turn,
+          len * (0.54 - 0.43 * t), level - 1);
+      }
+    }
+  }
+  branch(128, 251, -Math.PI / 2, 238, 3);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new T.MeshLambertMaterial({
+    map, side: T.DoubleSide, alphaTest: 0.28,
+  });
+  const sprays = new T.InstancedMesh(new T.PlaneGeometry(), material, clusters.length * 5);
+  const pose = new T.Object3D(), tint = new T.Color();
+  clusters.forEach(({ x, y, z, w, h, angle }, i) => {
+    for (let j = 0; j < 5; j++) {
+      const a = Math.PI / 2 - angle + (j - 2) * 0.68;
+      const length = 1.55 * w + 0.42;
+      const tilt = 1.39 + 0.39 * Math.sin(i + j * 2.3);
+      pose.position.set(x + 0.23 * length * Math.sin(a),
+        y + h * (0.28 * Math.cos(j * 2.1)), z + 0.23 * length * Math.cos(a));
+      pose.rotation.set(tilt, a, 0.46 * Math.sin(i * 2 + j), "YXZ");
+      pose.scale.set(length * 1.24, length, 1);
+      pose.updateMatrix();
+      sprays.setMatrixAt(i * 5 + j, pose.matrix);
+      sprays.setColorAt(i * 5 + j, tint.setScalar(0.52 + 0.24 * (j % 3)));
+    }
+  });
+  sprays.castShadow = sprays.receiveShadow = true;
+  group.add(sprays);
+}
+
+// Reference: https://www.xiaohongshu.com/explore/6ab63edf000000001303e55b
+// Low rounded crowns frame the steps, with taller evergreens against the wings.
+function addForecourt(group) {
+  const plants = new T.Group();
+  plants.name = "主楼前庭绿化";
+  group.add(plants);
+  const trunks = furnishingBatch(plants), lamps = furnishingBatch(group);
+  const broad = [], evergreen = [];
+  for (const [x, z, height] of forecourtTrees) {
+    const tall = height > 15;
+    const bark = "#59483a";
+    trunks.pole(x, height * 0.35, z, tall ? 0.21 : 0.16, height * 0.7, bark);
+    trunks.pole(x, height * 0.82, z, 0.075, height * 0.25, bark);
+    // Spiral branches break up horizontal rings. Coordinate-based variation
+    // keeps the silhouette stable across reloads and camera changes.
+    const count = tall ? 49 : 23;
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const angle = x + 2.39996 * i + 0.24 * Math.sin(z + i);
+      const spread = tall ? 0.42 + 4.35 * (1 - t) : 1.2 + 2.1 * Math.sin(Math.PI * t);
+      const reach = spread * (0.58 + 0.17 * Math.sin(i * 5.3 + x));
+      const dx = reach * Math.cos(angle), dz = reach * Math.sin(angle);
+      const y = 3.7 + t * (height - 4.4) + 0.25 * Math.sin(i + x);
+      const rise = tall ? 0.14 + 0.32 * Math.sin(angle) : 0.95;
+      const thickness = 0.035 + 0.075 * (1 - t);
+      trunks.box(x + dx / 2, y - rise / 2, z + dz / 2,
+        thickness, thickness, Math.hypot(reach, rise), bark,
+        Math.PI / 2 - angle, -Math.atan2(rise, reach));
+      const width = spread * (0.44 + 0.08 * Math.cos(i + z));
+      const depth = tall ? 0.38 + spread * 0.105 : 1.16;
+      const clusters = tall ? evergreen : broad;
+      clusters.push({ x: x + dx, z: z + dz, y, w: width, d: width, h: depth, angle });
+      if (tall) {
+        // Short inner sprays connect the flattened boughs to the leader.
+        clusters.push({ x: x + dx * 0.34, z: z + dz * 0.34, y: y + 0.19,
+          w: width * 0.81, d: width * 0.81, h: depth * 1.32, angle: angle + 1 });
+      }
+    }
+    for (let j = 0; j < 9; j++) {
+      const angle = j * 2.4;
+      broad.push({ x: x + 1.2 * Math.cos(angle), z: z + Math.sin(angle),
+        y: 0.46, w: 0.93, h: 0.62, d: 0.85, angle });
+    }
+  }
+  trunks.finish();
+  addLeafClusters(plants, broad);
+  addEvergreenSprays(plants, evergreen);
+
+  const bronze = "#45453e";
+  for (const [x, z] of forecourtLamps) {
+    lamps.pole(x, 0.42, z, 0.24, 0.84, bronze);
+    lamps.pole(x, 3.15, z, 0.085, 6.3, bronze);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI / 2, r = i === 4 ? 0 : 0.62;
+      const u = x + r * Math.sin(a), v = z + r * Math.cos(a);
+      const y = i === 4 ? 6.5 : 5.98;
+      if (r) lamps.box((x + u) / 2, 5.55, (z + v) / 2, 0.07, 0.08, 0.73, bronze, a, -0.5);
+      lamps.pole(u, y - 0.22, v, 0.11, 0.15, bronze);
+      lamps.foliage(u, y, v, 0.21, 0.25, 0.21, "#fff9e6");
+    }
+  }
+  lamps.finish();
+  return plants;
+}
 
 // Elevations, material joints and the visible foyer are reconstructed from the
 // completed 2022 BUAA restoration. Measured widths come from the OSM outline.
@@ -136,6 +255,17 @@ export function addMainFront(scene, refresh) {
           win = bay * (k === levels - 1 ? 0.62 : 0.59),
           wh = rise * 0.61;
         block(u, y, v - 0.02, bay - 0.028, rise - 0.025, 0.18, pale);
+        // The central facade has projecting stone piers. Leave the five
+        // entrance bays open below the canopy, including the central doors.
+        if (porch) {
+          const shoulder = (bay - win - 0.18) / 2;
+          for (const side of [-1, 1]) {
+            const edge = u + side * (bay - shoulder) / 2;
+            block(edge, y, v + 0.22, shoulder - 0.008, rise - 0.018, 0.32, pale);
+            block(edge, y, v + 0.381, shoulder - 0.008, 0.016, 0.004, ash);
+          }
+          block(u, y + wh / 2 + 0.12, v + 0.19, win + 0.18, 0.14, 0.25, trim);
+        }
         block(u, y + 0.025, v + 0.13, win + 0.15, wh + 0.17, 0.12, "#a49e91");
         block(
           u,
@@ -168,7 +298,16 @@ export function addMainFront(scene, refresh) {
           metal,
         );
         block(u, y - wh * 0.47, v + 0.27, win + 0.12, 0.085, 0.25, trim);
-        if (k > 0 && k < levels - 1) {
+        if (porch && k >= 2 && k < levels - 1) {
+          const center = y - rise / 2;
+          block(u, center, v + 0.14, win + 0.15, rise - wh - 0.18, 0.17, "#e1dbd0");
+          // Stepped relief between windows, with a small diamond at its centre.
+          block(u, center, v + 0.25, 0.89, 0.065, 0.08, trim);
+          block(u, center, v + 0.27, 0.53, 0.14, 0.08, trim);
+          for (let n = -2; n <= 2; n++)
+            block(u, center + n * 0.066, v + 0.31,
+              0.34 - Math.abs(n) * 0.13, 0.067, 0.08, "#e7dfcd");
+        } else if (!porch && k > 0 && k < levels - 1) {
           block(
             u,
             y - rise * 0.405,
@@ -260,6 +399,25 @@ export function addMainFront(scene, refresh) {
   ])
     block((l + r) / 2, 4.85, -0.17, r - l, 8.13, 0.35, cream);
   block(0, 8.6, -0.15, 21.52, 1.52, 0.38, cream);
+  // Recessed side windows and panelled soffit visible from the east steps.
+  // Reference: https://www.xiaohongshu.com/explore/6b017159000000002501cece
+  for (const side of [-1, 1]) {
+    const u = side * 8.18;
+    block(u, 4.55, 0.04, 2.53, 3.22, 0.06, "#383937", metal);
+    block(u, 4.55, 0.08, 2.37, 3.06, 0.03, "#65747b", glazing);
+    block(u, 4.55, 0.11, 0.055, 3.06, 0.035, "#383937", metal);
+    block(u, 5.31, 0.11, 2.38, 0.055, 0.035, "#383937", metal);
+    block(u, 2.91, 0.1, 2.7, 0.09, 0.23, base);
+  }
+  for (let i = -5; i <= 5; i++)
+    block(i * 2.15, 8.949, 3, 0.022, 0.006, 6, ash);
+  for (const v of [1.5, 3, 4.5])
+    block(0, 8.949, v, 25.8, 0.006, 0.022, ash);
+  for (const u of [-8.18, -4.48, 0, 4.48, 8.18])
+    for (const v of [2.25, 3.75]) {
+      block(u, 8.927, v, 0.38, 0.04, 0.38, "#827e74", metal);
+      block(u, 8.903, v, 0.31, 0.012, 0.31, "#fff6dd", light);
+    }
   for (const u of [-4.48, 0, 4.48]) {
     for (const side of [-1, 1])
       block(u + 1.23 * side, 4.51, -0.1, 0.12, 5.79, 0.21, "#6b5a48", metal);
@@ -430,4 +588,5 @@ export function addMainFront(scene, refresh) {
     mesh.castShadow = mat !== light && mat !== interior;
     group.add(mesh);
   }
+  return addForecourt(group);
 }
