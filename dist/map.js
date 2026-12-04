@@ -1,0 +1,486 @@
+import { bounds, buildings, stops, projection } from "./geography.js";
+import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
+import { makeModel } from "./model.js";
+
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
+const halfPi = Math.PI / 2,
+  bearing0 = 0.56,
+  elevation0 = 0.69;
+export function startMap({ select, inspect, notify, status, skins }) {
+  const canvas = document.querySelector("#map"),
+    area = canvas.parentElement,
+    markers = document.querySelector("#markers");
+  const flat = document.createElement("canvas");
+  flat.className = "flat-map";
+  flat.setAttribute("aria-hidden", "true");
+  flat.style.cssText =
+    "position:absolute;inset:0;pointer-events:none;width:100%;height:100%;";
+  canvas.after(flat);
+  const ground = makeGround(),
+    treePoints = makeTrees(),
+    ctx = flat.getContext("2d");
+  const v = {
+    x: 675,
+    y: 448,
+    bearing: bearing0,
+    tilt: elevation0,
+    span: 540,
+    trees: true,
+  };
+  let width = 0,
+    height = 0,
+    model,
+    mode = "model",
+    active = "main",
+    labels = true,
+    frame = 0,
+    motion = null,
+    selectedRoof = null,
+    ready = false;
+  let renderError = false;
+  try {
+    model = makeModel(canvas, ground, treePoints, skins);
+  } catch (error) {
+    console.info("三维渲染不可用，使用平面地图。", error);
+    mode = "plan";
+    renderError = true;
+    v.bearing = 0;
+    v.tilt = halfPi;
+  }
+  const pins = new Map(),
+    stopLookup = new Map(stops.map((s) => [s.id, s]));
+  for (const s of stops) {
+    const button = document.createElement("button");
+    button.className = "marker";
+    button.setAttribute("aria-label", "查看" + s.name);
+    button.innerHTML = '<span class="point"></span>';
+    button.append(s.id === "museum" ? "航空航天博物馆" : s.name);
+    button.addEventListener("click", () => select(s.id, false));
+    markers.append(button);
+    pins.set(s.id, button);
+  }
+  const shapes = buildings.map((b) => {
+    const p = pathFor(b.points);
+    (b.holes || []).forEach((h) => p.addPath(pathFor(h)));
+    return p;
+  });
+  function project(x, y, h = 0) {
+    if (mode === "model") return model.project(x, y, h, width, height);
+    let dx = x - v.x,
+      dy = y - v.y,
+      c = Math.cos(v.bearing),
+      s = Math.sin(v.bearing),
+      k = height / v.span;
+    return [
+      width / 2 + (dx * c - dy * s) * k,
+      height / 2 + (dx * s + dy * c) * k,
+    ];
+  }
+  function unproject(px, py) {
+    let sx = ((px - width / 2) * v.span) / height,
+      sy = ((py - height / 2) * v.span) / height / Math.sin(v.tilt),
+      c = Math.cos(v.bearing),
+      s = Math.sin(v.bearing);
+    return [v.x + c * sx + s * sy, v.y - s * sx + c * sy];
+  }
+  function drawFlat() {
+    const d = flat.width / width;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.fillStyle = "#dce0d4";
+    ctx.fillRect(0, 0, width, height);
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(height / v.span, height / v.span);
+    ctx.rotate(v.bearing);
+    ctx.translate(-v.x, -v.y);
+    ctx.drawImage(ground, extent.x, extent.y, extent.w, extent.h);
+    if (v.trees) {
+      for (const [x, y, r] of treePoints) {
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.82, 0, Math.PI * 2);
+        ctx.fillStyle = "#89a67d";
+        ctx.fill();
+      }
+    }
+    for (let i = 0; i < shapes.length; i++) {
+      const b = buildings[i],
+        p = shapes[i],
+        highlight =
+          b.id === selectedRoof || (active === "newmain" && b.complexId);
+      ctx.fillStyle = highlight
+        ? "#c2a87a"
+        : b.kind === "modern"
+          ? "#b3b7b4"
+          : b.kind === "housing"
+            ? "#c9bcab"
+            : "#c9c9ba";
+      ctx.strokeStyle = highlight ? "#9e7949" : "#969e92";
+      ctx.lineWidth = highlight ? 1.7 : 0.72;
+      ctx.fill(p, "evenodd");
+      ctx.stroke(p);
+    }
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function draw(time) {
+    frame = 0;
+    if (!width || !height) return;
+    if (motion) {
+      const k = clamp((time - motion.time) / motion.duration, 0, 1),
+        t = 1 - Math.pow(1 - k, 3);
+      for (const name of Object.keys(motion.to))
+        v[name] = motion.from[name] + (motion.to[name] - motion.from[name]) * t;
+      if (k >= 1) motion = null;
+    }
+    flat.hidden = mode !== "plan";
+    canvas.style.opacity = mode === "plan" ? "0" : "1";
+    if (mode === "model") model.render(v, width, height);
+    else drawFlat();
+    const occupied = [],
+      reserve = (el) => {
+        const a = el.getBoundingClientRect(),
+          o = area.getBoundingClientRect();
+        return [
+          a.left - o.left - 3,
+          a.top - o.top - 3,
+          a.right - o.left + 3,
+          a.bottom - o.top + 3,
+        ];
+      };
+    for (const sel of [
+      ".map-title",
+      ".mode-switch",
+      ".compass-wrap",
+      ".map-buttons",
+      ".map-bottom",
+    ])
+      occupied.push(reserve(document.querySelector(sel)));
+    const sOrder = [...stops].sort(
+      (a, b) => (b.id === active) - (a.id === active),
+    );
+    for (const s of sOrder) {
+      const pin = pins.get(s.id);
+      pin.classList.toggle("selected", s.id === active);
+      pin.setAttribute("aria-pressed", String(s.id === active));
+      const b = buildings.find((b) => b.id === s.buildingId),
+        elev =
+          mode === "model" ? (s.id === "newmain" ? 27 : b?.height || 0) + 4 : 0;
+      const [cx, cy] = project(s.x, s.y, elev);
+      const w = pin.dataset.pw ? Number(pin.dataset.pw) : 0;
+      // Only measure once. Hidden labels are still keyboard-accessible through the catalog.
+      if (!w) {
+        pin.hidden = false;
+        pin.dataset.pw = pin.offsetWidth;
+      }
+      const pw = Number(pin.dataset.pw),
+        x = cx - pw / 2,
+        y = cy - 29,
+        box = [x - 2, y - 2, x + pw + 2, y + 27];
+      let overlap = occupied.some(
+        (r) => r[0] < box[2] && r[2] > box[0] && r[1] < box[3] && r[3] > box[1],
+      );
+      pin.hidden =
+        !labels ||
+        x < 1 ||
+        y < 1 ||
+        x + pw > width - 1 ||
+        y + 23 > height - 1 ||
+        overlap;
+      if (!pin.hidden) {
+        pin.style.transform =
+          "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+        occupied.push(box);
+      }
+    }
+    document
+      .querySelector("#needle")
+      .setAttribute(
+        "transform",
+        "rotate(" + (v.bearing * 180) / Math.PI + " 18 18)",
+      );
+    const ideal = (74 * v.span) / height;
+    const meters = [5, 10, 20, 50, 100, 200, 500].reduce((a, b) =>
+      Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a,
+    );
+    document.querySelector("#scale-bar").style.width =
+      (meters * height) / v.span + "px";
+    document.querySelector("#scale-text").textContent = meters + " m";
+    document.querySelector("#coords").textContent =
+      (projection.originLat - v.y / projection.metersPerDegreeLat).toFixed(5) +
+      "° N  /  " +
+      (projection.originLon + v.x / projection.metersPerDegreeLon).toFixed(5) +
+      "° E";
+    if (motion) schedule();
+  }
+  function limit() {
+    v.x = clamp(v.x, -15, bounds.width + 15);
+    v.y = clamp(v.y, -15, bounds.height + 15);
+    v.span = clamp(v.span, 65, 1900);
+  }
+  function animate(to) {
+    const from = {};
+    for (const k of Object.keys(to)) from[k] = v[k];
+    motion = {
+      from,
+      to,
+      time: performance.now(),
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : 370,
+    };
+    schedule();
+  }
+  function pan(dx, dy) {
+    const a = unproject(0, 0),
+      b = unproject(dx, dy);
+    v.x += a[0] - b[0];
+    v.y += a[1] - b[1];
+    limit();
+  }
+  function zoom(factor, px = width / 2, py = height / 2) {
+    motion = null;
+    const a = unproject(px, py);
+    v.span = clamp(v.span * factor, 65, 1900);
+    const b = unproject(px, py);
+    v.x += a[0] - b[0];
+    v.y += a[1] - b[1];
+    limit();
+    schedule();
+  }
+  function setMode(newMode) {
+    if (newMode === "model" && !model) {
+      notify("当前设备使用平面地图，可继续查看全部地标。");
+      return;
+    }
+    if (newMode !== mode) {
+      mode = newMode;
+      v.bearing = newMode === "model" ? bearing0 : 0;
+      v.tilt = newMode === "model" ? elevation0 : halfPi;
+      motion = null;
+    }
+    document
+      .querySelectorAll("[data-mode]")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.mode === mode)),
+      );
+    status(mode === "model" ? "三维校园" : "平面地图");
+    schedule();
+  }
+  function resize() {
+    const r = area.getBoundingClientRect();
+    width = r.width;
+    height = r.height;
+    if (!ready) {
+      if (width < 510) {
+        v.x = 775;
+        v.y = 326;
+      }
+      v.span =
+        width < 510
+          ? 540
+          : Math.min(695, Math.max(495, (880 * height) / width));
+      ready = true;
+    }
+    const d = Math.min(devicePixelRatio || 1, 2);
+    flat.width = Math.round(width * d);
+    flat.height = Math.round(height * d);
+    model?.resize(width, height);
+    schedule();
+  }
+  new ResizeObserver(resize).observe(area);
+  resize();
+  const activePointers = new Map();
+  let sequence = null;
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.onpointerdown = (e) => {
+    if (e.button > 2) return;
+    motion = null;
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(e.pointerId);
+    const p = pos(e);
+    activePointers.set(e.pointerId, p);
+    if (activePointers.size === 1)
+      sequence = { p, drag: false, rotate: e.button === 2 || e.shiftKey };
+    else if (sequence) sequence.drag = true;
+  };
+  canvas.onpointermove = (e) => {
+    if (!activePointers.has(e.pointerId) || !sequence) return;
+    let old = activePointers.get(e.pointerId),
+      p = pos(e),
+      other = [...activePointers.entries()].find(
+        ([id]) => id !== e.pointerId,
+      )?.[1];
+    activePointers.set(e.pointerId, p);
+    if (other) {
+      const d1 = Math.hypot(old[0] - other[0], old[1] - other[1]),
+        d2 = Math.hypot(p[0] - other[0], p[1] - other[1]);
+      if (d1 > 3 && d2 > 3)
+        zoom(d1 / d2, (p[0] + other[0]) / 2, (p[1] + other[1]) / 2);
+      pan((p[0] - old[0]) / 2, (p[1] - old[1]) / 2);
+      schedule();
+      return;
+    }
+    if (Math.hypot(p[0] - sequence.p[0], p[1] - sequence.p[1]) > 3)
+      sequence.drag = true;
+    if (sequence.drag) {
+      if (sequence.rotate) {
+        v.bearing -= (p[0] - old[0]) * 0.007;
+        if (mode === "model")
+          v.tilt = clamp(v.tilt + (p[1] - old[1]) * 0.005, 0.27, 1.39);
+      } else pan(p[0] - old[0], p[1] - old[1]);
+      schedule();
+    }
+  };
+  function pick(px, py) {
+    const groundPoint = unproject(px, py),
+      c = Math.cos(v.bearing),
+      s = Math.sin(v.bearing),
+      ray = mode === "model" ? 1 / Math.tan(v.tilt) : 0;
+    const ordered = [...buildings].sort((a, b) => b.height - a.height);
+    for (const b of ordered) {
+      const q = [
+        groundPoint[0] + s * b.height * ray,
+        groundPoint[1] + c * b.height * ray,
+      ];
+      if (!inside(q, b.points) || (b.holes || []).some((h) => inside(q, h)))
+        continue;
+      const stop =
+        stops.find((p) => p.buildingId === b.id) ||
+        (b.complexId && stopLookup.get("newmain"));
+      if (stop) select(stop.id, false);
+      else inspect(b);
+      return;
+    }
+    const near = stops.find(
+      (p) => Math.hypot(p.x - groundPoint[0], p.y - groundPoint[1]) < 17,
+    );
+    if (near) select(near.id, false);
+  }
+  canvas.onpointerup = (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const p = pos(e);
+    if (
+      activePointers.size === 1 &&
+      sequence &&
+      !sequence.drag &&
+      !sequence.rotate
+    )
+      pick(...p);
+    activePointers.delete(e.pointerId);
+    if (!activePointers.size) sequence = null;
+  };
+  canvas.onpointercancel = (e) => {
+    activePointers.delete(e.pointerId);
+    if (!activePointers.size) sequence = null;
+  };
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      zoom(Math.exp(clamp(e.deltaY, -190, 190) * 0.0018), ...pos(e));
+    },
+    { passive: false },
+  );
+  canvas.onkeydown = (e) => {
+    const k = e.key.toLowerCase();
+    if (
+      ![
+        "arrowleft",
+        "arrowright",
+        "arrowup",
+        "arrowdown",
+        "q",
+        "e",
+        "+",
+        "=",
+        "-",
+      ].includes(k)
+    )
+      return;
+    e.preventDefault();
+    motion = null;
+    if (k === "q" || k === "e") v.bearing += k === "q" ? -0.15 : 0.15;
+    else if (k === "+" || k === "=" || k === "-")
+      zoom(k === "-" ? 1.2 : 1 / 1.2);
+    else
+      pan(
+        k === "arrowleft" ? 35 : k === "arrowright" ? -35 : 0,
+        k === "arrowup" ? 35 : k === "arrowdown" ? -35 : 0,
+      );
+    schedule();
+  };
+  document.querySelector("#zoom-in").onclick = () => zoom(0.78);
+  document.querySelector("#zoom-out").onclick = () => zoom(1 / 0.78);
+  document.querySelector("#north").onclick = () =>
+    animate({ bearing: Math.round(v.bearing / (2 * Math.PI)) * 2 * Math.PI });
+  document.querySelector("#rotate").onclick = () =>
+    animate({ bearing: v.bearing + Math.PI / 6 });
+  document.querySelector("#overview").onclick = () => {
+    const pts = [
+        [0, 0],
+        [bounds.width, 0],
+        [bounds.width, bounds.height],
+        [0, bounds.height],
+      ],
+      c = Math.cos(v.bearing),
+      s = Math.sin(v.bearing);
+    const xx = pts.map(([x, y]) => x * c - y * s),
+      yy = pts.map(([x, y]) => (x * s + y * c) * Math.sin(v.tilt));
+    animate({
+      x: bounds.width / 2,
+      y: bounds.height / 2,
+      span: Math.min(
+        1900,
+        Math.max(
+          ((Math.max(...xx) - Math.min(...xx)) * height) / width,
+          Math.max(...yy) - Math.min(...yy),
+        ) * 1.04,
+      ),
+    });
+  };
+  document.querySelector("#labels-toggle").onchange = (e) => {
+    labels = e.target.checked;
+    schedule();
+  };
+  document.querySelector("#trees-toggle").onchange = (e) => {
+    v.trees = e.target.checked;
+    schedule();
+  };
+  document
+    .querySelectorAll("[data-mode]")
+    .forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    model = null;
+    setMode("plan");
+    notify("三维渲染暂停，已切换到平面地图。");
+  });
+  setMode(mode);
+  if (renderError)
+    setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
+  return {
+    select(id, focus = false) {
+      active = id;
+      const stop = stopLookup.get(id);
+      selectedRoof = stop?.buildingId || null;
+      if (focus && stop)
+        animate({ x: stop.x, y: stop.y, span: Math.min(v.span, 235) });
+      else schedule();
+    },
+    selectBuilding(b) {
+      active = null;
+      selectedRoof = b.id;
+      schedule();
+    },
+    focus(x, y) {
+      animate({ x, y, span: Math.min(v.span, 225) });
+    },
+    get mode() {
+      return mode;
+    },
+  };
+}

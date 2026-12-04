@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#162d38" />
+    <meta
+      name="description"
+      content="依据真实建筑轮廓与路网，浏览北京航空航天大学学院路校区的三维校园与地标实景。"
+    />
+    <title>北航漫游 · 学院路校区</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo"><i data-i="campus"></i></span>
+        <div>
+          <h1>北航漫游</h1>
+          <small>BEIHANG ATLAS</small>
+        </div>
+      </div>
+      <nav aria-label="主导航">
+        <button class="tab active" id="map-tab">
+          <i data-i="map"></i>校园地图</button
+        ><button class="tab" id="catalog"><i data-i="grid"></i>地标索引</button>
+      </nav>
+      <button id="help" class="help">
+        <i data-i="help"></i><span>使用指南</span>
+      </button>
+    </header>
+    <main>
+      <section class="map-area" aria-label="学院路校区互动地图">
+        <canvas
+          id="map"
+          tabindex="0"
+          aria-label="校园模型。方向键平移，Q 和 E 旋转，加减号缩放。"
+        ></canvas>
+        <div id="markers" aria-label="地图地标"></div>
+        <div class="map-title">
+          <div class="eyebrow"><b></b> CAMPUS ATLAS</div>
+          <h2>学院路校区</h2>
+          <span>北京航空航天大学</span>
+        </div>
+        <div class="mode-switch" aria-label="地图视角">
+          <button data-mode="model" aria-pressed="true">
+            <i data-i="cube"></i>三维</button
+          ><button data-mode="plan" aria-pressed="false">
+            <i data-i="map"></i>平面
+          </button>
+        </div>
+        <div class="compass-wrap">
+          <button id="north" title="朝向正北" aria-label="朝向正北">
+            <b>N</b
+            ><svg viewBox="0 0 36 36" aria-hidden="true">
+              <g id="needle">
+                <path d="M18 3 24 28 18 23Z" fill="#d68646" />
+                <path d="M18 3 12 28 18 23Z" fill="#263e43" />
+              </g>
+            </svg>
+          </button>
+        </div>
+        <div class="map-buttons">
+          <button id="zoom-in" title="放大" aria-label="放大">
+            <i data-i="plus"></i></button
+          ><button id="zoom-out" title="缩小" aria-label="缩小">
+            <i data-i="minus"></i></button
+          ><button id="overview" title="校区全览" aria-label="校区全览">
+            <i data-i="fit"></i></button
+          ><button id="layers" title="地图图层" aria-label="地图图层">
+            <i data-i="layers"></i>
+          </button>
+        </div>
+        <div id="layer-menu" hidden>
+          <strong>地图图层</strong
+          ><label
+            ><input type="checkbox" id="labels-toggle" checked />
+            地标名称</label
+          ><label
+            ><input type="checkbox" id="trees-toggle" checked /> 校园植被</label
+          >
+        </div>
+        <div class="map-bottom">
+          <span class="scale"
+            ><b id="scale-bar"></b><span id="scale-text">100 m</span></span
+          ><span class="map-tip"
+            ><i data-i="mouse"></i
+            ><span>拖动平移 · 右键旋转 · 滚轮缩放</span></span
+          ><button id="rotate" title="旋转地图" aria-label="旋转地图">
+            <i data-i="rotate"></i>
+          </button>
+        </div>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </section>
+      <aside id="panel" aria-label="地标档案">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">FIELD GUIDE</span>
+            <h2>地标档案</h2>
+          </div>
+          <div class="pager">
+            <button id="prev" title="上一个地标" aria-label="上一个地标">
+              ‹</button
+            ><button id="next" title="下一个地标" aria-label="下一个地标">
+              ›
+            </button>
+          </div>
+        </div>
+        <div id="panel-content"></div>
+      </aside>
+    </main>
+    <footer>
+      <span class="status"><b></b><span id="state">学院路校区</span></span
+      ><span class="coords" id="coords"></span
+      ><button id="credits">
+        © OpenStreetMap · 还原说明 <i data-i="info"></i>
+      </button>
+    </footer>
+    <dialog id="modal">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow" id="modal-en"></span>
+          <h2 id="modal-title"></h2>
+        </div>
+        <button class="close" aria-label="关闭">×</button>
+      </div>
+      <div id="modal-content"></div>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
