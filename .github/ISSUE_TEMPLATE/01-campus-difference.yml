@@ -1,36 +1,31 @@
-name: 报告还原或通行偏差
-description: 指出一个具体地点的外观、位置或步行问题
-title: "[校园校对] "
+name: "这里和真实校园不一样"
+description: "建筑颜色不对、门开错了方向，或少了熟悉的设施，都选这里。"
+title: "[校园还原] "
 body:
   - type: input
     id: place
     attributes:
-      label: 地点与机位
-      placeholder: "五号楼南门，或粘贴地址中的 #walk=… 部分"
+      label: "校园里的哪个地方？"
+      placeholder: "例如：五号楼南门，面向入口右手边。"
     validations:
       required: true
   - type: textarea
     id: difference
     attributes:
-      label: 看到的差异
-      description: 外观请描述朝向和具体构件；堵路请写起点、终点和行走方向。
+      label: "现实中是什么样？"
+      placeholder: "例如：现实中台阶旁有一排栏杆，游戏里少了这一排。"
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: 现场依据或游戏截图
-      description: 可贴公开来源、照片和大致年份；来自记忆请标注待核实。
-  - type: textarea
-    id: done
-    attributes:
-      label: 怎样算修好
-      placeholder: 例如从北门沿步道能走进球场，两侧围栏仍能挡住角色。
+      label: "有照片或截图吗？"
+      placeholder: "如果方便，可以附上对比图或公开链接，写下大致是哪一年。"
   - type: checkboxes
     id: claim
     attributes:
       label: 认领意向
-      description: 想亲自处理可勾选并直接开工。只报问题可留空。
+      description: 想自己动手解决或整理资料，就勾选下面这项。只想告诉大家，可以留空。
       options:
         - label: 我来做
           required: false

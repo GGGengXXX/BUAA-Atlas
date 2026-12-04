@@ -1,33 +1,31 @@
-name: 补充实景或路线资料
-description: 提供照片、公开来源或走查记录，不需要编程
-title: "[资料补充] "
+name: "我想分享校园照片或资料"
+description: "有实拍、老照片、地图链接，或熟悉一段校园路线，可以从这里分享。"
+title: "[校园资料] "
 body:
   - type: input
     id: place
     attributes:
-      label: 地点或已有任务号
-      placeholder: 新北下沉广场东侧楼梯
+      label: "资料拍的是哪里，或讲的是哪里？"
+      placeholder: "例如：学院路校区篮球场北门，朝球场里面看。"
     validations:
       required: true
   - type: textarea
-    id: evidence
+    id: reference
     attributes:
-      label: 资料与观察
-      description: 附原始链接、照片或走查记录，并说明站位、朝向和大致日期。
+      label: "想分享什么？"
+      placeholder: "把照片拖到这里、贴上原始链接，或者写下你熟悉的路线。知道的话，也请写下年份。"
     validations:
       required: true
   - type: textarea
-    id: usage
+    id: credit
     attributes:
-      label: 作者和使用范围
-      description: 原创照片请写署名及许可；仅供校对可以贴原始链接。纯文字走查可写“本人观察”。
-    validations:
-      required: true
+      label: "资料从哪里来？"
+      placeholder: "例如：我自己拍的，仅供对照；或贴原作者的链接。若希望照片收录到项目，请注明署名和许可。"
   - type: checkboxes
     id: claim
     attributes:
       label: 认领意向
-      description: 想亲自处理可勾选并直接开工。只报问题可留空。
+      description: 想自己动手解决或整理资料，就勾选下面这项。只想告诉大家，可以留空。
       options:
         - label: 我来做
           required: false
