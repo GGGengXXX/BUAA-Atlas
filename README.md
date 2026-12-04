@@ -18,7 +18,9 @@
 
 ### 开发者从 dev 开始
 
-先认领一个 Issue，然后 Fork 仓库。第一次将自己的 Fork 克隆到本地后，配置上游：
+先搜索已有 Issue。认领空闲任务时，单独留言 `我来做` 即可开工。自己发现的问题也可以直接开 Issue，勾选「我来做」，从 `dev` 签出分支修复，再向 `dev` 提 PR。GitHub 会自动登记负责人并更新标签。
+
+第一次将自己的 Fork 克隆到本地后，配置上游：
 
 ```sh
 git remote add upstream https://github.com/GGGengXXX/beihang-campus-atlas.git

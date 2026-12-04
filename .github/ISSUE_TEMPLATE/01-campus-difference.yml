@@ -26,3 +26,11 @@ body:
     attributes:
       label: 怎样算修好
       placeholder: 例如从北门沿步道能走进球场，两侧围栏仍能挡住角色。
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: 认领意向
+      description: 想亲自处理可勾选并直接开工。只报问题可留空。
+      options:
+        - label: 我来做
+          required: false

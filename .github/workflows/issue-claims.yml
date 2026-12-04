@@ -1,0 +1,32 @@
+name: Issue self-claim
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  claim:
+    if: >-
+      ${{ !github.event.issue.pull_request &&
+      (github.event_name == 'issues' ||
+       contains(github.event.comment.body, '我来做') ||
+       contains(github.event.comment.body, '交还任务')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: issue-claim-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { syncClaim } = require('./.github/scripts/issue-claims.cjs')
+            await syncClaim(github, context)

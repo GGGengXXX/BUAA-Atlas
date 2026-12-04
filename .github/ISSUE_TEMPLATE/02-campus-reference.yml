@@ -23,3 +23,11 @@ body:
       description: 原创照片请写署名及许可；仅供校对可以贴原始链接。纯文字走查可写“本人观察”。
     validations:
       required: true
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: 认领意向
+      description: 想亲自处理可勾选并直接开工。只报问题可留空。
+      options:
+        - label: 我来做
+          required: false
