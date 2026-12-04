@@ -8,7 +8,8 @@ import { addCourtFences } from "./court-fences.js";
 import { addTDCourse } from "./td-course.js";
 import { addMainFront } from "./main-front.js";
 import { mainVolumes } from "./main-front-plan.js";
-import { addAxisRefinements } from "./axis-refinements.js";
+import { addAxisRefinements, sealMap } from "./axis-refinements.js";
+import { makeStarRoadLights } from "./star-road-night.js";
 import {
   addLibraryFrontage,
   libraryRearFootprint,
@@ -544,7 +545,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const forecourtTrees = addMainFront(scene, refresh);
   addLibraryFrontage(scene);
   addNorthDining(scene);
-  addAxisRefinements(scene);
+  const axisDetails = addAxisRefinements(scene);
   addTDCourse(scene);
   addCourtFences(scene);
   addNewMainStairs(scene);
@@ -729,6 +730,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     r.shadowMap.needsUpdate = true;
   }
   const haze = new T.FogExp2("#c6d9dc", 0.0013);
+  const nightSky = new T.Color("#122442");
+  let nightLights;
   const ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   function foliage(visible) {
@@ -742,12 +745,32 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   }
 
   return {
+    setNight(enabled) {
+      if (enabled && !nightLights) {
+        nightLights = makeStarRoadLights();
+        axisDetails.add(nightLights);
+      }
+      if (nightLights) nightLights.visible = enabled;
+      const seal = axisDetails.getObjectByName("axis-seal").material;
+      if (enabled && !seal.emissiveMap) {
+        seal.emissiveMap = sealMap(true);
+        seal.needsUpdate = true;
+      }
+      seal.emissive.set(enabled ? "#fff1c6" : "#000000");
+      hemi.color.set(enabled ? 0x91b2ef : 0xf5f9ff);
+      hemi.groundColor.set(enabled ? 0x514e65 : 0xc7c8b9);
+      hemi.intensity = enabled ? 0.86 : 1.62;
+      sun.color.set(enabled ? "#abcaff" : "#fff9f1");
+      sun.intensity = enabled ? 0.34 : 1.95;
+      haze.color.set(enabled ? "#1e3353" : "#c6d9dc");
+      haze.density = enabled ? 0.003 : 0.0013;
+    },
     resize(w, h) {
       r.setSize(w, h, false);
     },
     render(v, w, h) {
       breadcrumbs.visible = false;
-      scene.background = mapSky;
+      scene.background = nightLights?.visible ? nightSky : mapSky;
       scene.fog = null;
       avatar.group.visible = false;
       updateTrees(0, 0, false);
@@ -838,7 +861,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       }
       walkingCamera.updateProjectionMatrix();
       walkingCamera.updateMatrixWorld();
-      scene.background = skyMap;
+      scene.background = nightLights?.visible ? nightSky : skyMap;
       scene.fog = haze;
       updateTrees(s.x, s.z, trees);
       lightView(s.x, s.z, true);

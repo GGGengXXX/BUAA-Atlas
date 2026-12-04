@@ -165,23 +165,23 @@ function coordinatesMap() {
     );
   });
 }
-function sealMap() {
+export function sealMap(lightMask = false) {
   return canvasMap(1024, 1024, (c, w) => {
     c.translate(w / 2, w / 2);
     const bronze = c.createRadialGradient(-103, -131, 36, 0, 0, 513);
     bronze.addColorStop(0, "#82755e");
     bronze.addColorStop(0.67, "#675e50");
     bronze.addColorStop(1, "#746956");
-    c.fillStyle = bronze;
+    c.fillStyle = lightMask ? "#000" : bronze;
     c.beginPath();
     c.arc(0, 0, 508, 0, Math.PI * 2);
     c.fill();
     c.save();
     c.clip();
     c.translate(-512, -512);
-    textureNoise(c, 1024, 1024, 34000, 746);
+    if (!lightMask) textureNoise(c, 1024, 1024, 34000, 746);
     c.restore();
-    const pale = "#e3cf9b";
+    const pale = lightMask ? "#fff" : "#e3cf9b";
     c.strokeStyle = pale;
     c.lineWidth = 5;
     for (const r of [499, 342]) {
@@ -472,7 +472,8 @@ export function addAxisRefinements(scene) {
   // The copper plaque belongs just east of the campus spirit stone, on the
   // apron between that lawn and the separate blue-lettered university sign.
   mappedPlane(1.72, 1.72, coordinatesMap(), 100.6, 0.112, 0, true);
-  mappedPlane(6, 6, sealMap(), 48.7, 0.118, 0, true, true);
+  const seal = mappedPlane(6, 6, sealMap(), 48.7, 0.118, 0, true, true);
+  seal.name = "axis-seal";
   const signX = 88.65;
   block(signX, 0.174, 0, 1.12, 0.18, 6.31, "#a8aeab");
   block(signX, 0.31, 0, 0.94, 0.14, 6.03, "#787e79");
