@@ -8,7 +8,8 @@ import {
 } from "./main-passages.js";
 import { neighborhoodViews } from "./neighborhoods.js";
 import * as T from "./vendor/three.module.min.js";
-import { stops, areas } from "./geography.js";
+import { stops } from "./geography.js";
+import { gardenAreas as areas } from "./garden-bridge-plan.js";
 import { routeBetween, slideMove } from "./walk-network.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

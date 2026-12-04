@@ -7,9 +7,9 @@ import {
 import { canWalkSegment, isWalkable, routeBetween, slideMove } from "../dist/walk-network.js";
 import { walkingHeight } from "../dist/walking-height.js";
 
-test("both lakeside paths connect across the bridge in both directions", () => {
-  const [west, east] = gardenCrossing.points;
-  for (const [a, b] of [[west, east], [east, west]]) {
+test("the west bank crosses the inlet in both directions", () => {
+  const [north, south] = gardenCrossing.points;
+  for (const [a, b] of [[north, south], [south, north]]) {
     assert.ok(canWalkSegment(a, b));
     assert.deepEqual(routeBetween(a, b), [a, b]);
     let pos = a, height = 0;
@@ -40,7 +40,7 @@ test("railings and open water block sideways movement even at the crown", () => 
   for (const sign of [-1, 1]) {
     assert.equal(isWalkable(p(0, sign * 2)), false);
     assert.equal(canWalkSegment(p(0), p(0, sign * 60)), false);
-    assert.equal(canWalkSegment(p(-24, sign * 4), p(25, sign * 4)), false);
+    assert.equal(canWalkSegment(p(-6, sign * 4), p(6, sign * 4)), false);
     const pos = slideMove(p(0), 0, sign * 4, walkingHeight(...p(0)));
     assert.ok(Math.abs(bridgeLocal(...pos)[1]) <= 1.361);
   }
@@ -55,5 +55,17 @@ test("navigation from the southeast path to the west bank uses the crossing", ()
     assert.ok(canWalkSegment(a, b));
     length += Math.hypot(a[0] - b[0], a[1] - b[1]);
   }
-  assert.ok(length < 80);
+  assert.ok(length < 110);
+  assert.ok(route.some(([x, z]) => x < 550 && z > 341), "round the south shore");
+});
+
+test("the former cross-lake shortcut is water and the bridge spans the southwest inlet", () => {
+  assert.equal(canWalkSegment([536.3, 308.4], [585.4, 305.2]), false);
+  assert.equal(isWalkable([560.85, 306.8]), false);
+  assert.equal(walkingHeight(560.85, 306.8), 0);
+  assert.equal(isWalkable([535, 335]), false);
+  assert.equal(isWalkable([549, 335]), false);
+  assert.ok(isWalkable(p(0)));
+  assert.ok(bridgeLength < 21);
+  assert.equal(canWalkSegment(p(-4), p(-4, 3)), false);
 });

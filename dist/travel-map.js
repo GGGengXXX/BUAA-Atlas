@@ -4,7 +4,8 @@ import {
   planBuildings,
   markOverhead,
 } from "./main-passages.js";
-import { areas, bounds, campusOutline } from "./geography.js";
+import { bounds, campusOutline } from "./geography.js";
+import { gardenAreas as areas } from "./garden-bridge-plan.js";
 
 // The travel map shares metre coordinates with the walk controller.
 export function travelMap(container, position, visit, follow) {

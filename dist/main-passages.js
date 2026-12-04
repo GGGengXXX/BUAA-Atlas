@@ -9,8 +9,8 @@ import {
   mainPorchProjection,
 } from "./main-front-plan.js";
 import { podiumParts, northBridge } from "./podium.js";
-import { buildings, roads } from "./geography.js";
-import { gardenCrossing } from "./garden-bridge-plan.js";
+import { buildings } from "./geography.js";
+import { gardenRoads as roads } from "./garden-bridge-plan.js";
 
 // Local east/south metres, elevation above the walking surface. OSM-derived
 // coordinates © OpenStreetMap contributors, ODbL 1.0 (see ../GEOGRAPHY.md).
@@ -244,7 +244,7 @@ export const campusWalkingRoads = roads
     }
     return { ...road, points };
   })
-  .concat(crossings, gardenCrossing);
+  .concat(crossings);
 
 // Keep overhead floors out of ground-level plans; use a dashed roof projection.
 const overheadIds = new Set(mainPassages.map((p) => p.buildingId));

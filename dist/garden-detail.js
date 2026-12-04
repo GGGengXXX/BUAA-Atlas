@@ -1,16 +1,15 @@
 import * as T from "./vendor/three.module.min.js";
-import { areas, roads } from "./geography.js";
 import { inside } from "./terrain.js";
 import { makeNearbyTrees } from "./axis-scene.js";
 import { addGardenBridge } from "./garden-bridge.js";
-import { bridgeLocal, bridgeLength, bridgeWorld, halfSpan } from "./garden-bridge-plan.js";
+import { bridgeLocal, bridgeLength, gardenAreas as areas, gardenRoads as roads, gardenCrossing } from "./garden-bridge-plan.js";
 
 function onCrossing(x, z, margin) {
   const [u, v] = bridgeLocal(x, z);
   return Math.abs(u) < bridgeLength / 2 + margin && Math.abs(v) < 1.8 + margin;
 }
 
-// The shoreline and paths are the surveyed polygons/ways used by the walk
+// The shoreline and paths include the same inlet correction as the walk
 // network. Planting density, seat positions and seasonal colour are illustrative.
 // BUAA field photographs: https://zs.buaa.edu.cn/xxzl/xyfc.htm
 // Willows, lotus and seats: https://ltx.buaa.edu.cn/info/1049/3992.htm
@@ -207,7 +206,7 @@ function surfaces(parent) {
       );
     }
   for (const [a, b, r] of segments) {
-    if (r.kind !== "path") continue;
+    if (r.kind !== "path" || r.id === gardenCrossing.id) continue;
     const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const reading = inside(middle, readingGarden);
     if (!reading && !inside(middle, park)) continue;
@@ -496,17 +495,6 @@ function shoreAndSeats(parent) {
       ]);
     }
   }
-  // Continue the existing irregular bank stone along the two low approaches.
-  const stoneRandom = rng(1407);
-  for (const bank of [-1, 1])
-    for (const side of [-1, 1])
-      for (let u = halfSpan; u < bridgeLength / 2 - 2; u += 0.47 + stoneRandom() * 0.38) {
-        const [x, z] = bridgeWorld(side * u, bank * (1.94 + stoneRandom() * 0.32));
-        stones.push([x, 0.04, z, 0.45 + stoneRandom() * 0.32,
-          0.25 + stoneRandom() * 0.39, 0.45 + stoneRandom() * 0.24,
-          stoneRandom() * 0.38, stoneRandom() * 3, stoneRandom() * 0.35,
-          shades[Math.floor(stoneRandom() * shades.length)]]);
-      }
   const rockTexture = granite();
   addGardenBridge(parent, rockTexture);
   instanced(
