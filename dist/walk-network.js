@@ -1,3 +1,4 @@
+import { courtyardFixtures, teachingGroundShapes } from "./teaching-blocks.js";
 import { axisBarriers } from "./axis-refinements.js";
 import {
   newMainObstaclePoints,
@@ -71,16 +72,19 @@ const campus = makePolygon({ points: campusOutline });
 // The upper bridge has no ground collision. The validated ground-level podium
 // parts remove its northern opening, the seven towers and their inner courtyard.
 const barriers = [
-  ...buildings.filter(
-    (b) =>
-      ![
-        "553445440",
-        "r7940925-p1",
-        "1368385740",
-        "1368385730",
-        "1368385731",
-      ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
-  ),
+  ...buildings
+    .filter(
+      (b) =>
+        ![
+          "553445440",
+          "r7940925-p1",
+          "1368385740",
+          "1368385730",
+          "1368385731",
+        ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
+    )
+    .flatMap(teachingGroundShapes),
+  ...courtyardFixtures,
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
   ...axisBarriers,

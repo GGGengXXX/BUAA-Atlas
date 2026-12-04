@@ -1,4 +1,4 @@
-import { teachingVolumes } from "./teaching-four.js";
+import { dedicatedTeachingIds } from "./teaching-blocks.js";
 import { mappedDoors } from "./entrances.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings } from "./geography.js";
@@ -281,7 +281,12 @@ export function addNeighborhoodDetails(scene) {
     "1105974776",
   ]);
   for (const b of buildings) {
-    if (dedicated.has(b.id) || !mappedDoors[b.id]) continue;
+    if (
+      dedicatedTeachingIds.has(b.id) ||
+      dedicated.has(b.id) ||
+      !mappedDoors[b.id]
+    )
+      continue;
     const dorm = /公寓/.test(b.name),
       historic = /^[一二三四五]号楼/.test(b.name);
     for (const [i, [x, z, degrees]] of mappedDoors[b.id].entries()) {
@@ -321,7 +326,8 @@ export function addNeighborhoodDetails(scene) {
       if (i === 0 && (historic || dorm)) plaque(e, 0, h + 0.61, b.name);
     }
   }
-  for (const b of buildings.flatMap(teachingVolumes)) {
+  for (const b of buildings) {
+    if (dedicatedTeachingIds.has(b.id)) continue;
     if (
       [
         "1105974658",

@@ -83,3 +83,7 @@
 - 十五片篮球场使用同一外围。北口、西侧三个连通口与东侧锁闭铁门按 OSM 节点定位，深绿色菱形网、中腰横杆与门扇按校方实拍绘制。网高、柱距、门洞宽度为照片估算。[校方球场实拍](https://news.buaa.edu.cn/info/1004/57418.htm) · [OSM 场地](https://www.openstreetmap.org/way/190426948)
 - TD 体能锻炼走廊的南北门点相距约 183 米。十项器械以北航公布的参观次序为准；水池、器材室使用地图轮廓，其余器械位置由区段长度和照片推定。[校方图解](https://www.thepaper.cn/newsDetail_forward_9650942) · [OSM 走廊](https://www.openstreetmap.org/way/265008351)
 - 老主楼东立面和大堂依据修缮后照片复建。屋顶汉字从本项目已署名的 rainoo 校门照片中提取并重新排列，沿用 CC BY 2.0。大堂地坪校徽使用北航官网标识。东门中轴铺装、校风石与旗台参照景观设计团队的项目记录。[主楼修缮](https://zwb.buaa.edu.cn/info/1244/3982.htm) · [官网校徽来源](https://www.buaa.edu.cn/images/logo.png) · [中轴景观](https://www.yuanyebei.com/bbs/forum.php?mod=viewthread&tid=20898)
+
+- 一号楼和二号楼各自使用地图轮廓，北门柱间可以穿行。一号楼门廊的红椽、斗拱与奠基石，以及二号楼的水平檐口和南面长窗，参考学校发布的修缮前后照片。[一号楼、二号楼实景](https://www.thepaper.cn/newsDetail_forward_34327133)
+- 三号楼的楼高采用校方公布的 17.1 米。四号楼南立面采用直线檐口、中部四层与侧翼三层，前方另建低门廊。门窗开间和台阶高度按各自竣工照估算。[三号楼项目](https://zwb.buaa.edu.cn/info/1298/3244.htm) · [三号楼实景](https://zwb.buaa.edu.cn/info/1098/2683.htm) · [四号楼实景](https://zwb.buaa.edu.cn/info/1538/5263.htm)
+- 五号楼按四层工字形主体和两层通高南门廊建模。第一馆为五层矩形楼。窗间板、顶层窗列、庭院木座和玻璃栏板均参考组团竣工照。金属板和玻璃的颜色、栏杆间距及绿化设施的位置按照片估算。[五号楼与第一馆竣工图集](https://zwb.buaa.edu.cn/info/1289/3243.htm) · [项目资料](https://zwb.buaa.edu.cn/info/1248/3242.htm)

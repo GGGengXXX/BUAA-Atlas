@@ -1,3 +1,7 @@
+import {
+  courtyardFixtures,
+  teachingGroundShapes,
+} from "../dist/teaching-blocks.js";
 import { courtFenceGates, courtFenceObstacles } from "../dist/court-fences.js";
 import {
   tdCourseRoads,
@@ -146,4 +150,49 @@ test("The south dormitory's B1 public interior opens off the courtyard only on t
   walkRoute(northPlazaViews.west, laundry);
   walkRoute(laundry, hall);
   walkRoute(hall, northPlazaViews.east);
+});
+
+test("Teaching block stairs rise between solid piers and lead to their respective landings", () => {
+  for (const id of [
+    "265004782",
+    "265004783",
+    "265003803",
+    "265003801",
+    "741501052",
+  ]) {
+    const landing = closeViews[id].find((v) => v.floor > 0);
+    assert.equal(
+      Number(walkingHeight(...landing.point).toFixed(2)),
+      landing.floor,
+      id,
+    );
+    walkRoute(place(id), { id: id + " porch", ...landing });
+    const blocks = teachingGroundShapes(
+      buildings.find((b) => b.id === id),
+    ).slice(1);
+    for (const { points } of blocks) {
+      const [a, , c] = points;
+      assert.equal(
+        isWalkable([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]),
+        false,
+        id,
+      );
+    }
+  }
+  const x = 671.36;
+  assert.deepEqual(
+    [184, 183.45, 183.04, 182.65, 180.2].map((z) =>
+      Number(walkingHeight(x, z).toFixed(2)),
+    ),
+    [0, 0.14, 0.28, 0.42, 0.42],
+  );
+});
+test("The lab courtyard connects both buildings with solid planted beds, seating, railings and lightwell", () => {
+  for (const { points } of courtyardFixtures) {
+    const [a, , c] = points;
+    assert.equal(isWalkable([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]), false);
+  }
+  walkRoute(place("741501052"), place("lab-court"));
+  for (const shot of closeViews["lab-court"])
+    walkRoute(place("814254433"), { id: shot.label, ...shot });
 });

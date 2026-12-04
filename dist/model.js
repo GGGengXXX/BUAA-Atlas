@@ -1,3 +1,4 @@
+import { dedicatedTeachingIds, addTeachingBlocks } from "./teaching-blocks.js";
 import {
   addNewMainStairs,
   newMainRoofHeight,
@@ -14,7 +15,6 @@ import {
 } from "./library-frontage.js";
 import { addNorthDining } from "./north-dining.js";
 import { addStudentFive, fiveFloor } from "./student-five.js";
-import { addTeachingFour, teachingVolumes } from "./teaching-four.js";
 import { addHaitangCafe } from "./haitang-cafe.js";
 import { groundGeometry } from "./campus-floor.js";
 import {
@@ -235,6 +235,7 @@ function architecture(scene, renderer, skins) {
     volumeData(chunks.get(style), roofs, b);
   }
   for (const b of buildings) {
+    if (dedicatedTeachingIds.has(b.id)) continue;
     const passage = mainPassages.find((p) => p.buildingId === b.id);
     if (passage) {
       addVolume(passage.upper);
@@ -302,10 +303,6 @@ function architecture(scene, renderer, skins) {
           i !== 3 &&
           addVolume({ ...b, points, height: [18, 19, 17, 22, 20.5][i] }),
       );
-      continue;
-    }
-    if (b.id === "265003801") {
-      teachingVolumes(b).forEach(addVolume);
       continue;
     }
     addVolume(
@@ -540,11 +537,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   addBakeryDetail(scene);
   addEastDining(scene);
   addNorthPlaza(scene);
+  addTeachingBlocks(scene);
   addHaitangCafe(scene);
-  addTeachingFour(
-    scene,
-    buildings.find((b) => b.id === "265003801"),
-  );
   addHeyiComplex(scene);
   addStudentFive(scene);
   addMainFront(scene, refresh);
@@ -608,6 +602,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const surrounding = treePoints.filter(
     ([x, z]) =>
       !blocksEntrance(x, z) &&
+      !(x > 613 && x < 729 && z > 86 && z < 185) &&
       !replacesNorthPlazaTree(x, z) &&
       !replacesGardenTree(x, z) &&
       !(

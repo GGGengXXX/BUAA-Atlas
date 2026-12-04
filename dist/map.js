@@ -158,6 +158,7 @@ export function startMap({
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  let lastWalkState;
   function draw(time) {
     frame = 0;
     if (!width || !height || !visible) return;
@@ -172,6 +173,7 @@ export function startMap({
     canvas.style.opacity = mode === "plan" ? "0" : "1";
     if (mode === "walk") {
       const state = walker.tick(time);
+      lastWalkState = state;
       model.renderWalk(state, width, height, v.trees);
       document.querySelector("#coords").textContent =
         (
@@ -561,6 +563,11 @@ export function startMap({
     setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
   return {
     setMode,
+    captureWalkView() {
+      if (mode !== "walk" || !model || !visible || !lastWalkState) return null;
+      model.renderWalk(lastWalkState, width, height, v.trees);
+      return canvas.toDataURL("image/jpeg", 0.84);
+    },
     walkTrail: walker.walkTrail,
     playerPosition: walker.overview,
     nearbyPlace: walker.nearbyPlace,

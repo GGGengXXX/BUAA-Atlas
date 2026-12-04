@@ -4,12 +4,13 @@ import { travelMap } from "./travel-map.js";
 import { buildingView } from "./building-entry.js";
 import { neighborhoodViews, closeViews } from "./neighborhoods.js";
 import { setupReality, hasStation } from "./reality.js";
+import { attachPhotoComparison } from "./teaching-photos.js";
 import { heightEvidence } from "./height-evidence.js";
 import { stops, buildings, areas, projection } from "./geography.js";
 import { references } from "./references.js";
 import { startMap } from "./map.js";
 
-// Keep survey measurements ahead of estimates; official storey counts use the existing 3.3 m convention.
+// Use published heights first, then the model scaled to the documented storeys.
 for (const b of buildings) {
   const source = heightEvidence[b.id];
   if (!source) continue;
@@ -17,7 +18,7 @@ for (const b of buildings) {
     b.height = source.meters;
     b.heightSource = "height";
   } else if (b.heightSource !== "height") {
-    b.height = Number((source.levels * 3.3).toFixed(1));
+    b.height = source.modelHeight ?? Number((source.levels * 3.3).toFixed(1));
     b.heightSource = "levels";
   }
   b.levels = source.levels;
@@ -380,7 +381,9 @@ function inspect(b) {
     lon = projection.originLon + x / projection.metersPerDegreeLon;
   const heightText = {
     height: "有明确高度资料",
-    levels: "由层数换算",
+    levels: heightEvidence[b.id]?.modelHeight
+      ? "依楼层与实景比例估算"
+      : "由层数换算",
     estimated: "按建筑类别估算",
   }[b.heightSource];
   content.innerHTML =
@@ -528,7 +531,14 @@ function catalog() {
     ...stops.map((s) => ({ id: s.id, name: s.name, category: notes[s.id][0] })),
     ...neighborhoodViews,
   ];
-  const first = ["north-dorm-b1", "newmain-stairs", "court-north", "td-line"];
+  const first = [
+    "741501052",
+    "814254433",
+    "north-dorm-b1",
+    "newmain-stairs",
+    "court-north",
+    "td-line",
+  ];
   const rank = (p) =>
     first.includes(p.id) ? first.indexOf(p.id) : first.length;
   curated.sort((a, b) => rank(a) - rank(b));
@@ -704,7 +714,13 @@ function placeRecord(id) {
       link(earth(lat, lon), "在 Google Earth 对照位置") +
       "</li></ul></div>",
   );
+  attachPhotoComparison(place, $("#modal-content .refs"), () =>
+    explorer?.captureWalkView(),
+  );
   const nextVisit = {
+    741501052: [["绕到北庭院", "lab-court"]],
+    "lab-court": [["沿庭院走到第一馆", "814254433"]],
+    814254433: [["去五号楼南门", "741501052"]],
     949452369: [["步行到负一层纪念门斗", "north-dorm-b1"]],
     "north-east-stairs": [["下楼去十三楼纪念门斗", "north-dorm-b1"]],
     "north-dorm-b1": [
@@ -834,7 +850,7 @@ $("#help").onclick = () =>
   openModal(
     "MAP CONTROLS",
     "使用指南",
-    '<div class="copy"><h3>在校园里走走</h3><p>WASD 或方向键移动，Shift 加速，点可达的路面会沿道路前往。拖动转向，Q / E 环视，V 切换跟随、2.5D 和第一人称。手机可用左下摇杆。按 M 或点左上角小地图打开校园目的地地图，地标索引可直达地点，点「走过去」会沿路步行。</p><h3>现场对照</h3><p>在地标附近按 F 或点击实景按钮，可打开北航招生网采用的 720 云实拍机位。播放全景需要联网。</p><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
+    '<div class="copy"><h3>在校园里走走</h3><p>WASD 或方向键移动，Shift 加速，点可达的路面会沿道路前往。拖动转向，Q / E 环视，V 切换跟随、2.5D 和第一人称。手机可用左下摇杆。按 M 或点左上角小地图打开校园目的地地图，地标索引可直达地点，点「走过去」会沿路步行。</p><h3>现场对照</h3><p>在地标附近按 F 或点实景按钮。教学楼可展开校方照片，与当前视角并排查看。设有全景的地标可打开 720 云实拍机位。照片及全景需要联网。</p><h3>找到一栋楼</h3><p>点地图上的名称或建筑屋顶即可查看档案。也可以打开“地标索引”，搜索地点后直接定位。</p><h3>观察校园</h3><p>拖动平移，滚轮或双指捏合缩放。按住鼠标右键拖动可旋转和调整俯仰。触屏可用右下角的旋转按钮。点指北针朝向正北。</p><h3>核对位置与外观</h3><p>切换“平面”可对照建筑轮廓，点“实景对照”可查看地标照片、学校平面图和 Google Earth 影像。全览按钮可随时找回整个校区。</p><h3>键盘操作</h3><p>焦点在地图上时，方向键平移，Q / E 旋转，+ / − 缩放。Tab 选择控件，Enter 确认，Esc 关闭弹窗。</p></div>',
   );
 $("#credits").onclick = () =>
   openModal(

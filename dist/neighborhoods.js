@@ -1,3 +1,6 @@
+import { fourViews } from "./teaching-four.js";
+import { firstHallViews } from "./first-hall.js";
+import { teachingPairViews } from "./teaching-pair.js";
 import { courtFenceViews } from "./court-fences.js";
 import { newMainRoofHeight } from "./newmain-stairs.js";
 import { tdCourse, tdStations } from "./td-course.js";
@@ -7,6 +10,66 @@ import { fiveAisle } from "./student-five.js";
 import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
 import { heyiViews } from "./heyi-complex.js";
 export const neighborhoodViews = [
+  {
+    id: "741501052",
+    name: "五号楼",
+    category: "教学区 · 实验楼",
+    aliases: "五号教学楼 北区5号楼 先进制造和空天材料实验楼",
+    point: [671.99, 204.1],
+    heading: 0.028,
+    pitch: 0.48,
+    shotCamera: "eye",
+    detail:
+      "站在南侧可以看到五号楼工字形的两翼、两层通高门廊和四层立面。楼北与第一馆共同围成庭院。",
+    source: "https://zwb.buaa.edu.cn/info/1289/3243.htm",
+  },
+  {
+    id: "814254433",
+    name: "第一馆",
+    category: "教学区 · 实验楼",
+    aliases: "一馆 北区实验楼",
+    ...firstHallViews.corner,
+    pitch: 0.53,
+    shotCamera: "eye",
+    detail: "第一馆位于五号楼西翼北侧，东面朝向组团庭院。它采用五层矩形体量。",
+    source: "https://zwb.buaa.edu.cn/info/1289/3243.htm",
+  },
+  {
+    id: "lab-court",
+    name: "五号楼北庭院",
+    category: "教学区 · 景观庭院",
+    point: [697.7, 148.1],
+    heading: 2.01,
+    pitch: 0.22,
+    shotCamera: "eye",
+    detail:
+      "从第一馆往南，沿院内小路可走到五号楼。铺地间设置木色坐凳、花池和庭院灯。",
+    source: "https://zwb.buaa.edu.cn/info/1289/3243.htm",
+  },
+  {
+    id: "265004782",
+    name: "一号楼",
+    category: "教学区 · 历史建筑",
+    point: [947.7, 346.3],
+    heading: -3.1,
+    pitch: 0.49,
+    shotCamera: "eye",
+    detail:
+      "北门挑檐下可以看见红色椽头和层层出挑的斗拱。门旁玻璃罩里保留着一九五三年的奠基石。",
+    source: "https://www.thepaper.cn/newsDetail_forward_34327133",
+  },
+  {
+    id: "265004783",
+    name: "二号楼",
+    category: "教学区 · 历史建筑",
+    point: [812.1, 354.5],
+    heading: -3.1,
+    pitch: 0.46,
+    shotCamera: "eye",
+    detail:
+      "从校园中路看北门，六根方柱托起水平叠檐。绕到南侧，可见三组竖向长窗。",
+    source: "https://www.thepaper.cn/newsDetail_forward_34327133",
+  },
   {
     id: "td-line",
     name: "TD线北入口",
@@ -254,6 +317,11 @@ export const neighborhoodViews = [
     category: "教学区 · 历史建筑",
     point: [942.65, 195.98],
     heading: -0.035,
+    pitch: 0.41,
+    shotCamera: "eye",
+    detail:
+      "北航最早一批教学楼之一，地上四层，高17.1米。南面浅米色仿石灰泥、顶层窄窗和暗红格扇、六根方柱的门廊均参照修缮后照片。",
+    source: "https://zwb.buaa.edu.cn/info/1098/2683.htm",
   },
   {
     id: "190444424",
@@ -288,9 +356,8 @@ export const neighborhoodViews = [
     id: "265003801",
     name: "四号楼",
     category: "教学区 · 历史建筑",
-    point: [808.6, 193.6],
-    heading: 0.037,
-    distance: 11,
+    ...fourViews.elevation,
+    shotCamera: "eye",
     detail:
       "四号楼呈 H 形，中间主体四层，东西两翼三层。由南门前往校园北路，向东可走到主北连廊。",
     source: "https://zwb.buaa.edu.cn/info/1538/5263.htm",
@@ -382,6 +449,91 @@ export const neighborhoodViews = [
 
 // Standing points outside each threshold. Keep the camera on public walkable ground.
 export const closeViews = {
+  741501052: [
+    {
+      label: "南面看四层主楼",
+      point: [671.8, 206.5],
+      heading: 0.025,
+      pitch: 0.48,
+    },
+    { label: "门匾与檐底", point: [676.7, 187.6], heading: 0.39, pitch: 0.49 },
+    {
+      label: "从台阶走入柱廊",
+      point: [671.32, 180.2],
+      heading: 0.029,
+      pitch: 0.23,
+      floor: 0.42,
+    },
+    { label: "北庭院木座", point: [697.7, 148.1], heading: 2.01, pitch: 0.22 },
+  ],
+  814254433: [
+    { label: "东南角看五层立面", ...firstHallViews.corner, pitch: 0.57 },
+    { label: "庭院看玻璃门厅", ...firstHallViews.courtyard, pitch: 0.38 },
+    { label: "南侧入口", ...firstHallViews.south, pitch: 0.39 },
+  ],
+  "lab-court": [
+    {
+      label: "北侧铁艺围栏与花池",
+      point: [659.2, 114.4],
+      heading: -1.25,
+      pitch: 0.22,
+    },
+    {
+      label: "采光井玻璃栏板",
+      point: [625.7, 146.3],
+      heading: 0.88,
+      pitch: 0.13,
+    },
+    {
+      label: "沿木座看五号楼",
+      point: [697.7, 148.1],
+      heading: 2.01,
+      pitch: 0.22,
+    },
+  ],
+  ...Object.fromEntries(
+    teachingPairViews.map((v) => [
+      v.id,
+      [
+        {
+          label: "校园中路看北门",
+          point: v.road,
+          heading: v.heading,
+          pitch: 0.46,
+        },
+        {
+          label: "走到六柱门廊下",
+          point: v.porch,
+          heading: v.heading,
+          pitch: 0.31,
+          floor: 0.45,
+        },
+        {
+          label: "南门与侧翼",
+          point: v.rearRoad,
+          heading: v.heading + Math.PI,
+          pitch: 0.43,
+        },
+      ],
+    ]),
+  ),
+  265003803: [
+    {
+      label: "南立面与顶层格扇",
+      point: [943.6, 197.5],
+      heading: 0.035,
+      pitch: 0.47,
+    },
+    { label: "三号楼门匾", point: [949.7, 178.9], heading: 0.1, pitch: 0.44 },
+    {
+      label: "站在廊下看旧门",
+      point: [942.7, 171.3],
+      heading: 0.035,
+      pitch: 0.33,
+      floor: 0.48,
+    },
+  ],
+
   "north-dorm-b1": [
     {
       label: "近看门匾和门灯",
@@ -479,7 +631,8 @@ export const closeViews = {
     },
   ],
   265003801: [
-    { label: "南立面", point: [808.6, 193.6], heading: 0.037, pitch: 0.49 },
-    { label: "南门门廊", point: [808.3, 183.3], heading: 0.04, pitch: 0.4 },
+    { label: "南立面", ...fourViews.south },
+    { label: "南门门廊", ...fourViews.porch },
+    { label: "柱间平台看门扇", ...fourViews.threshold, floor: 0.65 },
   ],
 };

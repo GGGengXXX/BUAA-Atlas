@@ -1,9 +1,10 @@
+import { labWellOpening } from "./lab-courtyard.js";
 import { fiveStairHole } from "./student-five.js";
 import * as T from "./vendor/three.module.min.js";
 import { northPlazaHoles } from "./north-plaza.js";
 
 // The atlas texture and every ground-level ribbon share the same cutouts.
-const groundHoles = [...northPlazaHoles, fiveStairHole];
+const groundHoles = [...northPlazaHoles, fiveStairHole, labWellOpening];
 export function groundGeometry(extent) {
   const { x, y: z, w, h } = extent;
   const outer = [

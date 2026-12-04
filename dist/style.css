@@ -926,3 +926,10 @@ dialog::backdrop {
 .index-filters button[aria-pressed="true"]{background:#334e43;border-color:#334e43;color:#fff}
 dialog.room-dialog{width:min(980px,94vw);max-width:94vw}
 #hall-interior{position:relative;min-width:0}
+
+.elevation-comparison { margin: 1rem 0; }
+.elevation-comparison summary { cursor: pointer; font-weight: 650; }
+.elevation-comparison > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 12px; }
+.elevation-comparison figure { min-width: 0; margin: 0; }
+.elevation-comparison img { display: block; width: 100%; aspect-ratio: 3/2; object-fit: contain; background: #e6ebeb; border-radius: 4px; }
+.elevation-comparison figcaption { margin-top: 5px; font-size: .78rem; }

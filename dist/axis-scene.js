@@ -231,7 +231,7 @@ function innerCanopyTexture() {
 }
 
 let treeTextures;
-function foliageMaps() {
+export function foliageMaps() {
   return (treeTextures ??= {
     bark: barkTexture(),
     mass: innerCanopyTexture(),

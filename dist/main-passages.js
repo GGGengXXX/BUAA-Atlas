@@ -1,3 +1,5 @@
+import { teachingGroundShapes } from "./teaching-blocks.js";
+import { drawLabCourtPlan } from "./lab-courtyard.js";
 import { drawNewMainPlan } from "./newmain-stairs.js";
 import { courtFenceObstacles } from "./court-fences.js";
 import { tdCourseRoads } from "./td-course.js";
@@ -258,11 +260,12 @@ export const planBuildings = buildings.flatMap((b) => {
     return [];
   if (b.id === "r7940925-p1")
     return podiumParts.map((part) => ({ ...b, ...part }));
-  return [b];
+  return teachingGroundShapes(b);
 });
 export function markOverhead(ctx) {
   ctx.save();
   drawNewMainPlan(ctx);
+  drawLabCourtPlan(ctx);
   for (const {
     points: [a, , c],
   } of courtFenceObstacles) {
