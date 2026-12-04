@@ -1,3 +1,4 @@
+import { rockeryFootprint } from "./garden-rockery.js";
 import { courtyardFixtures, teachingGroundShapes } from "./teaching-blocks.js";
 import { axisBarriers } from "./axis-refinements.js";
 import {
@@ -27,7 +28,6 @@ import {
   northPlazaRoute,
 } from "./north-plaza.js";
 import { campusWalkingRoads as roads, mainPassages } from "./main-passages.js";
-import { rockeryFootprint } from "./garden-rockery.js";
 import { areas, buildings, campusOutline } from "./geography.js";
 import { podiumParts } from "./podium.js";
 
