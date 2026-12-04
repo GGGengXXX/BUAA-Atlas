@@ -1,3 +1,4 @@
+import { rockerySlabs } from "./garden-rockery.js";
 import * as T from "./vendor/three.module.min.js";
 import { areas, roads } from "./geography.js";
 import { inside } from "./terrain.js";
@@ -399,6 +400,44 @@ function boulder() {
   g.computeVertexNormals();
   return g;
 }
+function slabGeometry(phase) {
+  // Flatten the bedding planes and break up the exposed edges. The distortion
+  // depends on position, keeping coincident vertices on adjacent faces joined.
+  const shape = new T.BoxGeometry(2, 2, 2, 8, 5, 8);
+  const p = shape.attributes.position, colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const r = Math.pow(x ** 4 + y ** 4 + z ** 4, -0.25);
+    const chip = 0.96 + 0.052 * Math.sin(8 * x + 5 * z + y * 3 + phase)
+      + 0.036 * Math.cos(13 * z - 7 * y - phase);
+    const seam = 1 - 0.095 * Math.exp(-38 * (y + 0.2 * Math.cos(phase + x)) ** 2);
+    p.setXYZ(i, x * r * chip * seam + 0.06 * y,
+      y * r + 0.055 * Math.sin(4 * x + 2 * z + phase) + 0.04 * x,
+      z * r * chip * seam);
+    const grain = 0.95 + 0.09 * Math.sin(x * 9 + z * 7 + phase);
+    const light = (0.78 + 0.29 * y) * seam ** 5 * grain;
+    colors.push(light * 0.98, light, light * (1.02 - 0.05 * y));
+  }
+  shape.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  shape.computeVertexNormals();
+  return shape;
+}
+
+function addRockery(parent, rockTexture) {
+  const tones = ["#dfdfdf", "#fcfaf6", "#d1d3d4", "#ebeced", "#f5f3ef"];
+  const poses = rockerySlabs.map(([x, z, base, w, d, h, yaw], i) => [
+    x, base + h / 2, z, w, h / 2, d,
+    0.036 * Math.sin(i), yaw + (i % 2) * Math.PI, 0.035 * Math.cos(i),
+    tones[i % tones.length],
+  ]);
+  const group = new T.Group();
+  group.name = "绿园荷塘 · 西岸假山";
+  const material = solid({ map: rockTexture, vertexColors: true });
+  for (let k = 0; k < 3; k++)
+    instanced(group, slabGeometry(k * 2.1), material, poses.filter((_, i) => i % 3 === k), true);
+  parent.add(group);
+}
+
 function libraryStone(parent, rockTexture) {
   // The name boulder is visible immediately south of the central entrance
   // in the alumni office photograph: https://xyh.buaa.edu.cn/info/1194/3319.htm
@@ -498,6 +537,7 @@ function shoreAndSeats(parent) {
     true,
   );
   libraryStone(parent, rockTexture);
+  addRockery(parent, rockTexture);
   // Set the benches on land, just outside the pavement and facing the water.
   for (const [x, z, yaw] of [
     [515.0, 281.8, -Math.PI * 0.46],

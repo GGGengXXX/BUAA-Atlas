@@ -1,3 +1,4 @@
+import { rockeryFootprint } from "./garden-rockery.js";
 import { courtyardFixtures, teachingGroundShapes } from "./teaching-blocks.js";
 import { axisBarriers } from "./axis-refinements.js";
 import {
@@ -85,6 +86,7 @@ const barriers = [
     )
     .flatMap(teachingGroundShapes),
   ...courtyardFixtures,
+  { points: rockeryFootprint },
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
   ...axisBarriers,

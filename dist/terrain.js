@@ -2,6 +2,7 @@ import { campusWalkingRoads as roads, planBuildings } from "./main-passages.js";
 import { areas, buildings, campusOutline, bounds, trees } from "./geography.js";
 
 import { contextRoads } from "./context-roads.js";
+import { rockeryFootprint } from "./garden-rockery.js";
 
 export function inside([x, y], ring) {
   let result = false;
@@ -198,6 +199,7 @@ export function makeGround() {
     )
       court(a);
   }
+  fill(rockeryFootprint, "#96978d");
   for (const b of planBuildings) {
     const p = pathFor(b.points);
     (b.holes || []).forEach((h) => p.addPath(pathFor(h)));
