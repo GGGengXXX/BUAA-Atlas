@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mainPassages, campusWalkingRoads } from "../dist/main-passages.js";
+import { mainPassages, campusWalkingRoads } from "../client/src/campus/places/main/main-passages.js";
 import {
   isWalkable,
   canWalkSegment,
   routeBetween,
   slideMove,
-} from "../dist/walk-network.js";
-import { neighborhoodViews } from "../dist/neighborhoods.js";
-import { walkingHeight } from "../dist/walking-height.js";
-import { mainWorld, forecourtTrees, forecourtLamps } from "../dist/main-front-plan.js";
+} from "../client/src/campus/engine/walk-network.js";
+import { neighborhoodViews } from "../client/src/campus/data/neighborhoods.js";
+import { walkingHeight } from "../client/src/campus/engine/walking-height.js";
+import { mainWorld, forecourtTrees, forecourtLamps } from "../client/src/campus/places/main/main-front-plan.js";
 
 test("Main forecourt keeps the stair approach open and blocks trunks and lamps", () => {
   assert.ok(canWalkSegment(mainWorld(0, 18), mainWorld(0, 1)));
