@@ -30,6 +30,13 @@ export interface SoloShot extends Aim, Result {
 const distance = (a: CourtPoint, b: CourtPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+function shotTiming(hoop: Hoop, kind: Kind, distance: number): Aim {
+  // 5 米处额外容错减半。远投仍保留可操作的绿区，三分线只影响得分。
+  const halfWidth = Math.round(45 + 165 / (1 + (distance / 5) ** 2));
+  const ideal = kind === "layup" ? halfWidth : 680;
+  return { hoop, kind, distance, ideal, window: [ideal - halfWidth, ideal + halfWidth], meterMax: METER_MS };
+}
+
 function aim(pose: SoloPose): Aim | null {
   const hoop = hoopAt(pose);
   if (!hoop || Math.abs(pose.floor ?? 0) > 0.6) return null;
@@ -39,10 +46,7 @@ function aim(pose: SoloPose): Aim | null {
   // 采用实际向筐移动的速度；转身环视、原地站立或横着擦过篮下不会触发上篮。
   const closing = d > 0.1 ? (vx * (hoop.x - pose.x) + vz * (hoop.z - pose.z)) / d : 0;
   const layup = d <= 3.3 && speed >= 1.5 && closing >= 0.55 * speed;
-  const outsideArc = d >= 6.75;
-  return { hoop, kind: layup ? "layup" : "shot", distance: d,
-    window: layup ? [0, 1050] : outsideArc ? [340, 1040] : [220, 1150],
-    ideal: layup ? 300 : 680, meterMax: METER_MS };
+  return shotTiming(hoop, layup ? "layup" : "shot", d);
 }
 
 export function releaseOrigin(pose: SoloPose, hoop: Hoop, kind: Kind): XYZ {
@@ -86,7 +90,7 @@ export class SoloGame {
   stats = { attempts: 0, makes: 0, points: 0 };
   lastResult: Result | null = null;
   chargeAt = 0;
-  private locked: Aim | null = null;
+  private locked: Pick<Aim, "hoop" | "kind"> | null = null;
   private counted = false;
 
   canInteract(pose: SoloPose): "take" | "return" | "pick" | "recover" | null {
@@ -106,7 +110,10 @@ export class SoloGame {
     return true;
   }
   preview(pose: SoloPose): Aim | null {
-    if (this.phase === "charging") return this.locked;
+    if (this.phase === "charging" && this.locked) {
+      const { hoop, kind } = this.locked;
+      return shotTiming(hoop, kind, distance(pose, hoop));
+    }
     return this.phase === "held" ? aim(pose) : null;
   }
   begin(pose: SoloPose, now: number): boolean {
@@ -126,9 +133,10 @@ export class SoloGame {
   }
   release(pose: SoloPose, now: number): boolean {
     if (this.phase !== "charging" || !this.locked) return false;
-    const target = this.locked, hoop = target.hoop;
-    this.cancelCharge();
+    const { hoop, kind } = this.locked;
     const d = distance(pose, hoop);
+    const target = shotTiming(hoop, kind, d);
+    this.cancelCharge();
     const depth = (pose.x - hoop.x) * hoop.inwardX + (pose.z - hoop.z) * hoop.inwardZ;
     // 跑过篮圈正下方再松手是合理的上篮步法。伸入端线外或离筐过远则取消。
     if (target.kind === "layup") {

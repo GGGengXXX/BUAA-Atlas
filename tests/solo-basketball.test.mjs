@@ -82,18 +82,51 @@ test("篮下朝圈移动才触发上篮，原地、横移、后撤与远处跑�
   assert.ok(Math.abs(game.ballPosition(160 + game.shot.rimMs).y - 3.05) < 1e-6);
   const gather = ready();
   assert.ok(gather.begin(running, 1000));
-  assert.ok(gather.release(position(first, -0.45), 1550));
+  assert.ok(gather.release(position(first, -0.45), 1230));
   assert.ok(gather.shot.made, "合法第二步跑过篮圈，不应吞掉整次上篮");
   const abort = ready();
   assert.ok(abort.begin(running, 1000));
   assert.equal(abort.release(position(first, -2), 1600), false);
 });
 
-test("蓄力提示与计分采用同一组宽容区间，命中在过筐时只结算一次", () => {
+test("绿区随篮距缩小，跨越三分线时平滑过渡", () => {
+  const g = ready();
+  const width = (pose) => {
+    const [start, end] = g.preview(pose).window;
+    return end - start;
+  };
+  const widths = [1, 2, 4.2, 6, 6.7, 6.8, 8, 10, 12].map(d => width(position(first, d)));
+  assert.ok(widths[0] < 450 && widths.at(-1) >= 110);
+  assert.ok(widths.slice(1).every((w, i) => w < widths[i]));
+  assert.ok(widths[4] - widths[5] < 10);
+  const approach = { vx: -first.inwardX * 3, vz: -first.inwardZ * 3 };
+  const near = { ...position(first, 1), ...approach };
+  const far = { ...position(first, 3.2), ...approach };
+  assert.ok(width(far) < width(near));
+  for (const p of [near, far]) {
+    assert.ok(shoot(ready(), p, 80).made);
+    assert.equal(shoot(ready(), p, 500).made, false);
+  }
+});
+
+test("向外移动蓄力时，松手按当前篮距与屏幕绿区判定", () => {
+  const near = position(first, 5.8), far = position(first, 7.2);
+  const game = ready();
+  const nearStart = game.preview(near).window[0];
+  const farStart = game.preview(far).window[0];
+  const releaseAt = Math.floor((nearStart + farStart) / 2);
+  assert.ok(game.begin(near, 0));
+  assert.equal(game.preview(far).window[0], farStart);
+  assert.ok(game.release(far, releaseAt));
+  assert.equal(game.shot.made, false);
+  assert.equal(game.shot.feedback, "出手偏早");
+  assert.ok(shoot(ready(), near, releaseAt).made);
+});
+
+test("蓄力提示与计分共用同一绿区，命中在过筐时只结算一次", () => {
   for (const [depth, expected] of [[4, 2], [8, 3]]) {
     const pose = position(first, depth), { window: [early, late], meterMax } = ready().preview(pose);
     assert.equal(meterMax, METER_MS);
-    assert.ok(late - early >= 700);
     for (const [dt, made] of [[early - 1,false],[early,true],[680,true],[late,true],[late + 1,false]]) {
       const g = ready(), shot = shoot(g, pose, dt);
       assert.equal(shot.made, made);
