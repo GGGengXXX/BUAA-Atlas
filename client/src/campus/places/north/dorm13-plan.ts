@@ -6,17 +6,17 @@ export const H = 3.3;
 export const levels = [0, H, 2 * H];
 export const halls = [416, 479];
 export const spines = [401, 495];
-// 从庭院向南进东厅，右手为西。两台并列，候梯厅尺寸按现场示意图估算。
-export const liftWall = 473;
-export const liftDoors = [184.9, 187.3];
-export const liftPoint: Point = [475.75, 186.1];
+// 从庭院向南进东厅，左手为东，梯门朝南，与朝北的寝室门相对。两台并列，候梯厅尺寸按现场示意图估算。
+export const liftWall = 185.4;
+export const liftDoors = [483.6, 486];
+export const liftPoint: Point = [484.8, liftWall + 3.2];
 export function liftAt13(x: number, z: number, y: number) {
   const f = levels.findIndex((h) => Math.abs(h - y) < 0.15);
   return f >= 0 &&
-    x >= liftWall &&
-    x <= 476.2 &&
-    z >= 183.8 &&
-    z <= 188.55 &&
+    x >= 482 &&
+    x <= 487.6 &&
+    z >= liftWall + 0.18 &&
+    z <= liftWall + 3.4 &&
     flat(x, z, f)
     ? f + 1
     : 0;
@@ -41,7 +41,7 @@ export const rooms: Rect[][] = levels.map((_, f) => {
     if (f === 1) r.push([h - 3, h + 3, 187.8, 191]);
     if (f > 0) r.push([x - 5, x + 5, 182.8, 185.1]);
   }
-  r.push([liftWall, 476, 183.7, 191]);
+  r.push([482, 487.6, liftWall, 191]);
   return r;
 });
 export const stairs = spines.flatMap((x) =>
@@ -97,7 +97,7 @@ const nodes: Node[] = [];
 for (const [f, y] of levels.entries()) {
   for (const x of spines)
     for (const z of [177, 184, 191]) if (flat(x, z, f)) nodes.push([[x, z], y]);
-  nodes.push([liftPoint, y], [[474.5, 191], y]);
+  nodes.push([liftPoint, y], [[liftPoint[0], 191], y]);
   for (const x of halls) nodes.push([[x, 191], y]);
 }
 for (const s of stairs)

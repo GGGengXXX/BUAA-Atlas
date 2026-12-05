@@ -222,66 +222,67 @@ export function buildDorm13() {
       for (let z = Math.ceil(c); z < d; z++)
         box((a + b) / 2, y + 0.017, z, b - a, 0.002, 0.009, 0xbcb7ad);
     }
-    // 两扇中分门朝东，共用呼梯面板。楼显与通行层使用同一套层高。
-    const u = liftWall;
-    for (const z of liftDoors) {
-      box(u + 0.065, y + 1.22, z, 0.065, 2.44, 1.92, 0x4b5158);
-      box(u + 0.104, y + 1.14, z, 0.022, 2.28, 1.55, 0x262d33);
+    // 东厅左侧两台电梯沿东西方向并排，门面朝南（+z），与寝室门相对。
+    const z = liftWall;
+    for (const x of liftDoors) {
+      box(x, y + 1.22, z + 0.065, 1.92, 2.44, 0.065, 0x4b5158);
+      box(x, y + 1.14, z + 0.104, 1.55, 2.28, 0.022, 0x262d33);
       for (const side of [-1, 1]) {
-        box(u + 0.12, y + 1.13, z + side * 0.386, 0.024, 2.22, 0.758, 0xb0b7bc);
+        box(x + side * 0.386, y + 1.13, z + 0.12, 0.758, 2.22, 0.024, 0xb0b7bc);
         for (let k = 0; k < 12; k++) {
           const shade =
             0x999fa5 +
             Math.round(19 + 15 * Math.cos(k * 0.53 + side)) * 0x010101;
           box(
-            u + 0.133,
+            x + side * (0.038 + k * 0.063),
             y + 1.13,
-            z + side * (0.038 + k * 0.063),
-            0.002,
-            2.21,
+            z + 0.133,
             0.063,
+            2.21,
+            0.002,
             shade,
           );
         }
         box(
-          u + 0.134,
+          x + side * 0.741,
           y + 1.13,
-          z + side * 0.741,
-          0.006,
-          2.22,
+          z + 0.134,
           0.018,
+          2.22,
+          0.006,
           0xd8dddf,
         );
       }
-      box(u + 0.16, y + 0.025, z, 0.23, 0.025, 1.58, metal);
-      box(u + 0.09, y + 2.6, z, 0.09, 0.23, 0.54, 0x263240);
-      panel(u + 0.14, y + 2.6, z, 0.46, 0.19, "sign", f + 1 + "F").rotation.y =
-        Math.PI / 2;
-      box(u + 1.2, y + 3.1, z, 0.88, 0.04, 0.24, 0xfffce6);
+      box(x, y + 0.025, z + 0.16, 1.58, 0.025, 0.23, metal);
+      box(x, y + 2.6, z + 0.09, 0.54, 0.23, 0.09, 0x263240);
+      panel(x, y + 2.6, z + 0.14, 0.46, 0.19, "sign", f + 1 + "F");
+      box(x, y + 3.1, z + 1.2, 0.24, 0.04, 0.88, 0xfffce6);
     }
-    box(u + 0.09, y + 1.17, 186.1, 0.07, 0.41, 0.16, metal);
+    const center = (liftDoors[0] + liftDoors[1]) / 2;
+    box(center, y + 1.17, z + 0.09, 0.16, 0.41, 0.07, metal);
     for (const dy of [-1, 1])
       if (f + dy >= 0 && f + dy < levels.length)
         box(
-          u + 0.135,
+          center,
           y + 1.17 + dy * 0.07,
-          186.1,
+          z + 0.135,
+          0.055,
+          0.055,
           0.024,
-          0.055,
-          0.055,
           0xffb458,
         );
-    panel(474.6, y + 2.43, 183.77, 1.52, 0.33, "sign", "电梯   LIFT");
     if (!f) {
-      box(476.64, 2.66, 187.78, 1.35, 0.34, 0.07, metal);
-      panel(476.64, 2.66, 187.73, 1.31, 0.3, "sign", "电梯 LIFT →", true);
+      for (const x of [480.9, 481.7])
+        box(x, 2.99, 187.87, 0.02, 0.31, 0.02, metal);
+      box(481.3, 2.68, 187.87, 1.35, 0.34, 0.07, metal);
+      panel(481.3, 2.68, 187.83, 1.31, 0.3, "sign", "← 电梯 LIFT", true);
     }
     for (let x = 395; x < 505; x += 3.45) {
       if (f < 2 && x > 440.8 && x < 457) continue;
       box(x, y + 3.11, 191, 1.12, 0.035, 0.29, 0xfffbe0);
       if (Math.abs(x - 479) > 4.8) door(x, y, 192.16, true);
       if (
-        !(x > 472.4 && x < 476.6) &&
+        !(x > 481.45 && x < 488.15) &&
         !halls.some((t) => Math.abs(x - t) < 3.55) &&
         ![...spines, ...stairs.map((s) => s.x)].some(
           (t) => Math.abs(x - t) < 1.95,

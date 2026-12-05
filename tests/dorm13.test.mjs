@@ -5,6 +5,7 @@ import {
   liftAt13,
   liftPoint,
   liftDoors,
+  liftWall,
   levels,
   exits,
 } from "../client/src/campus/places/north/dorm13-plan.ts";
@@ -117,12 +118,18 @@ test("从东厅经两翼楼梯和三层连廊往返西厅，逐步核对高度",
   }
 });
 
-test("东厅向南进门后右转到双电梯，各层候梯厅可往返走廊", () => {
-  assert.ok(liftPoint[0] < 479);
+test("东厅向南进门后左转到双电梯，各层候梯厅可往返走廊", () => {
+  assert.ok(liftPoint[0] > 479 && liftPoint[1] > liftWall);
   assert.ok(canWalkSegment([479, 186.1], liftPoint, 0));
   assert.equal(liftDoors.length, 2);
   for (const [i, y] of levels.entries()) {
-    for (const z of liftDoors) assert.equal(liftAt13(474, z, y), i + 1);
+    for (const x of liftDoors) {
+      assert.ok(x > 479);
+      assert.equal(liftAt13(x, liftWall + 1, y), i + 1);
+      assert.equal(inside13(x, liftWall - 1, y), false);
+      assert.ok(canWalkSegment([x, 191], [x, liftWall + 1], y));
+    }
+    assert.equal(liftAt13(474, 186.1, y), 0);
     assert.equal(liftAt13(...liftPoint, y), i + 1);
     assert.equal(liftAt13(479, 186.1, y), 0);
     const hall = [479, 191];
