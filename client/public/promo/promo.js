@@ -42,16 +42,81 @@ if (campus) {
   });
 }
 
+// 载具：左侧模型、右侧骑行视频与图标按钮始终对应同一种载具；卡片区可左右滑动切换。
 const vehicleGallery = document.querySelector('[data-gallery="vehicles"]');
-if (vehicleGallery) {
+const vehicleGroup = document.querySelector('[data-select="vehicles"]');
+if (vehicleGallery && vehicleGroup) {
+  const order = Object.keys(vehicles);
+  const buttons = [...vehicleGroup.querySelectorAll("[data-choice]")];
   const vehicleImage = vehicleGallery.querySelector("img");
   const vehicleTitle = vehicleGallery.querySelector("[data-title]");
-  bindSelector(document.querySelector('[data-select="vehicles"]'), (key) => {
+  const vehicleIndex = vehicleGallery.querySelector("[data-index]");
+  const ride = document.querySelector("[data-ride]");
+  const rideVideo = ride?.querySelector("video");
+  const rideTitle = ride?.querySelector("[data-ride-title]");
+  const pair = document.querySelector('[data-swipe="vehicles"]');
+  let current = buttons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.choice ?? order[0];
+
+  function selectVehicle(key, direction = 0) {
+    if (!vehicles[key] || key === current) return;
+    current = key;
     const title = vehicles[key];
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.choice === key));
     vehicleImage.src = "./media/product-" + key + ".webp";
     vehicleImage.alt = "BUAA-Atlas 的" + title + "三维模型";
     vehicleTitle.textContent = title;
+    vehicleIndex.textContent = order.indexOf(key) + 1 + " / " + order.length;
+    if (rideVideo) {
+      rideVideo.poster = "./media/ride-" + key + ".webp";
+      rideVideo.dataset.src = "./media/ride-" + key + ".mp4";
+      rideVideo.setAttribute("aria-label", "骑" + title + "沿东门主轴前行的演示");
+      if (rideVideo.getAttribute("src")) rideVideo.src = rideVideo.dataset.src;
+      rideTitle.textContent = title + " · 东门主轴";
+      syncMotionFrames();
+    }
+    if (pair && direction) {
+      pair.dataset.slide = direction > 0 ? "next" : "prev";
+      pair.classList.remove("sliding");
+      void pair.offsetWidth;
+      pair.classList.add("sliding");
+    }
+  }
+  function step(direction) {
+    const i = order.indexOf(current);
+    selectVehicle(order[(i + direction + order.length) % order.length], direction);
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const direction = Math.sign(order.indexOf(button.dataset.choice) - order.indexOf(current));
+      selectVehicle(button.dataset.choice, direction);
+    });
+  }
+  vehicleGroup.addEventListener("keydown", (event) => {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    step(direction);
+    buttons.find((b) => b.dataset.choice === current)?.focus();
   });
+
+  // 横向滑动（触屏或鼠标拖动）切换上一种 / 下一种载具；纵向滑动仍交给页面滚动。
+  if (pair) {
+    let start = null;
+    pair.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button, a")) return;
+      start = { x: event.clientX, y: event.clientY };
+    });
+    pair.addEventListener("pointerup", (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) step(dx < 0 ? 1 : -1);
+    });
+    pair.addEventListener("pointercancel", () => { start = null; });
+    pair.addEventListener("dragstart", (event) => event.preventDefault());
+    pair.addEventListener("animationend", () => pair.classList.remove("sliding"));
+  }
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");

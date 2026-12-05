@@ -348,6 +348,59 @@ img, video {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
+.icon-tabs button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  padding: 0;
+}
+
+.icon-tabs svg {
+  width: 22px;
+  height: 22px;
+}
+
+.swipe-pair {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-pair img {
+  -webkit-user-drag: none;
+}
+
+.swipe-pair.sliding .media-frame > img,
+.swipe-pair.sliding .media-frame > video {
+  animation: swipe-in 0.32s ease-out;
+}
+
+.swipe-pair[data-slide="prev"].sliding .media-frame > img,
+.swipe-pair[data-slide="prev"].sliding .media-frame > video {
+  animation-name: swipe-in-prev;
+}
+
+@keyframes swipe-in {
+  from { opacity: 0.35; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes swipe-in-prev {
+  from { opacity: 0.35; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+.swipe-hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .swipe-hint {
+    display: inline;
+  }
+}
+
 .showcase-card {
   display: flex;
   flex-direction: column;
