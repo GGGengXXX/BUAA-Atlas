@@ -1,33 +1,33 @@
 import {
   courtyardFixtures,
   teachingGroundShapes,
-} from "../dist/teaching-blocks.js";
-import { courtFenceGates, courtFenceObstacles } from "../dist/court-fences.js";
+} from "../client/src/campus/places/teaching/teaching-blocks.js";
+import { courtFenceGates, courtFenceObstacles } from "../client/src/campus/places/court-fences.js";
 import {
   tdCourseRoads,
   tdStations,
   tdEquipmentBarriers,
-} from "../dist/td-course.js";
-import { newMainTowerVolumes } from "../dist/newmain-shell.js";
+} from "../client/src/campus/places/td-course.js";
+import { newMainTowerVolumes } from "../client/src/campus/places/newmain/newmain-shell.js";
 import {
   insideNewMainCourt,
   newMainFloor,
   newMainRoofHeight,
-} from "../dist/newmain-stairs.js";
+} from "../client/src/campus/places/newmain/newmain-stairs.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildings } from "../dist/geography.js";
-import { mappedDoors } from "../dist/entrances.js";
-import { buildingView } from "../dist/building-entry.js";
-import { neighborhoodViews, closeViews } from "../dist/neighborhoods.js";
-import { northPlazaFloor, northPlazaViews } from "../dist/north-plaza.js";
+import { buildings } from "../client/src/campus/data/geography.js";
+import { mappedDoors } from "../client/src/campus/data/entrances.js";
+import { buildingView } from "../client/src/campus/engine/building-entry.js";
+import { neighborhoodViews, closeViews } from "../client/src/campus/data/neighborhoods.js";
+import { northPlazaFloor, northPlazaViews } from "../client/src/campus/places/north/north-plaza.js";
 import {
   canWalkSegment,
   isWalkable,
   routeBetween,
   slideMove,
-} from "../dist/walk-network.js";
-import { walkingHeight } from "../dist/walking-height.js";
+} from "../client/src/campus/engine/walk-network.js";
+import { walkingHeight } from "../client/src/campus/engine/walking-height.js";
 import {
   fiveMarketFloor,
   fiveNorthMarketEntrance,
@@ -36,7 +36,7 @@ import {
   marketLocal,
   marketShops,
   marketWorld,
-} from "../dist/student-five-market-plan.js";
+} from "../client/src/campus/places/student-five/student-five-market-plan.js";
 import {
   elevatorAt,
   fiveElevatorPoint,
@@ -53,7 +53,7 @@ import {
   fiveWetRoomLayout,
   fiveVestibuleJunction,
   fiveWorld,
-} from "../dist/student-five-plan.js";
+} from "../client/src/campus/places/student-five/student-five-plan.js";
 function walkRoute(from, to) {
   let floor = from.floor || 0,
     position = from.point;

@@ -61,18 +61,100 @@ git push -u origin fix/2-court-north-gate
 
 ## 本地运行
 
-在本目录运行以下命令，然后访问 http://127.0.0.1:4176/ 。
+需要 Node.js 24 及以上。在仓库根目录：
 
-```powershell
-python -m http.server 4176 --bind 127.0.0.1 --directory dist
+```sh
+npm ci          # 安装依赖（Three.js、Vite、TypeScript、ws）
+npm run dev     # 开发服务器，默认 http://127.0.0.1:5173/ ，改代码自动刷新
 ```
 
-启动后也可以打开 [BUAA-Atlas 项目主页](http://127.0.0.1:4176/promo/)，浏览校园场景、载具和参与共建说明。公网访问可直接打开 https://gggengxxx.github.io/BUAA-Atlas/ 。
+其他常用命令：
 
-原生 JavaScript 和 Three.js 均随静态站点分发。[地理数据说明](GEOGRAPHY.md) 记录坐标、精度和来源。[立面模型](dist/landmark-detail.js)、[东门主轴与植被](dist/axis-scene.js)、[步行路网](dist/walk-network.js) 分别对应建筑近景、街景和连通性。[历史照片](dist/references.js) 与[补充角度](dist/additional-views.js) 记录本地照片署名与许可。步行、视角和大地图操作直接参考了 [HiBUAA](https://hibuaa.com/) 的公开体验。
+| 命令 | 作用 |
+| --- | --- |
+| `npm test` | 运行 `tests/` 下的全部回归测试（与 CI 相同） |
+| `npm run typecheck` | TypeScript 类型检查 |
+| `npm run build` | 打包静态站点到 `client/dist/` |
+| `npm run preview` | 本地预览打包结果 |
+| `npm run serve` | 启动 Node 服务器：托管 `client/dist/`，并在 `/ws` 提供多人联机通道（默认端口 8787） |
+| `npm run check` | 提交前一次跑完类型检查、测试和打包 |
+
+开发服务器的端口可用 `PORT=4291 npm run dev` 修改。局域网内其他设备访问时加 `-- --host`。项目主页在 `/promo/`。
 
 ## 生活区步行
 
 从地图可以传送到航味星语、海棠咖啡厅、篮球场北门等地，也可以从新北区的楼梯步行往返地下一层。
 
-用同一局域网内的其他设备访问时，把上面命令中的绑定地址改为服务器的局域网 IPv4 地址，用相同地址和端口打开。
+## 项目结构
+
+npm workspaces 单仓库，分三个包：
+
+```
+client/                 浏览器端（Vite 打包，Three.js r160）
+  index.html
+  public/               原样拷贝的静态资源：art/ photos/ promo/
+  src/
+    main.js             入口：界面、路由（#walk= / #interior= 链接）、启动地图
+    core/               与业务无关的基础设施：事件总线 events.ts、画质档位 quality.ts
+    net/                联机客户端：transport.ts（WebSocket 重连）、session.ts（玩家状态上报/同步）
+    avatar/             人物步态等可复用逻辑
+    campus/
+      data/             地理数据（geography.js 由 OSM 生成）、入口、照片、参考资料
+      engine/           渲染与步行引擎：model.js（场景）、walk*.js（步行/路网/高度）、
+                        zones.js（室内区域注册表）、instancing.js（实例化分块剔除）、map.js
+      kit/              可复用的室外构件（铺装、街道家具）
+      places/<地点>/     各地点的近景模型与可走区域，一人一目录
+      ui/               界面组件
+    interiors/
+      engine/           室内引擎：网格解析、寻路、体素构建、道具、放进校园的坐标换算
+      rooms/<id>/       每个室内一个目录：meta.ts（位置、来源、负责人）+ room.ts（网格、道具）
+      index.ts          自动发现 rooms/*，注册为 zone
+server/src/             Node 服务器：main.ts（HTTP 静态托管 + /ws）、world.ts（房间与广播逻辑）
+shared/src/             前后端共用：protocol.ts（联机消息格式、校验、版本号）
+tests/                  node:test 回归测试
+```
+
+## 开发规范
+
+### 分工与目录所有权
+
+- **一个地点/一个室内 = 一个目录**。改某栋楼的近景只动 `client/src/campus/places/<地点>/`；新增室内只新建 `client/src/interiors/rooms/<id>/`。这样多人并行时几乎不会改到同一个文件。
+- `campus/engine/`、`interiors/engine/`、`core/`、`net/`、`shared/` 是公共引擎，改动会影响所有人。修改前先在 Issue 里说明，PR 要附性能对比（见下文）并补测试。
+- 新代码优先写 TypeScript（`.ts`），已有 `.js` 模块可以逐步迁移，不要求一次改完。`npm run typecheck` 必须通过。
+- 不要在业务代码里判断设备性能；需要按画质降级时读取 `core/quality.ts` 的档位（`?quality=low|medium|high` 可强制）。
+
+### 坐标与尺度约定
+
+- 校园坐标单位是**米**，x 向东、z 向南，原点与投影见 `campus/data/geography.js` 的 `projection`。y 向上，室外地面为 0。
+- 门的朝外方向（`entrances.js`、室内 `meta.entrance.outward`）：0 = 南，90 = 东，180 = 北，270 = 西。
+- 人物/步行引擎的朝向（bearing）：0 = 北，前进方向为 `(-sin b, -cos b)`。
+- 尺寸以实测或照片推算为准，估算值在代码注释或 `meta.sources` 里写明。室内一格 0.5 米，墙高默认 3.2 米。
+
+### 新增一个室内
+
+室内和校园在**同一个三维空间**：人从门直接走进去，室外的人能透过窗户看到室内的人和陈设。
+
+1. 在 `client/src/campus/data/entrances.js` 找到（或补上）这栋楼的门：位置和朝外方向。
+2. 新建 `client/src/interiors/rooms/<id>/meta.ts`：`id` 与目录名一致，`building` 填 `geography.js` 里的建筑 id，`entrance` 填上一步的门，`sources` 写资料来源，`verified` 在实地核对前保持 `false`，`owners` 写自己的 GitHub 用户名。
+3. 新建 `room.ts`：用 ASCII 网格画平面（北在上，每字符 0.5 米），字符含义见 `interiors/engine/schema.ts` 的 `DEFAULT_LEGEND`。`D` 是通往室外的门，必须画在网格外边；`=` 是窗。**网格应铺满楼体轮廓**：外圈墙就是楼的外墙，引擎会在楼的外墙上对应位置开出门洞和窗洞。
+4. 道具用 `props` 列出，种类见 `interiors/engine/props.ts`；需要新道具时在 `props.ts` 加外观、在 `footprints.ts` 加占地。
+5. 运行 `npm test`：测试会检查网格合法、出生点可站、出口走得到、网格四角都在楼体轮廓内、门外接得上校园路网。
+6. `npm run dev` 后打开 `/#interior=<id>` 直达室内，再从室外走一遍门口。PR 附室内、室外看窗两张截图。
+
+### 联机与部署
+
+- 现在默认单人。加 `?multiplayer=1`（同源 `/ws`）或 `?server=wss://…` 连接服务器后，同一场景的玩家互相可见。
+- 消息格式只在 `shared/src/protocol.ts` 定义，客户端与服务器共用；**改格式必须提升 `PROTOCOL_VERSION`**，并在 `tests/protocol.test.mjs` 补用例。服务器对所有输入做校验和限流，客户端发来的数据一律不可信。
+- 部署：`npm ci && npm run build && npm run serve`。环境变量 `PORT`、`HOST`、`STATIC_DIR`、`MAX_PLAYERS`；健康检查 `GET /healthz`。只需要静态站点时（如 GitHub Pages），直接发布 `client/dist/`。
+
+### 性能
+
+- 渲染预算（桌面、画质 high）：一帧绘制调用不超过约 250 次、三角形不超过约 150 万。开发环境在控制台执行 `__atlas.explorer.debug.renderer.info.render` 查看。
+- 大量重复物体用 `InstancedMesh`，并交给 `engine/instancing.js` 分块以便视锥剔除；静态小物件合并几何体。室内用 `interiors/engine/voxels.ts` 合并成少量网格，不要逐个道具建 `Mesh`。
+- 改动公共引擎时，在 PR 里写明同一机位改动前后的帧时间、draw calls 和三角形数。
+
+### 测试与提交
+
+- 提交前运行 `npm run check`。修复堵路、错层或穿模时，给对应路线补一条回归测试。
+- 一个 PR 解决一个可验收的问题；外观改动附同机位前后截图和实景依据，通行改动附路线和预期结果。
+- 分支流程见上文「协作开发规范」，详细说明见[贡献指南](CONTRIBUTING.md)。

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { startWalking } from "../dist/walk.js";
-import { fiveResidenceHeight, fiveRoomPoint } from "../dist/student-five-plan.js";
-import { isWalkable } from "../dist/walk-network.js";
+import { startWalking } from "../client/src/campus/engine/walk.js";
+import { fiveResidenceHeight, fiveRoomPoint } from "../client/src/campus/places/student-five/student-five-plan.js";
+import { isWalkable } from "../client/src/campus/engine/walk-network.js";
 
 function campusControls(t) {
   const noop = () => {};
