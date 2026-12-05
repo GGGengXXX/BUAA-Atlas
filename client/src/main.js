@@ -189,13 +189,13 @@ function openLift() {
   const current = dorm13 || elevatorAt(...pos);
   if (!current) return;
   lift.querySelector(".five-lift-head span").textContent = dorm13 ? "13 公寓 · 东厅" : "5 公寓";
-  for (const button of liftButtons) button.hidden = Boolean(dorm13 && Number(button.value)>dorm13Levels.length);
+  for (const button of liftButtons) button.hidden = Number(button.value) > (dorm13 ? dorm13Levels.length : fiveFloorCount);
   explorer.stopWalking();
-  liftStatus.textContent = "选择楼层";
+  liftStatus.textContent = dorm13 ? "选择楼层（4–7 层暂按 3 层布局）" : "选择楼层";
   updateLiftPanel(current);
   lift.showModal();
 }
-const liftButtons = Array.from({ length: fiveFloorCount }, (_, i) => {
+const liftButtons = Array.from({ length: Math.max(fiveFloorCount, dorm13Levels.length) }, (_, i) => {
   const level = i + 1, button = document.createElement("button");
   button.type = "button";
   button.textContent = level + "F";

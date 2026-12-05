@@ -7,6 +7,7 @@ import {
   liftDoors,
   liftWall,
   levels,
+  rooms,
   exits,
 } from "../client/src/campus/places/north/dorm13-plan.ts";
 import test from "node:test";
@@ -72,11 +73,11 @@ test("十三公寓南墙和庭院墙均留出两层门洞，立面实例数量�
   assert.ok(count < 8500);
 });
 
-test("十三公寓仅三层横跨门洞，二层挑空，地下层不吸附到大厅", () => {
+test("十三公寓三层起横跨门洞，二层挑空，地下层不吸附到大厅", () => {
   assert.equal(inside13(479, 184, 3.3), false);
   assert.equal(inside13(479, 184, -3), false);
-  for (const y of [0, 3.3, 6.6])
-    assert.equal(canWalkSegment([439, 191], [459, 191], y), y === 6.6);
+  for (const y of levels)
+    assert.equal(canWalkSegment([439, 191], [459, 191], y), y >= 6.6);
   assert.equal(canWalkSegment([479, 205], [479, 179.5]), false);
   for (const [door, out] of exits) {
     assert.ok(canWalkSegment(door, out));
@@ -94,25 +95,7 @@ test("从东厅经两翼楼梯和三层连廊往返西厅，逐步核对高度",
       [479, 183],
     ],
   ]) {
-    let p = a,
-      y = 0,
-      peak = 0;
-    const route = routeBetween(a, b, 0);
-    assert.ok(route);
-    for (const q of route.slice(1)) {
-      assert.ok(canWalkSegment(p, q, y));
-      const dx = q[0] - p[0],
-        dz = q[1] - p[1],
-        n = Math.ceil(Math.hypot(dx, dz) / 0.18);
-      for (let i = 0; i < n; i++) {
-        p = slideMove(p, dx / n, dz / n, y);
-        const next = walkingHeight(...p, y);
-        assert.ok(Math.abs(next - y) < 0.16);
-        y = next;
-        peak = Math.max(y, peak);
-      }
-      assert.ok(Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.001);
-    }
+    const { peak, y } = walkFloors(a, b, 0, 0);
     assert.equal(peak, 6.6);
     assert.equal(y, 0);
   }
@@ -143,5 +126,40 @@ test("东厅向南进门后左转到双电梯，各层候梯厅可往返走廊",
         assert.ok(canWalkSegment(route[j - 1], route[j], y));
     }
   }
-  for (const y of [-3, 1.6, 9.9]) assert.equal(liftAt13(...liftPoint, y), 0);
+  for (const y of [-3, 1.6, 23.1]) assert.equal(liftAt13(...liftPoint, y), 0);
+});
+
+function walkFloors(a, b, start, end) {
+  let p = a,
+    y = start,
+    peak = start;
+  const route = routeBetween(a, b, start, end);
+  assert.ok(route);
+  for (const q of route.slice(1)) {
+    assert.ok(canWalkSegment(p, q, y));
+    const dx = q[0] - p[0],
+      dz = q[1] - p[1],
+      n = Math.ceil(Math.hypot(dx, dz) / 0.18);
+    for (let i = 0; i < n; i++) {
+      p = slideMove(p, dx / n, dz / n, y);
+      const next = walkingHeight(...p, y);
+      assert.ok(Math.abs(next - y) < 0.16);
+      y = next;
+      peak = Math.max(y, peak);
+    }
+    assert.ok(Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.001);
+  }
+
+  return { peak, y };
+}
+test("四至七层暂按三层布局，两翼楼梯可逐层往返且七层封顶", () => {
+  assert.equal(levels.length, 7);
+  for (let f = 3; f < 7; f++) assert.deepEqual(rooms[f], rooms[2]);
+  for (const x of [401, 495]) {
+    const p = [x, 191],
+      top = levels[6];
+    assert.equal(walkFloors(p, p, 0, top).y, top);
+    assert.equal(walkFloors(p, p, top, 0).y, 0);
+    assert.equal(inside13(x, 191, 23.1), false);
+  }
 });

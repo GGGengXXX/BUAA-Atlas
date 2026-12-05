@@ -1,9 +1,9 @@
 /** 贡献者提供的三层示意图和东厅照片。仅公共空间，尺寸、楼梯坡度及西厅为估算。
- * 与专属立面共用校园米坐标，室外门洞上方只有三层连通。 */
+ * 与专属立面共用校园米坐标，三层起跨门洞连通，四至七层暂沿用三层布局，待现场核对。 */
 export type Point = [number, number];
 export const verified = false;
 export const H = 3.3;
-export const levels = [0, H, 2 * H];
+export const levels = Array.from({ length: 7 }, (_, f) => f * H);
 export const halls = [416, 479];
 export const spines = [401, 495];
 // 从庭院向南进东厅，左手为东，梯门朝南，与朝北的寝室门相对。两台并列，候梯厅尺寸按现场示意图估算。
@@ -25,7 +25,7 @@ export const outside: Point = [479, 179.5];
 export type Rect = [number, number, number, number];
 export const rooms: Rect[][] = levels.map((_, f) => {
   const r: Rect[] =
-    f === 2
+    f >= 2
       ? [[393, 505, 189.8, 192.2]]
       : [
           [393, 441.45, 189.8, 192.2],
@@ -45,7 +45,7 @@ export const rooms: Rect[][] = levels.map((_, f) => {
   return r;
 });
 export const stairs = spines.flatMap((x) =>
-  [0, 1].map((f) => ({ x: x + (f ? 3.1 : -3.1), f })),
+  levels.slice(0, -1).map((_, f) => ({ x: x + (f % 2 ? 3.1 : -3.1), f })),
 );
 export const riseAt = (z: number) =>
   Math.max(0, Math.min(1, (189.8 - z) / 4.7));
