@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>逐栋实景对照 · 北航漫游</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/styles/comparison.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <a href="./">← 北航漫游</a>
+      <span>学院路校区</span>
+    </header>
+    <main>
+      <header class="title">
+        <div><h1>逐栋实景对照</h1><p id="inventory"></p></div>
+      </header>
+      <div class="workspace">
+        <aside aria-label="楼栋目录">
+          <label for="query">查找楼栋</label>
+          <input id="query" type="search" placeholder="名称或地图编号" />
+          <label for="coverage">实景覆盖</label>
+          <select id="coverage">
+            <option value="">全部楼栋</option>
+            <option value="direct">立面实拍</option>
+            <option value="context">组团或局部可见</option>
+            <option value="map">轮廓资料</option>
+          </select>
+          <div id="list" aria-label="筛选结果"></div>
+        </aside>
+        <article aria-labelledby="building-title">
+          <header class="building">
+            <div><p id="evidence"></p><h2 id="building-title"></h2><p id="dimensions"></p></div>
+            <label class="view-label" for="view">模型机位<select id="view"></select></label>
+          </header>
+          <div class="pair">
+            <figure>
+              <figcaption><span>Atlas 模型</span><button type="button" id="download" disabled>保存取景</button></figcaption>
+              <div class="frame model">
+                <canvas id="model" width="960" height="720" hidden></canvas>
+                <img id="model-preview" alt="校园模型的固定机位截图" hidden />
+                <p id="model-status" role="status">正在准备校园模型…</p>
+              </div>
+              <p class="credit" id="camera"></p>
+            </figure>
+            <figure>
+              <figcaption><label for="photo">实景来源</label><select id="photo"></select></figcaption>
+              <div class="frame original" id="original"></div>
+              <p class="credit"><span id="source-credit"></span><a id="source" target="_blank" rel="noopener"></a></p>
+            </figure>
+          </div>
+          <footer id="footnotes" class="footnotes"></footer>
+        </article>
+      </div>
+    </main>
+    <script type="module" src="./src/comparison.js"></script>
+  </body>
+</html>

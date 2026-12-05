@@ -1,15 +1,13 @@
 import * as T from "three";
 import { buildings } from "../data/geography.js";
 
-// Geometry is original. Footprints and entrance nodes © OpenStreetMap contributors (ODbL).
-// BUAA campus directory confirms the shop occupies the eastern ground floor of Heyi:
-// https://www.buaa.edu.cn/info/1065/1759.htm (also shows racks, cases and blue pallets).
-// BUAA's 2021 photo pair explicitly captioned 学院路校区南区宿舍楼、合一楼 shows
-// Heyi's inset three-light windows, louvre and silver letters and the compound-curved
-// white canopy and blue identification on Student Dormitory 7. Scroll to the historical
-// section: https://www.sohu.com/a/492156174_434501
-// Entrances use the surveyed nodes. Window pitches, sign positions and interior displays
-// are approximations. The model does not assume an entrance in the untagged south wall.
+// 西侧浅砂色墙垛、横向窗带和门廊见北航 2025 年拍摄的展销现场：
+// https://news.buaa.edu.cn/info/1002/66110.htm
+// 三联窗、百叶和银白字，以及学生 7 公寓门楣见校方 2021 年照片：
+// https://www.sohu.com/a/492156174_434501
+// 迎新指南分别拍到东西两面的不同门厅：https://www.sohu.com/a/337933978_773872
+// 物美货架参考 https://www.buaa.edu.cn/info/1065/1759.htm
+// 墙垛、窗宽和门廊进深为照片估算，建筑轮廓和入口沿用 OSM。
 const heyi = buildings.find((b) => b.id === "190427810");
 const height = heyi.height;
 const eastDoors = [
@@ -86,7 +84,7 @@ export function addHeyiComplex(scene) {
       }
       return;
     }
-    if (color === stone && w > 6) {
+    if (wallFinishes.has(color) && w > 6) {
       const n = Math.ceil(w / 5);
       for (let i = 0; i < n; i++)
         block(f, t + ((i + 0.5) / n - 0.5) * w, d, y, w / n, depth, h, color);
@@ -95,7 +93,7 @@ export function addHeyiComplex(scene) {
     const [x, z] = f.at(t, d);
     const target = transparent
       ? glass
-      : color === stone
+      : wallFinishes.has(color)
         ? cladding
         : windowColors.has(color)
           ? windowGlass
@@ -130,7 +128,13 @@ export function addHeyiComplex(scene) {
     ctx.shadowOffsetX = 1.8;
     ctx.shadowOffsetY = 3;
     ctx.fillStyle = ink;
-    ctx.fillText(title, c.width / 2, c.height * 0.51, c.width * 0.94);
+    if (title === "合一楼") {
+      [...title].forEach((character, i) => {
+        ctx.fillText(character, c.width * (0.23 + 0.27 * i), c.height * 0.51);
+      });
+    } else {
+      ctx.fillText(title, c.width / 2, c.height * 0.51, c.width * 0.94);
+    }
     const texture = new T.CanvasTexture(c);
     texture.colorSpace = T.SRGBColorSpace;
     const mesh = new T.Mesh(
@@ -148,9 +152,11 @@ export function addHeyiComplex(scene) {
     group.add(mesh);
   }
   const trim = "#222930",
-    reveal = "#626974",
-    stone = "#a6a8ac",
-    mortar = "#95999b";
+    reveal = "#666d75",
+    stone = "#a4a4a7",
+    sand = "#c7b79a",
+    mortar = "#85858a";
+  const wallFinishes = new Set([stone, sand]);
   const windowColors = new Set([
     "#6c8290",
     "#82929d",
@@ -161,8 +167,7 @@ export function addHeyiComplex(scene) {
   function windowBay(f, t, y, w, h, index) {
     block(f, t, 0.007, y, w + 0.12, 0.09, h + 0.12, reveal);
     block(f, t, 0.07, y, w, 0.09, h, trim);
-    // Beihang's close-up shows three dark mullioned lower lights with three
-    // transoms above them; a louvred ventilator replaces selected transoms.
+    // 深色三联窗的横档略高于窗腰，部分上悬窗改用金属百叶。
     const pane = w / 3,
       bottom = h * 0.71,
       top = h - bottom;
@@ -202,7 +207,7 @@ export function addHeyiComplex(scene) {
             "#858888",
           );
     }
-    block(f, t, 0.13, y - h / 2 - 0.058, w + 0.17, 0.25, 0.105, "#babbbc");
+    block(f, t, 0.08, y - h / 2 - 0.023, w + 0.1, 0.17, 0.046, "#aaa9ad");
   }
   const wallFaces = heyi.points.map((p, i) =>
     frame(p, heyi.points[(i + 1) % heyi.points.length]),
@@ -214,7 +219,16 @@ export function addHeyiComplex(scene) {
   const west = wallFaces[0],
     south = wallFaces[1],
     north = wallFaces[4];
-  function frontage(f, doors) {
+  // 校方照片可见浅砂色凸墙垛与相邻的通高深玻璃竖带。
+  const westPiers = [
+    { t: 19.8, width: 5.1, glassSide: -1 },
+    { t: 86.6, width: 5.1, glassSide: 1 },
+  ];
+  const eastPiers = [
+    { t: 17.4, width: 4.8, glassSide: 1 },
+    { t: 75.8, width: 4.8, glassSide: -1 },
+  ];
+  function frontage(f, doors, piers = []) {
     const entries = doors
       .map((entry) => ({
         ...entry,
@@ -227,16 +241,18 @@ export function addHeyiComplex(scene) {
     function fillGround(left, right) {
       if (right <= left) return;
       block(f, (left + right) / 2, -0.12, 1.55, right - left, 0.24, 3.1, stone);
+      for (const { t, width } of piers) {
+        const a = Math.max(left, t - width / 2);
+        const b = Math.min(right, t + width / 2);
+        if (b > a) block(f, (a + b) / 2, 0.29, 1.55, b - a, 0.58, 3.1, sand);
+      }
       const n = Math.floor((right - left) / 4.9);
-      for (let j = 0; j < n; j++)
-        windowBay(
-          f,
-          left + ((j + 0.5) * (right - left)) / n,
-          1.72,
-          Math.min(3.15, (right - left) / n - 0.95),
-          1.72,
-          j + 1,
-        );
+      for (let j = 0; j < n; j++) {
+        const t = left + ((j + 0.5) * (right - left)) / n;
+        const w = Math.min(3.15, (right - left) / n - 0.95);
+        if (piers.some((pier) => Math.abs(t - pier.t) < (pier.width + w) / 2)) continue;
+        windowBay(f, t, 1.72, w, 1.72, j + 1);
+      }
     }
     for (const e of entries) {
       fillGround(start, e.t - e.half);
@@ -266,7 +282,12 @@ export function addHeyiComplex(scene) {
     const n = Math.round(f.length / 4.8),
       pitch = f.length / n;
     for (let col = 0; col < n; col++) {
-      const x = (col + 0.5) * pitch;
+      const x = (col + 0.5) * pitch + (piers.length ? (col % 2 ? -0.39 : 0.39) : 0);
+      // 砂色墙垛与玻璃竖带自成窗格，不叠加普通外墙窗口。
+      if (piers.some(({ t, width, glassSide }) =>
+        Math.abs(x - t) < width / 2 + 1.5 ||
+        Math.abs(x - t - glassSide * (width / 2 + 2.1)) < 3.5,
+      )) continue;
       for (let level = 1; level < 4; level++)
         windowBay(
           f,
@@ -290,6 +311,7 @@ export function addHeyiComplex(scene) {
     }
     for (const y of [3.21, 6.53, 9.82, 12.95])
       block(f, f.length / 2, 0.018, y, f.length, 0.034, 0.027, mortar);
+    for (const pier of piers) stairTower(f, pier);
     for (const e of entries) {
       // Anchor each opening to the recorded door on even the slightly bent east wall.
       const at = f.at(e.t),
@@ -297,6 +319,48 @@ export function addHeyiComplex(scene) {
       const outward = east === f ? gap : 0;
       buildEntrance(f, e.t, outward, e.half, e.market);
     }
+  }
+  function stairTower(f, { t, width, glassSide }) {
+    const base = 3.1;
+    const top = height + 1.05;
+    block(f, t, 0.29, (base + top) / 2, width, 0.58, top - base, sand);
+    block(f, t, 0.30, top, width + 0.10, 0.65, 0.11, "#b3a58f");
+    for (const y of [4.24, 6.49, 8.72, 10.94, 13.02]) {
+      block(f, t, 0.586, y - 0.62, width, 0.01, 0.022, "#9d8e78");
+      for (const offset of [-0.97, 0.97]) {
+        block(f, t + offset, 0.594, y, 0.87, 0.028, 0.69, trim);
+        block(f, t + offset, 0.612, y, 0.76, 0.027, 0.59, "#758994");
+      }
+    }
+    const glazedWidth = 4.2;
+    const glazing = t + glassSide * (width + glazedWidth) / 2;
+    block(f, glazing, 0.10, (height + base) / 2, glazedWidth, 0.29, height - base, trim);
+    const rowHeight = (height - base) / 10;
+    for (let row = 0; row < 10; row++) {
+      const y = base + (row + 0.5) * rowHeight;
+      for (const s of [-1, 1])
+        block(f, glazing + s * glazedWidth / 4, 0.256, y,
+          glazedWidth / 2 - 0.075, 0.026, rowHeight - 0.082,
+          row % 3 ? "#6c8290" : "#758994");
+    }
+    if (f === west) {
+      // 西侧凹带在窄混凝土托板上布置空调外机。
+      const service = t - glassSide * (width / 2 - 0.56);
+      block(f, service, 0.585, 8.25, 0.9, 0.025, 9.6, "#625f5b");
+      for (const y of [4.73, 7.92, 11.23]) {
+        block(f, service, 0.677, y - 0.3, 0.91, 0.21, 0.1, "#99958e");
+        block(f, service, 0.7, y, 0.64, 0.23, 0.47, "#bcbeb9");
+        block(f, service, 0.819, y, 0.34, 0.025, 0.34, "#767d7b");
+      }
+    }
+  }
+  function westPorch(t, half) {
+    // 矩形石色门廊罩在既有门洞外，柱脚贴靠门洞两侧。
+    const depth = 1.52;
+    block(west, t, depth / 2, 3.14, half * 2 + 0.96, depth, 0.27, sand);
+    block(west, t, depth - 0.02, 2.98, half * 2 + 0.95, 0.16, 0.29, "#bca98b");
+    for (const s of [-1, 1])
+      block(west, t + s * (half + 0.21), depth - 0.13, 1.48, 0.35, 0.39, 2.96, sand);
   }
   function glazedDoor(f, t, d, w, h) {
     for (const a of [-w / 2, 0, w / 2])
@@ -475,10 +539,12 @@ export function addHeyiComplex(scene) {
       }
     }
   }
-  frontage(east, eastDoors);
-  frontage(west, westDoors);
+  frontage(east, eastDoors, eastPiers);
+  frontage(west, westDoors, westPiers);
   frontage(south, []);
   frontage(north, []);
+  westPorch(west.along(westDoors[1].point), 2.55);
+  sign(west, 56, 0.21, 9.85, 7.75, 1.25, "合一楼", "#eeefeb");
   sign(
     east,
     east.along(eastDoors[0].point),
@@ -486,7 +552,7 @@ export function addHeyiComplex(scene) {
     6.52,
     7.55,
     1.15,
-    "合 一 楼",
+    "合一楼",
     "#eeefeb",
   );
   // Flat roof is supported by the actual OSM shell; no duplicate upper store.

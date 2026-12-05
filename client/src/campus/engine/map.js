@@ -1,6 +1,6 @@
 import { startSoloBasketball } from "../../basketball/solo-play.js";
 import { planBuildings, markOverhead } from "../places/main/main-passages.js";
-import { neighborhoodViews } from "../data/neighborhoods.js";
+import { neighborhoodMapViews } from "../data/neighborhoods.js";
 import { startWalking } from "./walk.js";
 import { mountTransportPicker } from "./transport-picker.js";
 import { bounds, buildings, stops, projection } from "../data/geography.js";
@@ -81,7 +81,7 @@ export function startMap({
     stopLookup = new Map(stops.map((s) => [s.id, s]));
   const mappedPlaces = [
     ...stops,
-    ...neighborhoodViews.map((place) => ({
+    ...neighborhoodMapViews.map((place) => ({
       ...place,
       x: place.labelPoint?.[0] ?? place.point[0],
       y: place.labelPoint?.[1] ?? place.point[1],

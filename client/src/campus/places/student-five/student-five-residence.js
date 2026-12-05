@@ -10,6 +10,7 @@ const trim = "#36566b", steel = "#9daeb2", oak = "#c7915c";
 const wallH = 2.77;
 const deck = "#a5a6a0";
 const blanket = ["#517f89", "#b2765c", "#7c8b9f", "#799479"];
+const curtain = ["#b9c5b1", "#e1d1ac", "#a5bac6"];
 const signCols = 6, signRows = Math.ceil(fiveRooms.length / signCols);
 const font = '"PingFang SC", "Microsoft YaHei", sans-serif';
 const boxGeometry = new T.BoxGeometry();
@@ -177,13 +178,25 @@ export function addFiveResidence(scene) {
       index % 2 ? "#8d8273" : "#748b84");
 
     lamp(r.center, north ? 3.73 : 10.55, 1.5);
-    for (const pane of r.panes) {
+    const curtainParts = [];
+    for (const [side, pane] of r.panes.entries()) {
       const paneW = pane.right - pane.left, paneU = (pane.left + pane.right) / 2;
       glass.push([paneU, 1.44, r.balcony, paneW, 2.23, 0.025, "#9fc7ce"]);
       add(paneU, 0.28, r.balcony, paneW, 0.37, 0.12, green);
       add(paneU, 2.59, r.balcony, paneW, 0.10, 0.12, trim);
       add(paneU, 1.38, r.balcony, 0.054, 2.35, 0.095, trim);
+      // 窗帘收在固定侧窗外沿，阳台门洞和视线仍留出净宽。
+      const inRoom = r.balcony + (north ? 0.10 : -0.10);
+      const outer = side === 0 ? pane.left : pane.right;
+      const direction = side === 0 ? 1 : -1;
+      const pulled = Math.min(paneW * (0.29 + (index % 3) * 0.065), 0.28);
+      curtainParts.push([paneU, 2.52, inRoom, paneW, 0.024, 0.032, steel]);
+      for (let fold = 0; fold < 4; fold++) {
+        curtainParts.push([outer + direction * pulled * (fold + 0.5) / 4, 1.50, inRoom,
+          pulled / 4, 1.92, fold % 2 ? 0.042 : 0.064, curtain[index % curtain.length]]);
+      }
     }
+    solid.push(...curtainParts);
     for (const u of [r.center - 0.75, r.center + 0.75])
       add(u, 1.37, r.balcony, 0.057, 2.60, 0.115, trim);
     add(r.center, 2.59, r.balcony, 1.56, 0.10, 0.12, trim);
@@ -200,10 +213,23 @@ export function addFiveResidence(scene) {
       frame(u, 1.78, z, 0.96, 0.12, 1.86, "#e9dfc6");
       frame(u, beddingHeight - 0.038, z - 0.18, 0.96, 0.076, 1.43, textile);
       frame(u, 1.89, z + 0.63, 0.62, 0.10, 0.36, "#f7e9cf");
+      frame(u, 1.901, z + 0.40, 0.92, 0.017, 0.055, "#ded2b9");
       frame(u + inside * 0.52, 1.97, z + 0.23, 0.054, 0.13, 1.36, trim);
       for (const dz of [-0.85, 0.85]) frame(u, 1.98, z + dz, 1.02, 0.12, 0.058, trim);
-      // Desk, drawer bank, chair and a short ladder are distinct volumes.
+      // 台灯和书籍放在桌面靠墙端，保持座椅、梯子和交互位置外露。
       frame(u - inside * 0.12, 0.72, z + 0.10, 0.79, 0.07, 1.47, oak);
+      const lampU = u - inside * 0.29;
+      const lampV = z + (slot < 2 ? -0.46 : 0.48);
+      const booksV = z + (slot < 2 ? 0.48 : -0.43);
+      frame(lampU, 0.77, lampV, 0.19, 0.026, 0.15, trim);
+      frame(lampU, 0.93, lampV - 0.03, 0.027, 0.30, 0.027, trim);
+      frame(lampU + inside * 0.038, 1.08, lampV, 0.16, 0.048, 0.13, textile);
+      frame(lampU + inside * 0.038, 1.053, lampV, 0.106, 0.012, 0.09, "#f5ead0");
+      frame(u - inside * 0.26, 0.776, booksV, 0.23, 0.035, 0.29, "#a76e59");
+      frame(u - inside * 0.22, 0.808, booksV + 0.03, 0.20, 0.030, 0.25, "#e8dcc1");
+      for (let book = 0; book < 3; book++)
+        frame(u - inside * (0.23 + book * 0.065), 0.855 + (book % 2) * 0.022, booksV + 0.24,
+          0.055, 0.20 + (book % 2) * 0.044, 0.13, blanket[(book + slot) % blanket.length]);
       frame(u - inside * 0.30, 0.34, z + 0.55, 0.37, 0.68, 0.42, "#ae805e");
       for (const y of [0.16, 0.32, 0.49]) frame(u - inside * 0.10, y, z + 0.55, 0.025, 0.038, 0.18, trim);
       add(chair.u, chair.height - 0.0285, chair.v, 0.43 * transverse, 0.057, 0.43, textile);
@@ -222,11 +248,14 @@ export function addFiveResidence(scene) {
       const y = fiveResidenceHeight(level);
       const depth = Math.abs(r.balcony - inner);
       exterior.push([r.center, y - 0.079, (inner + r.balcony) / 2, width - 0.19, 0.15, depth, deck]);
+      exterior.push([r.center, y - 0.11, edge, width - 0.24, 0.059, 0.10, "#80949d"]);
       exterior.push([r.center, y + 0.96, edge, width - 0.56, 0.068, 0.09, trim]);
+      exterior.push([r.center, y + 0.998, edge, width - 0.52, 0.020, 0.106, "#79939d"]);
       exterior.push([r.center, y + 0.23, edge, width - 0.56, 0.065, 0.08, steel]);
       for (let k = 0; k < 10; k++)
         exterior.push([r.left + 0.31 + (k / 9) * (width - 0.62), y + 0.59, edge, 0.045, 0.74, 0.048, steel]);
       const backdrop = (balconyInteriors[level] ||= []);
+      backdrop.push(...curtainParts.map(([u, localY, v, w, h, d, tint]) => [u, y + localY, v, w, h, d, tint]));
       const recess = r.balcony + (north ? 2.66 : -2.66);
       const innerV = (r.balcony + recess) / 2;
       backdrop.push([r.center, y - 0.07, innerV, width, 0.14, 2.66, deck],
