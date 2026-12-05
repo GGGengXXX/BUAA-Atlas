@@ -188,7 +188,9 @@ export function addTeachingThree(scene) {
       }
     }
   }
-  // Canopy and six independent piers above a walkable granite landing.
+  // 校方竣工照中六柱支承独立的翘角檐，额枋下可见成对的浅色短托。
+  // 门廊尺寸用 17.1 米主体檐高和实拍估算。
+  // https://www.thepaper.cn/newsDetail_forward_34327133
   box(0, 0.232, -2.51, 23.4, 0.464, 7.22, "#adab9e");
   for (let i = 0; i < 3; i++)
     box(
@@ -201,9 +203,13 @@ export function addTeachingThree(scene) {
       "#c1bbaa",
     );
   for (const u of piers) {
-    box(u, 3.42, -0.91, 0.8, 5.92, 0.82, edge);
+    box(u, 3.64, -0.91, 0.8, 6.36, 0.82, edge);
     box(u, 0.59, -0.91, 1.01, 0.22, 1.06, shade);
-    box(u, 6.17, -0.91, 1.0, 0.26, 1.04, ochre);
+    box(u, 6.61, -0.91, 1.0, 0.26, 1.04, edge);
+    for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
+      const reach = 0.24 + row * 0.16;
+      box(u + side * (0.8 + reach) / 2, 6.31 + row * 0.14, -0.78, reach, 0.14, 1.04, edge);
+    }
   }
   for (const u of [-4.37, 0, 4.37]) {
     box(u, 3.34, -6.025, 3.55, 5.53, 0.23, "#b7a186");
@@ -216,11 +222,20 @@ export function addTeachingThree(scene) {
     }
     box(u, 3.75, -5.69, 3.12, 0.19, 0.165, edge);
   }
-  box(0, 6.42, -2.85, 23.6, 0.41, 7.49, ochre);
-  box(0, 6.71, -2.85, 23.95, 0.25, 7.82, edge);
-  box(0, 6.91, -2.85, 24.26, 0.12, 8.08, "#706e60");
-  for (let i = -25; i <= 25; i++)
-    box(i * 0.46, 6.24, 0.52, 0.2, 0.34, 0.63, "#b29368");
+  box(0, 6.97, -2.85, 22.35, 0.47, 7.34, edge);
+  box(0, 7.36, -2.85, 22.5, 0.21, 7.56, "#645646");
+  for (let i = -11; i <= 11; i++) {
+    const u = i * 0.95;
+    box(u, 7.28, 0.87, 0.46, 0.165, 0.54, edge);
+    box(u, 7.13, 0.83, 0.25, 0.18, 0.49, edge);
+  }
+  for (let i = -25; i <= 25; i++) {
+    const u = i * 0.466;
+    const lift = 0.032 * Math.max(0, Math.abs(u) - 8.8) ** 2;
+    box(u, 7.52 + lift, -2.85, 0.468, 0.22, 7.94, edge);
+    box(u, 7.43 + lift, 1.16, 0.205, 0.19, 0.19, "#674e3a");
+    box(u, 7.67 + lift, 1.18, 0.468, 0.10, 0.21, "#dfd7c4");
+  }
   sign(group, "三号楼", 6.52, 3.12, -0.478, 0.46, 1.66);
   // Reflections run vertically through individual sash panes. The texture atlas
   // introduces subdued, repeatable variation across the elevation.

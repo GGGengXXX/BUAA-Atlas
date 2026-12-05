@@ -3,8 +3,13 @@ import { teachingFloor } from "../places/teaching/teaching-blocks.js";
 import { zhixingFloor } from "../places/zhixing/zhixing-plan.js";
 import { axisPlatformFloor } from "../places/axis/axis-refinements.js";
 import { newMainFloor } from "../places/newmain/newmain-stairs.js";
+import {
+  newMainConcourseContains, newMainConcourseFloorAtHeight, newMainConcourseHeight,
+} from "../places/newmain/newmain-concourse.js";
 import { mainFloor, mainFrontSteps } from "../places/main/main-front-plan.js";
 import { libraryApproachHeight } from "../places/library-frontage.js";
+import { sportsApproachFloor } from "../places/sports-detail.js";
+import { museumApproachHeight } from "../places/museum-access.js";
 import { fiveFloor } from "../places/student-five/student-five-market-plan.js";
 import { fiveLobbyFloor } from "../places/student-five/student-five-lobby.js";
 import { zoneAt } from "./zones.js";
@@ -45,6 +50,8 @@ export function walkingHeight(x, z, previousY = 0) {
   if(dorm!==null)return dorm;
   const zone = zoneAt(x, z, previousY);
   if (zone) return zone.floorAt(x, z);
+  const concourse = newMainConcourseFloorAtHeight(previousY);
+  if (concourse && newMainConcourseContains(x, z, concourse)) return newMainConcourseHeight(concourse);
   const stair = fiveStairHeight(x, z, previousY);
   if (stair !== null) return stair;
   const residence = fiveResidenceLevel(previousY);
@@ -62,6 +69,8 @@ export function walkingHeight(x, z, previousY = 0) {
     teachingFloor(x, z),
     zhixingFloor(x, z),
     libraryApproachHeight(x, z),
+    sportsApproachFloor(x, z, previousY),
+    museumApproachHeight(x, z),
     newMainFloor(x, z, previousY),
   );
   for (const tread of heightFields) {

@@ -84,15 +84,18 @@ const courtTrees = [-1, 1].flatMap((side) => [
 ]);
 // The two tree rows leave the crossings and the central entrance axis clear.
 const streetTrees = [
-  -102, -89, -76, -62, -49, -36, -24, -9, 17, 31, 45, 58, 78, 91, 104,
+  -102, -89, -76, -62, -49, -36, -29, 29, 39, 49, 58, 78, 91, 104,
 ].flatMap((u) => [-30.65, -19.1].map((v) => ({ u, v, w: 0.84, d: 0.84 })));
+// 校园南路实景中，门洞两侧近处树冠越过路缘，但中央通路完全可见。
+const entryTrees = [-39, -26, 24, 36].map((u, i) =>
+  ({ u, v: [3.8, 3.2, 1.4, 5.0][i], w: 1.1, d: 1.1, mature: true }));
 const forecourtSeats = [18, 24.5, 31].map((u) => ({
   u,
   v: 0.8,
   w: 4.7,
   d: 1.05,
 }));
-const obstacles = [...beds, ...courtTrees, ...streetTrees, ...forecourtSeats];
+const obstacles = [...beds, ...courtTrees, ...streetTrees, ...entryTrees, ...forecourtSeats];
 export function replacesNewMainTree(x, z) {
   const [u, v] = local(x, z);
   return (
@@ -146,6 +149,32 @@ export function bridgeToDeck(p, level) {
       newMainTopLanding,
     ];
   return [p, world(u, midV), world(0, midV), newMainTopLanding];
+}
+
+// 在二层选择花池之间的横向通道接入中轴，同时保留桥下的同一平面坐标。
+export function newMainDeckPath(p, level, clear) {
+  if (level < deckTop - 0.24 || newMainFloor(...p, level) !== deckTop) return null;
+  const [u, v] = local(...p);
+  const bridge = bridgeToDeck(p, level);
+  const side = Math.sign(u) * 27.3;
+  const options = bridge ? [bridge] : [[p, world(0, v), newMainTopLanding]];
+  if (!bridge && onDeck(u, v)) {
+    for (const across of [62.4, 76.7, 91, 103.4, 117.6]) {
+      options.push([p, world(u, across), world(0, across), newMainTopLanding]);
+      options.push([p, world(side, v), world(side, across), world(0, across), newMainTopLanding]);
+    }
+  }
+  const distance = (points) => points.slice(1).reduce((sum, [x, z], i) =>
+    sum + Math.hypot(x - points[i][0], z - points[i][1]), 0);
+  return options.sort((a, b) => distance(a) - distance(b)).find((points) =>
+    points.slice(1).every((point, i) => clear(points[i], point, deckTop))) ?? null;
+}
+
+export function newMainStairPath(p, level) {
+  if (level <= 0 || level >= deckTop || newMainFloor(...p, level) !== level) return null;
+  const [u, v] = local(...p);
+  if (v < 0 || v > topLandingStart || Math.abs(u) > halfWidth) return null;
+  return [p, world(0, v), newMainNorthFoot];
 }
 export function drawNewMainPlan(ctx) {
   const outline = (points, fill) => {
@@ -517,7 +546,8 @@ export function addNewMainStairs(scene) {
     topEnd - topLandingStart,
     "#c0bcaa",
   );
-  patch(-halfWidth, halfWidth, topLandingStart, topEnd, deckTop + 0.003);
+  // 二层平台 1 实拍中，大台阶的上平台和中央广场连续铺设同一方格石材。
+  gridPatch(-halfWidth, halfWidth, topLandingStart, topEnd, deckTop + 0.016);
   // Inclined concrete parapets and a stainless handrail at either side.
   for (const side of [-1, 1]) {
     const x = side * (halfWidth + 0.13),
@@ -672,8 +702,8 @@ export function addNewMainStairs(scene) {
   for (const b of beds) {
     const side = Math.sign(b.u),
       inner = b.u - side * (b.w / 2 - 1.1);
-    box(b.u, deckTop + 0.12, b.v, b.w, 0.24, b.d, "#a6ae99");
-    box(b.u, deckTop + 0.28, b.v, b.w - 0.24, 0.18, b.d - 0.24, "#a8c975");
+    box(b.u, deckTop + 0.10, b.v, b.w, 0.20, b.d, "#a5a18b");
+    box(b.u, deckTop + 0.23, b.v, b.w - 0.24, 0.10, b.d - 0.24, "#68824a");
     box(
       b.u,
       deckTop + 0.53,
@@ -681,7 +711,7 @@ export function addNewMainStairs(scene) {
       b.w - 1.2,
       0.43,
       0.68,
-      "#6ba364",
+      "#536b38",
     );
     const skyX = b.u - side * 1.6;
     box(skyX, deckTop + 0.45, b.v, 4.1, 0.24, 2.8, "#e0dfcd");
@@ -700,10 +730,12 @@ export function addNewMainStairs(scene) {
         1.08 - i * 0.24,
       );
   }
-  // Dark open frames sit over the corner of each end bed, clear of the aisle.
+  // 内庭旧照与二层平台全景可见钢架沿外侧栏杆布置，避开横向连桥口。
+  // https://commons.wikimedia.org/wiki/File:New_Main_Build.jpg
+  // https://www.720yun.com/vr/b9ejzgwnvv6?s=15110317
   for (const side of [-1, 1])
     for (const v of [68.4, 109.6]) {
-      const x = side * 22.4;
+      const x = side * 31.9;
       for (const dx of [-1.5, 1.5])
         for (const dz of [-1.5, 1.5])
           box(
@@ -713,47 +745,57 @@ export function addNewMainStairs(scene) {
             0.14,
             3.35,
             0.14,
-            "#344d60",
+            "#566262",
             metal,
           );
       for (const k of [-1.5, 1.5]) {
-        box(x + k, deckTop + 3.55, v, 0.16, 0.19, 3.16, "#344d60", metal);
-        box(x, deckTop + 3.55, v + k, 3.16, 0.19, 0.16, "#344d60", metal);
+        box(x + k, deckTop + 3.55, v, 0.16, 0.19, 3.16, "#566262", metal);
+        box(x, deckTop + 3.55, v + k, 3.16, 0.19, 0.16, "#566262", metal);
       }
     }
   for (const z of [65, 72.9, 81.1, 89.1, 93.5, 101.6, 105.5, 114, 120])
     box(0, deckTop + 0.031, z, 11.8, 0.018, 0.25, "#a7a899");
   // The apron opens directly onto the road between the two planted verges.
-  box(0, 0.003, -12.1, 17, 0.028, 20, "#48525d");
+  const driveP = [], driveUV = [];
+  tiled([[-28, -41.9], [28, -41.9], [28, -2.9], [-28, -2.9]],
+    0.029, driveP, driveUV, paving.entranceDrive.repeat);
+  surface(driveP, driveUV, new T.MeshLambertMaterial({ map: pavingTexture("entranceDrive"), side: T.DoubleSide }),
+    "北门洞路面");
+  for (let u = -26.5; u < 27; u += 3.15)
+    box(u, 0.031, -15.45, 1.62, 0.005, 0.12, "#dbd6c9");
   for (const side of [-1, 1]) {
-    box(side * 60, 0.034, -8.7, 102, 0.08, 9.7, "#bcc5ab");
-    box(side * 60, 0.091, -8.7, 101.4, 0.045, 9.1, "#9fc674");
-    box(side * 60, 0.19, -5.3, 99.7, 0.19, 0.7, "#76a778");
+    box(side * 67, 0.034, -8.7, 79, 0.08, 9.7, "#c5bda9");
+    box(side * 67, 0.091, -8.7, 78.4, 0.045, 9.1, "#83a35b");
+    box(side * 67, 0.19, -5.3, 76.7, 0.19, 0.7, "#658f57");
   }
   for (const { u, v, w, d } of forecourtSeats) {
     box(u, 0.47, v, w, 0.18, d, "#dddccc");
     for (const side of [-1, 1])
       box(u + side * w * 0.34, 0.21, v, 0.33, 0.4, d * 0.8, "#636d76");
   }
-  const crown = new T.IcosahedronGeometry(1, 0);
-  for (const { u, v } of [...courtTrees, ...streetTrees]) {
+  const crown = new T.IcosahedronGeometry(1, 1);
+  const crownClusters = [
+    [0, 5.95, 0, 3.20, "#4c742f"], [-1.25, 7.1, 0.06, 2.68, "#769547"],
+    [1.65, 6.64, -0.94, 2.4, "#5e8436"], [-2.06, 5.79, 0.27, 1.91, "#507537"],
+    [0.35, 7.21, 1.7, 2.25, "#7e9a49"], [1.55, 5.53, 1.12, 1.92, "#567c3c"],
+    [1.18, 8.05, 0.18, 2.17, "#7a994c"], [0.11, 8.33, -1.3, 1.95, "#769845"],
+  ];
+  for (const { u, v, mature } of [...courtTrees, ...streetTrees, ...entryTrees]) {
     box(u, 0.09, v, 2.35, 0.18, 2.35, "#babca9");
     box(u, 2.47, v, 0.58, 4.66, 0.58, "#7a6654");
-    for (const [x, y, z, r, tint] of [
-      [0, 5.4, 0, 3.8, "#498b79"],
-      [-0.9, 6.65, 0.2, 3.05, "#a3c867"],
-      [1.25, 6.3, -0.4, 2.6, "#b4d46b"],
-    ])
+    const spread = mature ? 1.46 : 1;
+    const height = (mature ? 1.52 : 0.91) + 0.24 * Math.abs(Math.sin(u + v));
+    for (const [x, y, z, r, tint] of crownClusters)
       place(
         crown,
         standard,
         tint,
-        u + x,
-        y,
-        v + z,
-        r,
-        r * 0.86,
-        r,
+        u + x * spread,
+        y * height,
+        v + z * spread,
+        r * spread,
+        r * 0.9 * height,
+        r * spread,
         0,
         v * 0.31,
         0,

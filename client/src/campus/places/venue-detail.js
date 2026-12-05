@@ -1,4 +1,7 @@
 import * as T from "three";
+import { buildings } from "../data/geography.js";
+import { paving, pavingTexture } from "../kit/paving.js";
+import { museumAccess, museumWestFrontage, scienceMuseumAccess } from "./museum-access.js";
 
 // See the source links next to each landmark. Dimensions below the OSM roof
 // line are reconstructed from photographs. Local +Z points out of a facade.
@@ -14,6 +17,26 @@ const bronze = "#554640",
   paleGlass = "#718995";
 const masonryColors = new Set([stone, light, ledge, "#ddcbb0", "#bfb09b"]);
 let slabMap;
+let scienceTiles;
+let graniteMap;
+function scienceTileMap() {
+  if (scienceTiles) return scienceTiles;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 64;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#f4eee9";
+  g.fillRect(0, 0, 128, 64);
+  g.fillStyle = "#81766f";
+  g.fillRect(0, 0, 128, 3.3);
+  g.fillRect(0, 0, 4.2, 64);
+  scienceTiles = new T.CanvasTexture(canvas);
+  scienceTiles.colorSpace = T.SRGBColorSpace;
+  scienceTiles.wrapS = scienceTiles.wrapT = T.RepeatWrapping;
+  scienceTiles.anisotropy = 4;
+  return scienceTiles;
+}
+
 function claddingMap() {
   if (slabMap) return slabMap;
   const c = document.createElement("canvas");
@@ -44,7 +67,7 @@ function claddingMap() {
   return map;
 }
 
-function createDetail(scene, name, x, z, yaw = 0) {
+function createDetail(scene, name, x, z, yaw = 0, ashlarBounce = 0) {
   const root = new T.Group();
   root.name = name;
   root.position.set(x, 0, z);
@@ -86,12 +109,13 @@ function createDetail(scene, name, x, z, yaw = 0) {
       normal.fromBufferAttribute(normals, k).applyNormalMatrix(normalMatrix);
       batch.pos.push(point.x, point.y, point.z);
       batch.norm.push(normal.x, normal.y, normal.z);
-      if (finish === "ashlar") {
+      if (finish === "ashlar" || finish === "scienceTile") {
         const horizontal = Math.abs(normal.y) > 0.68;
         const u = Math.abs(normal.x) > Math.abs(normal.z) ? point.z : point.x;
+        const [width, height] = finish === "scienceTile" ? [0.29, 0.155] : [2.6, 1.36];
         batch.uv.push(
-          (horizontal ? point.x : u) / 2.6,
-          (horizontal ? point.z : point.y) / 1.36,
+          (horizontal ? point.x : u) / width,
+          (horizontal ? point.z : point.y) / height,
         );
       }
       const reflection =
@@ -130,15 +154,25 @@ function createDetail(scene, name, x, z, yaw = 0) {
       geom.setAttribute("color", new T.Float32BufferAttribute(batch.color, 3));
       if (batch.uv.length)
         geom.setAttribute("uv", new T.Float32BufferAttribute(batch.uv, 2));
+      const masonry = surface === "ashlar";
+      const map = masonry ? claddingMap() : surface === "scienceTile" ? scienceTileMap() : null;
+      const bounce = masonry ? ashlarBounce : 0;
+      const translucent = surface === "vestibuleGlass";
       const mat = new T.MeshStandardMaterial({
         vertexColors: true,
-        map: surface === "ashlar" ? claddingMap() : null,
+        map,
+        emissive: bounce ? "#bfb29e" : 0,
+        emissiveMap: bounce ? map : null,
+        emissiveIntensity: bounce,
         roughness:
-          surface === "metal" ? 0.45 : surface === "glass" ? 0.3 : 0.92,
+          surface === "metal" ? 0.45 : surface === "glass" || translucent ? 0.3 : 0.92,
         metalness: surface === "metal" ? 0.38 : 0.05,
+        transparent: translucent,
+        opacity: translucent ? 0.45 : 1,
+        depthWrite: !translucent,
       });
       const m = new T.Mesh(geom, mat);
-      m.castShadow = surface !== "glass";
+      m.castShadow = surface !== "glass" && !translucent;
       m.receiveShadow = true;
       root.add(m);
     }
@@ -233,60 +267,121 @@ function flightOfSteps(d, center, w, back, count, rise, tread, shade) {
   }
 }
 
+function wallPanel(d, left, right, bottom, top, front, depth, color, finish) {
+  d.box((left + right) / 2, (bottom + top) / 2, front - depth / 2,
+    right - left, top - bottom, depth, color, finish);
+}
+
+function graniteApron(root, width, depth, x, z) {
+  const geometry = new T.PlaneGeometry(width, depth);
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, uv.getX(i) * width / paving.granite.repeat, uv.getY(i) * depth / paving.granite.repeat);
+  graniteMap ??= pavingTexture("granite");
+  const apron = new T.Mesh(geometry, new T.MeshStandardMaterial({ map: graniteMap, roughness: 1 }));
+  apron.rotation.x = -Math.PI / 2;
+  apron.position.set(x, 0.027, z);
+  apron.receiveShadow = true;
+  root.add(apron);
+}
+
+// 南立面拱券、窗间石柱与台阶按馆外实拍估算，门楣和玻璃使用同一张授权照片。
 // https://commons.wikimedia.org/wiki/File:Beijing_Air_and_Space_Museum.jpg
-// The museum opens onto the south walk, across from the new main building.
 function museum(scene, refresh) {
-  const d = createDetail(scene, "航空航天博物馆南立面", 848.35, 544.13, 0.0085);
-  const w = 58.8,
-    r = 5.15,
-    spring = 11.55;
-  // Full-height strip windows and stone piers frame a lower band of basement windows.
-  d.box(0, 11.1, 0.22, w, 21.9, 0.44, stone);
+  const { origin, yaw, threshold, door, landing, steps, ramp, cheek: sidewall } = museumAccess;
+  const d = createDetail(scene, "航空航天博物馆南立面", ...origin, yaw, 0.14);
+  const w = 58.91,
+    r = 4.92,
+    spring = 11.24,
+    portalHalfWidth = 9.72,
+    pierFront = 2.86;
+  // 两翼通高窗与腰线之下的基座窗各有窗洞，靠门廊的六层小窗退后一层石柱。
+  wallPanel(d, -w / 2, w / 2, 18.3, 22, 0.44, 0.58, stone);
+  wallPanel(d, -r, r, 0, threshold, 0.46, 0.58, stone);
   for (const side of [-1, 1]) {
+    function wingPanel(left, right, bottom, top, front = 0.44, depth = 0.58) {
+      wallPanel(d, ...[side * left, side * right].sort((a, b) => a - b),
+        bottom, top, front, depth, stone);
+    }
+    wingPanel(13.12, w / 2, 0, 1.18);
+    wingPanel(13.12, w / 2, 3.06, 3.85);
+    let end = 13.12;
     for (let i = 0; i < 5; i++) {
       const x = side * (14.02 + 3.35 * i);
-      d.box(x, 11.05, 0.49, 1.68, 14.42, 0.12, pane, "glass");
-      d.box(x, 11.05, 0.58, 0.09, 14.48, 0.12, bronze);
+      const center = Math.abs(x);
+      wingPanel(end, center - 0.84, 1.18, 3.06);
+      wingPanel(end, center - 0.84, 3.85, 18.3);
+      end = center + 0.84;
+      d.box(x, 11.075, 0.15, 1.68, 14.45, 0.10, pane, "glass");
+      d.box(x, 11.075, 0.25, 0.08, 14.45, 0.1, bronze);
       for (let j = 0; j < 7; j++)
-        d.box(x, 4.2 + j * 2.13, 0.62, 1.7, 0.105, 0.12, bronze);
-      d.box(x, 2.13, 0.48, 1.55, 1.82, 0.13, pane, "glass");
+        d.box(x, 4.2 + j * 2.13, 0.25, 1.68, 0.08, 0.1, bronze);
+      d.box(x, 2.12, 0.11, 1.68, 1.88, 0.1, pane, "glass");
+      d.box(x, 2.12, 0.18, 0.08, 1.88, 0.1, bronze);
     }
+    wingPanel(end, w / 2, 1.18, 3.06);
+    wingPanel(end, w / 2, 3.85, 18.3);
     d.box(side * 21.1, 3.42, 0.83, 16.7, 0.26, 1.16, light);
-    for (let i = 0; i < 6; i++)
-      d.box(
-        side * 11.25,
-        2.3 + 3.03 * i,
-        0.46,
-        2.67,
-        1.46,
-        0.14,
-        paleGlass,
-        "glass",
-      );
+    wingPanel(12.56, 13.12, 0, 18.3, 0.46, 1.56);
+    wingPanel(portalHalfWidth, portalHalfWidth + 0.12, 0, 18.3, 0.46, 1.56);
+    let sill = 0;
+    for (let i = 0; i < 6; i++) {
+      const width = 12.56 - portalHalfWidth - 0.12;
+      const x = side * (12.56 - width / 2),
+        y = 2.3 + 3.03 * i;
+      wingPanel(portalHalfWidth + 0.12, 12.56, sill, y - 0.73, -0.9);
+      d.box(x, y, -1.03, width, 1.46, 0.1, paleGlass, "glass");
+      d.box(x, y - 0.73, -0.89, width, 0.14, 0.29, ledge);
+      d.box(x, y, -0.97, 0.07, 1.46, 0.08, bronze);
+      d.box(x, y + 0.16, -0.97, width, 0.065, 0.08, bronze);
+      sill = y + 0.73;
+    }
+    wingPanel(portalHalfWidth + 0.12, 12.56, sill, 18.3, -0.9);
   }
   for (const [y, h, proj, paint] of [
-    [18.56, 0.34, 0.75, light],
-    [20.72, 0.2, 0.61, ledge],
-    [21.74, 0.28, 1.14, light],
+    [18.56, 0.34, 0.84, light],
+    [19.07, 0.23, 1.04, ledge],
+    [21.18, 0.24, 0.89, ledge],
+    [21.54, 0.29, 1.11, light],
+    [21.86, 0.27, 1.37, light],
   ])
     d.box(0, y, proj / 2, w + 0.18, h, proj, paint);
-  // Raised pier mass and sunken bronze-and-blue fanlight.
-  for (const s of [-1, 1]) {
-    d.box(s * 7.26, 6.01, 1.92, 4.22, 11.08, 3.42, stone);
-    d.box(s * 7.26, 11.42, 2.0, 4.57, 0.48, 3.6, light);
-    d.box(s * 7.26, 11.79, 2.09, 4.63, 0.16, 3.75, ledge);
-    for (let k = 0; k < 8; k++) {
-      d.box(s * 7.26, 2.05 + k * 1.17, 3.64, 4.2, 0.029, 0.02, ledge);
-      const joint = s * (k % 2 === 0 ? 6.48 : 7.99);
-      d.box(joint, 2.64 + k * 1.17, 3.642, 0.025, 1.12, 0.02, ledge);
-    }
+  for (let i = -8; i <= 8; i++) {
+    const x = i * 3.37;
+    d.box(x, 20.18, 0.51, 2.24, 0.88, 0.16, light);
+    d.box(x, 19.72, 0.58, 2.26, 0.08, 0.18, ledge);
   }
-  vault(d, 0, spring, 0.38, r, 9.37, 18.96, 3.24, stone);
-  archTrim(d, 0, spring, 3.59, r, 0.48, 0.19, light);
-  archTrim(d, 0, spring, 0.74, r - 0.57, 0.46, 0.17, ledge);
+  // 主拱的厚石券与内拱之间保留一圈独立的深色分格窗。
+  for (const s of [-1, 1]) {
+    const x = s * (r + portalHalfWidth) / 2, width = portalHalfWidth - r;
+    const columnHeight = spring - 0.36;
+    d.box(x, (threshold + columnHeight) / 2, (0.21 + pierFront) / 2, width, columnHeight - threshold, pierFront - 0.21, stone);
+    d.box(x, spring - 0.2, (0.21 + pierFront) / 2, width + 0.35, 0.48, pierFront + 0.04, light);
+    d.box(x, spring + 0.17, (0.21 + pierFront) / 2, width + 0.41, 0.16, pierFront + 0.17, ledge);
+  }
+  vault(d, 0, spring, 0.38, r, portalHalfWidth, 18.96, pierFront - 0.38, stone);
+  archTrim(d, 0, spring, pierFront - 0.015, r, 0.48, 0.19, light);
+  const inner = 3.48;
+  archTrim(d, 0, spring, 0.92, inner, 0.35, 0.43, light);
+  for (const s of [-1, 1]) {
+    d.box(s * (inner + 0.175), (spring + 1.31) / 2, 1.13, 0.35, spring - 1.31, 0.43, light);
+    for (const y of [3.7, 6.16, 8.62, 11.51])
+      d.box(s * 4.49, y, 1.055, 1.32, 0.18, 0.57, ledge);
+  }
+  for (let i = 1; i < 6; i++) {
+    const t = (Math.PI * i) / 6;
+    const x = Math.cos(t),
+      y = Math.sin(t);
+    d.rod(
+      [x * (inner + 0.27), spring + y * (inner + 0.27), 0.97],
+      [x * (r - 0.05), spring + y * (r - 0.05), 1.2],
+      0.104,
+      "#bfb09b",
+    );
+  }
   const fan = new T.Shape();
-  fan.moveTo(-r, -10.35);
-  fan.lineTo(r, -10.35);
+  fan.moveTo(-r, threshold - spring);
+  fan.lineTo(r, threshold - spring);
   fan.lineTo(r, 0);
   fan.absarc(0, 0, r, 0, Math.PI, false);
   fan.closePath();
@@ -295,12 +390,12 @@ function museum(scene, refresh) {
     const t = (i * Math.PI) / 8;
     d.rod(
       [Math.cos(t) * 1.1, spring + Math.sin(t) * 1.1, 0.74],
-      [Math.cos(t) * (r - 0.18), spring + Math.sin(t) * (r - 0.18), 0.74],
+      [Math.cos(t) * inner, spring + Math.sin(t) * inner, 0.74],
       0.055,
       bronze,
     );
   }
-  for (const rr of [1.21, 2.65, 4.26])
+  for (const rr of [1.21, 2.54])
     archTrim(d, 0, spring, 0.73, rr, 0.095, 0.07, bronze);
   const seal = new T.CircleGeometry(1.05, 36);
   d.add(seal, "#5b4e42", [0, spring, 0.9], [1, 1, 1], undefined, "metal");
@@ -315,53 +410,69 @@ function museum(scene, refresh) {
   emblem.lineTo(-0.13, 0.09);
   emblem.closePath();
   extrude(d, emblem, 0, spring, 0.93, 0.04, "#c5a76b");
-  for (let i = -3; i <= 3; i++)
-    d.box(i * 1.34, 6.42, 0.74, 0.085, 10.18, 0.1, bronze);
+  for (let i = -2; i <= 2; i++)
+    d.box(i * 1.19, 6.42, 0.74, 0.085, 10.18, 0.1, bronze);
   for (const y of [1.25, 4.84, 7.17, 9.33, spring])
-    d.box(0, y, 0.76, r * 2, 0.105, 0.12, bronze);
-  d.box(0, 5.33, 1.05, 8.08, 1.25, 0.82, bronze);
+    d.box(0, y, 0.76, inner * 2, 0.105, 0.12, bronze);
+  d.box(0, 5.33, 1.05, 7.61, 1.25, 0.82, bronze);
   sign(
     d.root,
     "航空航天博物馆",
     0,
     5.35,
     1.49,
-    7.52,
+    7.3,
     1.03,
     "#e2cfad",
     false,
     '"KaiTi","STKaiti",serif',
   );
-  for (let i = -2; i <= 2; i++) {
-    d.box(i * 1.45, 2.88, 0.86, 1.3, 2.95, 0.14, "#263945", "glass");
-    d.box(i * 1.45 + 0.43, 2.65, 0.99, 0.047, 0.54, 0.08, "#bba986", "metal");
+  for (let i = 0; i <= 6; i++) {
+    const x = door.center + door.width * (i / 6 - 0.5);
+    d.box(x, threshold + door.height / 2, door.outward, 0.09, door.height, 0.13, bronze, "metal");
+    if (i === 6) break;
+    const leaf = x + door.width / 12;
+    d.box(leaf, threshold + door.height / 2, door.outward - 0.10, door.width / 6 - 0.06, door.height, 0.09, "#263e5b", "glass");
+    d.box(leaf + (i % 2 ? -0.41 : 0.41), threshold + 1.13, door.outward + 0.11, 0.044, 0.48, 0.08, "#bba986", "metal");
   }
-  d.box(0, 19.13, 1.96, 19.18, 0.25, 3.78, light);
-  d.box(0, 0.65, 2.04, 17, 1.3, 3.68, stone);
-  flightOfSteps(d, 0, 16.6, 3.88, 8, 0.163, 0.35, "#9f9c91");
+  d.box(door.center, threshold + 2.3, door.outward, door.width, 0.10, 0.13, bronze, "metal");
+  d.box(0, 19.13, pierFront / 2, portalHalfWidth * 2 + 0.38, 0.25, pierFront + 0.24, light);
+  d.box(0, threshold / 2, (landing.back + landing.front) / 2, landing.halfWidth * 2,
+    threshold, landing.front - landing.back, stone);
+  flightOfSteps(d, 0, steps.width, landing.front, steps.count,
+    threshold / steps.count, steps.tread, "#9f9c91");
+  const cheek = new T.Shape();
+  cheek.moveTo(0, 0);
+  cheek.lineTo(sidewall.depth, 0);
+  cheek.lineTo(sidewall.depth, 0.45);
+  cheek.quadraticCurveTo(sidewall.depth, 0.67, 2.6, 0.7);
+  cheek.quadraticCurveTo(1.64, 0.77, 0.96, 1.43);
+  cheek.quadraticCurveTo(0.6, 1.77, 0, 1.77);
+  cheek.closePath();
+  const cheekGeometry = new T.ExtrudeGeometry(cheek, {
+    depth: sidewall.width, bevelEnabled: false, curveSegments: 10,
+  });
   for (const side of [-1, 1]) {
-    d.box(side * 8.68, 0.83, 4.75, 0.61, 1.58, 3.45, light);
-    for (const y of [0.49, 1.23]) {
-      d.rod(
-        [side * 9.0, 1.3 + y, 2.15],
-        [side * 16.65, 0.16 + y, 2.15],
-        0.048,
-        "#9caaa7",
-        "metal",
-      );
-    }
-    for (let j = 0; j <= 4; j++) {
-      const x = 9 + 1.91 * j,
-        base = 1.3 - 0.285 * j;
-      d.rod(
-        [side * x, base, 2.15],
-        [side * x, base + 1.23, 2.15],
-        0.047,
-        "#9caaa7",
-        "metal",
-      );
+    d.add(cheekGeometry, stone, [side * sidewall.center + sidewall.width / 2, 0, sidewall.back], [1, 1, 1], [0, -Math.PI / 2, 0]);
+    const profile = new T.Shape();
+    profile.moveTo(side * ramp.inner, 0);
+    profile.lineTo(side * ramp.outer, 0);
+    profile.lineTo(side * ramp.inner, threshold);
+    profile.closePath();
+    extrude(d, profile, 0, 0, ramp.back, ramp.front - ramp.back, "#b9b4a7");
+    for (const z of [ramp.back + 0.06, ramp.front - 0.06]) {
+      for (const y of [0.52, 0.91])
+        d.rod([side * ramp.inner, threshold + y, z], [side * ramp.outer, y, z],
+          0.035, "#b3bec1", "metal");
+      for (let j = 0; j <= 8; j++) {
+        const x = side * (ramp.inner + (ramp.outer - ramp.inner) * j / 8);
+        const base = threshold * (1 - j / 8);
+        d.rod([x, base, z], [x, base + 0.91, z], 0.032, "#b3bec1", "metal");
+      }
     }
   }
+  cheekGeometry.dispose();
+  graniteApron(d.root, 57.5, 21, 0, 10.8);
   // Map photographed surfaces into their own reveals. The arch, piers, cornices,
   // mullions and entry steps retain their individual depth from a side view.
   new T.TextureLoader().load(
@@ -391,11 +502,11 @@ function museum(scene, refresh) {
       for (const side of [-1, 1]) {
         for (let j = 0; j < 5; j++) {
           const x = side * (14.02 + 3.35 * j);
-          quad(x, 3.85, 0.557, 1.66, 14.38, [
-            [795, 429],
-            [828, 429],
-            [787, 92],
-            [809, 92],
+          quad(x, 3.85, 0.218, 1.66, 14.38, [
+            [813, 425],
+            [844, 425],
+            [783, 94],
+            [812, 94],
           ]);
         }
       }
@@ -408,12 +519,25 @@ function museum(scene, refresh) {
           x,
           dy + spring,
           0.655,
-          483 + x * 16.1,
-          273 - dy * (dy > 0 ? 15.7 : 22.6),
+          483 + x * 22.1,
+          267 - dy * (dy > 0 ? 23.7 : 22.6),
         );
       }
       fanGeometry.dispose();
-      quad(0, 4.76, 1.491, 8.04, 1.18, [
+      // 会徽与玻璃门扇使用各自的取样面，金属压条和把手仍有深度。
+      const sealRadius = 1.05;
+      for (let i = 0; i < 40; i++) {
+        vertex(0, spring, 0.974, 482, 269);
+        for (const k of [i, i + 1]) {
+          const t = k * Math.PI * 2 / 40;
+          const x = Math.cos(t), y = Math.sin(t);
+          vertex(x * sealRadius, spring + y * sealRadius, 0.974, 482 + x * 23.5, 269 - y * 23.5);
+        }
+      }
+      quad(door.center, threshold, door.outward - 0.044, door.width, door.height, [
+        [407, 510], [558, 510], [408, 445], [559, 445],
+      ]);
+      quad(0, 4.76, 1.491, 7.57, 1.18, [
         [400, 422],
         [565, 422],
         [402, 394],
@@ -425,13 +549,165 @@ function museum(scene, refresh) {
       geo.computeVertexNormals();
       const mesh = new T.Mesh(
         geo,
-        new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide }),
+        new T.MeshLambertMaterial({
+          map: tex,
+          side: T.DoubleSide,
+          emissive: 0xffffff,
+          emissiveMap: tex,
+          emissiveIntensity: 0.14,
+        }),
       );
       mesh.receiveShadow = true;
       d.root.add(mesh);
       refresh?.();
     },
   );
+  d.finish();
+}
+
+// 逸夫科学馆南侧的实拍及其东南角照片均拍到邻馆的西立面南端。
+// https://m.thepaper.cn/newsDetail_forward_19643476
+function museumWest(scene) {
+  const { points, height } = buildings.find(({ id }) => id === "190444425");
+  const [[west, north], [east, south]] = points;
+  const yaw = Math.atan2(north - south, east - west);
+  const d = createDetail(scene, "航空航天博物馆西立面南段", east, south, yaw, 0.14);
+  const begin = -museumWestFrontage;
+  wallPanel(d, begin, 0, 0, 1.18, 0.29, 0.51, stone);
+  wallPanel(d, begin, 0, 3.06, 3.85, 0.4, 0.62, stone);
+  wallPanel(d, begin, 0, 18.6, height, 0.29, 0.51, stone);
+  let left = begin;
+  for (let i = 0; i < 7; i++) {
+    const x = begin + 2.4 + 3.45 * i;
+    for (const [bottom, top] of [[1.18, 3.06], [3.85, 18.6]]) {
+      wallPanel(d, left, x - 0.86, bottom, top, 0.29, 0.51, stone);
+      wallPanel(d, x - 0.86, x + 0.86, bottom, top, 0.012, 0.083, i % 2 ? pane : "#447486", "glass");
+      d.box(x, (bottom + top) / 2, 0.087, 0.078, top - bottom, 0.095, bronze, "metal");
+    }
+    for (let j = 1; j < 7; j++)
+      d.box(x, 3.85 + j * 2.11, 0.082, 1.72, 0.074, 0.094, bronze, "metal");
+    left = x + 0.86;
+  }
+  wallPanel(d, left, 0, 1.18, 3.06, 0.29, 0.51, stone);
+  wallPanel(d, left, 0, 3.85, 18.6, 0.29, 0.51, stone);
+  for (const [y, h, depth, color] of [[3.46, 0.23, 1.1, light], [19.0, 0.16, 0.67, ledge],
+    [height - 0.42, 0.28, 0.83, light], [height - 0.08, 0.15, 1.05, light]])
+    d.box(begin / 2, y, depth / 2 - 0.08, museumWestFrontage, h, depth, color);
+  d.finish();
+}
+
+// 立面面宽取 OSM 南边，窗台、门廊和雨棚的尺寸按 2022 年校方正面和东南角照片估算。
+// https://m.thepaper.cn/newsDetail_forward_19643476
+function scienceMuseum(scene) {
+  const building = buildings.find(({ id }) => id === "190444424");
+  const [, [west, south], [east, north]] = building.points;
+  const yaw = Math.atan2(south - north, east - west);
+  const half = Math.hypot(east - west, north - south) / 2;
+  const d = createDetail(scene, "逸夫科学馆南立面", (west + east) / 2, (south + north) / 2, yaw);
+  const brick = "#ad5141", frame = "#54463b", glass = "#317a9b";
+  const front = 0.19, depth = 0.44;
+  const { portal, canopy, door, threshold } = scienceMuseumAccess;
+  function tile(left, right, bottom, top, face = front, thickness = depth) {
+    wallPanel(d, left, right, bottom, top, face, thickness, brick, "scienceTile");
+  }
+  function course(bottom, top, openings) {
+    let left = -half;
+    for (const [start, stop] of openings) {
+      tile(left, start, bottom, top);
+      left = stop;
+    }
+    tile(left, half, bottom, top);
+  }
+  function window(center, bottom, top) {
+    const h = top - bottom, mid = (bottom + top) / 2;
+    d.box(center, mid, -0.17, 1.79, h, 0.1, glass, "glass");
+    d.box(center, top - 0.12, -0.073, 1.8, 0.12, 0.21, frame, "metal");
+    d.box(center, bottom + 0.035, -0.049, 1.8, 0.079, 0.26, frame, "metal");
+    for (const x of [center - 0.861, center + 0.33, center + 0.861])
+      d.box(x, mid, -0.084, 0.055, h, 0.10, frame, "metal");
+  }
+  const centers = Array.from({ length: 12 }, (_, i) => -17.72 + i * 3.23);
+  const upper = centers.map((x) => [x - 0.9, x + 0.9]);
+  const lower = [...upper.slice(0, 4), [portal.left, portal.right], ...upper.slice(-2)];
+  course(0, 0.34, [[-17.6, portal.right]]);
+  course(0.34, 2.36, [[-17.6, portal.right], ...upper.slice(-2)]);
+  course(2.36, 2.66, [[-17.6, portal.right]]);
+  course(2.66, 4.9, [[portal.left, portal.right]]);
+  course(4.9, portal.top, lower);
+  for (const x of centers.slice(-2)) window(x, 0.34, 2.36);
+  for (const x of [...centers.slice(0, 4), ...centers.slice(-2)]) window(x, 4.9, portal.top);
+  let y = portal.top;
+  for (const bottom of [8.97, 12.97, 16.97]) {
+    course(y, bottom, []);
+    course(bottom, bottom + 1.76, upper);
+    for (const x of centers) window(x, bottom, bottom + 1.76);
+    y = bottom + 1.76;
+  }
+  course(y, building.height, []);
+  // 门廊顶比地下一排玻璃高，东侧玻璃风除室在门廊前独立落地。
+  tile(portal.left - 0.18, portal.left, 2.66, portal.top, front, front - portal.rear);
+  tile(portal.right, portal.right + 0.18, 0, portal.top, front, front - portal.rear);
+  wallPanel(d, portal.left, portal.right, portal.top - 0.08, portal.top, front, front - portal.rear, "#62514a", "metal");
+  const glazingWidth = portal.right - portal.left;
+  const glazingMid = (portal.left + portal.right) / 2;
+  for (let bay = 0; bay < 12; bay++) {
+    const width = glazingWidth / 12;
+    const x = portal.left + (bay + 0.5) * width;
+    d.box(x, (threshold + portal.top) / 2, portal.rear, width - 0.05, portal.top - threshold,
+      0.095, [glass, "#245367", "#4b879c", "#305d6a"][bay % 4], "glass");
+    d.box(x - width / 2, (threshold + portal.top) / 2, portal.rear + 0.068, 0.059, portal.top - threshold, 0.09, frame, "metal");
+  }
+  for (const rail of [threshold, 2.67, 3.78, 4.94, 6.09, portal.top - 0.12])
+    d.box(glazingMid, rail, portal.rear + 0.068, glazingWidth, 0.062, 0.105, frame, "metal");
+  d.box(-11.625, 1.425, -0.24, 11.95, 2.47, 0.09, "#365d63", "glass");
+  for (let i = 0; i <= 8; i++)
+    d.box(-17.6 + i * 11.95 / 8, 1.425, -0.17, 0.071, 2.47, 0.087, frame, "metal");
+  d.box(-11.625, 1.05, -0.17, 11.95, 0.07, 0.10, frame, "metal");
+  d.box(door.center, threshold + door.height / 2, portal.rear + 0.16, door.width, door.height, 0.16, "#775d40", "metal");
+  for (const side of [-1, 1]) {
+    d.box(door.center + side * door.width / 4, threshold + door.height / 2, portal.rear + 0.26,
+      door.width / 2 - 0.18, door.height - 0.16, 0.075, "#355f6d", "glass");
+    d.box(door.center + side * 0.14, 1.18, portal.rear + 0.34, 0.041, 0.44, 0.077, "#b69963", "metal");
+  }
+  const canopyWidth = canopy.right - canopy.left;
+  const canopyMid = (canopy.left + canopy.right) / 2;
+  const glassHeight = canopy.height - threshold;
+  const glassY = (canopy.height + threshold) / 2;
+  wallPanel(d, canopy.left, canopy.right, threshold, canopy.height, canopy.face - 0.03,
+    0.018, "#78a2a7", "vestibuleGlass");
+  for (let i = 0; i <= 7; i++) {
+    const x = canopy.left + i * canopyWidth / 7;
+    d.rod([x, canopy.height, canopy.face], [x, canopy.height + 0.38, 0.25], 0.037, "#b5b5aa", "metal");
+    d.rod([x, threshold, canopy.face], [x, canopy.height, canopy.face], 0.038, frame, "metal");
+  }
+  for (const rail of [threshold, 0.95, canopy.height])
+    d.box(canopyMid, rail, canopy.face, canopyWidth, 0.068, 0.082, frame, "metal");
+  for (const x of [canopy.left, canopy.right])
+    d.box(x, glassY, (canopy.face + portal.rear) / 2, 0.059, glassHeight,
+      canopy.face - portal.rear, "#78a2a7", "vestibuleGlass");
+  d.add(unitBox, "#c5c8c3", [canopyMid, canopy.height + 0.19, 0.765],
+    [canopyWidth, 0.061, 1.1], [-Math.atan2(0.38, 1.03), 0, 0], "metal");
+  d.box(3.64, threshold / 2, -0.49, 18.34, threshold, 4.18, "#b9b5aa");
+  d.box(3.64, threshold / 4, 1.83, 18.34, threshold / 2, 0.47, "#bbb7ad");
+  sign(d.root, "逸 夫 科 学 馆", 0.04, 7.72, front + 0.018, 11.6, 2.1,
+    "#d7aa51", false, '"KaiTi","STKaiti",serif');
+
+  graniteApron(d.root, 51, 32.7, -1.2, 16.35);
+  for (const [left, right, z, width, height] of [[-27, -8.4, 4.4, 7.1, 3.19], [13.05, 20.35, 2.13, 3.65, 1.03]]) {
+    d.box((left + right) / 2, 0.09, z, right - left, 0.18, width, "#aaa593");
+    d.box((left + right) / 2, 0.19, z, right - left - 0.3, 0.06, width - 0.3, "#536344");
+    for (let x = left + 0.75, i = 0; x < right - 0.45; x += 1.10, i++) {
+      const h = height * (0.56 + ((i * 7) % 11) / 24);
+      d.add(unitBall, ["#506224", "#69803a", "#415c2b"][i % 3],
+        [x, h * 0.49, z - 0.1 + (i % 3 - 1) * width / 5], [0.88, h / 2, width / 4]);
+    }
+  }
+  // 校方修缮记载保留中庭采光顶，位置按建筑轮廓居中，构造尺寸暂估。
+  const roof = building.height;
+  d.box(0, roof + 0.41, -20.37, 14, 0.82, 15, "#9b8f86");
+  d.box(0, roof + 0.84, -20.37, 13.35, 0.12, 14.35, "#718c98", "glass");
+  for (let bay = -3; bay <= 3; bay++)
+    d.box(bay * 1.86, roof + 0.94, -20.37, 0.096, 0.10, 14.49, "#bbb7ae", "metal");
   d.finish();
 }
 
@@ -917,6 +1193,8 @@ function aircraft(scene) {
 
 export function addVenueDetail(scene, refresh) {
   museum(scene, refresh);
+  museumWest(scene);
+  scienceMuseum(scene);
   concertHall(scene);
   gate(scene, refresh);
   aircraft(scene);

@@ -57,7 +57,7 @@ export function makeGround() {
     c.lineTo(extent.w, i);
     c.stroke();
   }
-  fill(campusOutline, "#aac9a2");
+  fill(campusOutline, "#95ab83");
   const random = rng(1630);
   c.save();
   c.clip(pathFor(campusOutline));
@@ -74,8 +74,8 @@ export function makeGround() {
   c.restore();
   const surfaceColor = (key) => `rgb(${paving[key].color.join(",")})`;
   const colors = {
-    park: "#8ab790",
-    grass: "#92ba87",
+    park: "#819e76",
+    grass: "#8ca576",
     water: "#75b4c1",
     square: surfaceColor("square"),
     track: "#c7c8bc",
@@ -303,5 +303,7 @@ export function makeTrees() {
           }
       }
     }
+  // 校友之家南入口实景可见西侧一株高冠乔木。位置与树高按照片估算。
+  result.push([854, 52.2, 10.5, 0.29]);
   return result;
 }

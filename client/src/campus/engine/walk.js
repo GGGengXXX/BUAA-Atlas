@@ -15,6 +15,9 @@ import { neighborhoodViews } from "../data/neighborhoods.js";
 import { stops, areas } from "../data/geography.js";
 import { canWalkSegment, routeBetween, slideMove } from "./walk-network.js";
 import { transports } from "../../avatar/transports.js";
+import {
+  NEW_MAIN_CONCOURSE_LINKS, newMainConcourseContains, newMainConcourseFloorAtHeight,
+} from "../places/newmain/newmain-concourse.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const walkSpeed = transports.get("walk").speed;
@@ -38,7 +41,7 @@ const viewpoints = {
   gate: { point: [1063.8, 262.6], heading: Math.PI / 2 },
   square: { point: [658.6, 417.2], heading: -0.352, pitch: 0.32 },
   garden: { point: [585.4, 305.2], heading: 0.9914, pitch: 0.25 },
-  gym: { point: [819.25, 680.99], heading: 1.49, pitch: 0.34 },
+  gym: { point: [748.1, 612.8], heading: Math.PI, pitch: 0.22 },
   stadium: { point: [491.2, 715.3], heading: 1.46, pitch: 0.31 },
   hall: { point: [932, 574.5], heading: 0.04, pitch: 0.19 },
 };
@@ -111,6 +114,17 @@ function setupMiniMap() {
     b.drawImage(staticLayer.canvas, Math.round(w / 2 + (staticLayer.x0 - x) * k), Math.round(h / 2 + (staticLayer.z0 - z) * k));
     b.setTransform(k, 0, 0, k, w / 2 - x * k, h / 2 - z * k);
     if (floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
+    const level = newMainConcourseFloorAtHeight(floor);
+    if (level && newMainConcourseContains(x, z, level)) {
+      b.beginPath();
+      for (const { start, end } of NEW_MAIN_CONCOURSE_LINKS) {
+        b.moveTo(...start);
+        b.lineTo(...end);
+      }
+      b.strokeStyle = "#526b51";
+      b.lineWidth = 2.5 / k;
+      b.stroke();
+    }
     if (path.length) {
       b.beginPath();
       b.moveTo(x, z);
@@ -131,6 +145,7 @@ function setupMiniMap() {
       ctx.fillStyle = "#4c5049";
       const occupied = [];
       for (const p of walkingPlaces) {
+        if (p.mapMarker === false) continue;
         const anchor = p.labelPoint || p.point;
         const px = w / 2 + (anchor[0] - x) * k,
           py = h / 2 + (anchor[1] - z) * k;
@@ -634,7 +649,13 @@ export function startWalking({
       const residence = fiveResidenceLevel(floor);
       const onStairs = !residence && fiveWalkStorey(floor) && inFiveStairwell(x, z);
       const shop = marketPlace(x, z, floor);
-      $("#walk-location").textContent = (riding>=0||inside13(x,z,floor)) ? `学生13公寓 · ${Math.round(floor/H)+1}F` : onStairs
+      const mainLevel = newMainConcourseFloorAtHeight(floor);
+      const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
+      $("#walk-location").textContent = inConcourse
+        ? `新主楼 · ${mainLevel} 层连廊`
+        : (riding >= 0 || inside13(x, z, floor))
+          ? `学生13公寓 · ${Math.round(floor / H) + 1}F`
+          : onStairs
         ? `5公寓 · ${fiveRoomLabel(x, z, 0)}`
         : residence && insideFiveResidence(x, z, residence)
         ? `5公寓 · ${residence}F · ${fiveRoomLabel(x, z, residence)}`
@@ -648,7 +669,8 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
-      document.querySelector("#walk-title").textContent = lastZone;
+      document.querySelector("#walk-title").textContent = inConcourse ?
+        `新主楼 · ${mainLevel} 层连廊` : lastZone;
     }
     const live = Boolean(
       shotCamera || cars.some(car=>car.live) || walking ||

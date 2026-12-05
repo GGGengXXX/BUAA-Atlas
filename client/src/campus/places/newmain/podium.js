@@ -24,3 +24,21 @@ export const northBridge = {
   baseHeight: 37,
   height: 48,
 };
+
+// 马波《形式源于功能——北航新主楼的建设理念》记录门洞净宽约 57 米。
+// 两侧门墩位于原 OSM 塔座和门洞净宽之间。南北边分别以整桥中心内切。
+// https://www.51wendang.com/doc/8dd04cda99eef0e57c20aec4
+const [nw, ne, se, sw] = northBridge.points;
+function openingEdge(west, east) {
+  const length = Math.hypot(east[0] - west[0], east[1] - west[1]);
+  const inset = (1 - 57 / length) / 2;
+  const at = (t) => west.map((value, i) => value + (east[i] - value) * t);
+  return [at(inset), at(1 - inset)];
+}
+const [openingNW, openingNE] = openingEdge(nw, ne);
+const [openingSW, openingSE] = openingEdge(sw, se);
+export const northPortal = [openingNW, openingNE, openingSE, openingSW];
+export const northPortalSupports = [
+  { points: [nw, openingNW, openingSW, sw], height: northBridge.baseHeight },
+  { points: [openingNE, ne, se, openingSE], height: northBridge.baseHeight },
+];
