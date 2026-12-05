@@ -180,114 +180,6 @@ function directory() {
   return texture(cvs);
 }
 
-// A few parked cycles along the building side of the south lane. The shop
-// photograph records both compact step-through electric bikes and pedal cycles.
-function parkedCycles(group, south) {
-  const rings = [],
-    tubes = [],
-    panels = [],
-    obj = new T.Object3D(),
-    up = new T.Vector3(0, 1, 0);
-  for (const [station, offset, yaw, colour, electric] of [
-    [16.22, 1.9, 0.66, "#8caaa1", true],
-    [18.1, 1.75, 0.5, "#515c62", false],
-    [19.64, 1.84, 0.93, "#cec2a3", true],
-  ]) {
-    const [x, z] = south.at(station, offset),
-      a = south.angle + yaw,
-      cos = Math.cos(a),
-      sin = Math.sin(a);
-    function pos(u, h, v = 0) {
-      return new T.Vector3(x + u * cos + v * sin, h, z - u * sin + v * cos);
-    }
-    function bar(p, q, r, c) {
-      const start = pos(...p),
-        end = pos(...q),
-        delta = end.clone().sub(start);
-      obj.position.lerpVectors(start, end, 0.5);
-      obj.quaternion.setFromUnitVectors(up, delta.clone().normalize());
-      obj.scale.set(r, delta.length(), r);
-      obj.updateMatrix();
-      tubes.push([obj.matrix.clone(), c]);
-    }
-    function panel(u, h, v, w, hh, d, c) {
-      obj.position.copy(pos(u, h, v));
-      obj.rotation.set(0, a, 0);
-      obj.scale.set(w, hh, d);
-      obj.updateMatrix();
-      panels.push([obj.matrix.clone(), c]);
-    }
-    const r = electric ? 0.235 : 0.309,
-      axle = electric ? 0.56 : 0.52;
-    for (const side of [-1, 1]) {
-      for (const [sz, col] of [
-        [r, "#373a38"],
-        [r * 0.86, "#a9aba4"],
-      ]) {
-        obj.position.copy(pos(side * axle, r));
-        obj.rotation.set(0, a, 0);
-        obj.scale.setScalar(sz);
-        obj.updateMatrix();
-        rings.push([obj.matrix.clone(), col]);
-      }
-      for (let n = 0; n < 4; n++) {
-        const dir = (n * Math.PI) / 4,
-          ds = 0.82 * r * Math.cos(dir),
-          dy = 0.82 * r * Math.sin(dir);
-        bar(
-          [side * axle - ds, r - dy, 0],
-          [side * axle + ds, r + dy, 0],
-          0.006,
-          "#9d9f96",
-        );
-      }
-    }
-    bar([axle, r], [axle - 0.12, 0.9], 0.022, "#a1aaa5");
-    bar([axle - 0.12, 0.9, -0.24], [axle - 0.12, 0.9, 0.24], 0.018, "#434944");
-    bar([-axle, r], [-0.16, 0.71], 0.019, colour);
-    bar([-0.16, 0.71], [-0.04, r], 0.027, colour);
-    bar([-axle, r], [-0.04, r], 0.018, colour);
-    bar([-0.04, r], [axle - 0.12, 0.71], 0.031, colour);
-    panel(
-      -0.19,
-      0.75,
-      0,
-      electric ? 0.39 : 0.26,
-      0.078,
-      electric ? 0.25 : 0.15,
-      "#4e514e",
-    );
-    if (electric) {
-      panel(0.02, 0.26, 0, 0.58, 0.072, 0.26, "#5a5e59");
-      panel(-0.25, 0.48, 0, 0.36, 0.25, 0.25, colour);
-      panel(0.41, 0.74, 0, 0.18, 0.21, 0.21, colour);
-      panel(0.5, 0.78, 0, 0.027, 0.09, 0.13, "#e9e4c8");
-      bar([-0.24, 0.2], [0.08, 0.012, 0.13], 0.018, "#494c47");
-    } else {
-      bar([-0.16, 0.67], [axle - 0.12, 0.7], 0.021, colour);
-      bar([-0.02, 0.29], [0.02, 0.026, 0.12], 0.012, "#555a56");
-    }
-  }
-  for (const [geom, items] of [
-    [new T.TorusGeometry(1, 0.069, 6, 24), rings],
-    [new T.CylinderGeometry(1, 1, 1, 6), tubes],
-    [new T.BoxGeometry(), panels],
-  ]) {
-    const m = new T.InstancedMesh(
-      geom,
-      new T.MeshLambertMaterial(),
-      items.length,
-    );
-    items.forEach(([matrix, col], i) => {
-      m.setMatrixAt(i, matrix);
-      m.setColorAt(i, new T.Color(col));
-    });
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-  }
-}
-
 export function addEastDining(scene) {
   const group = new T.Group();
   group.name = "东区食堂 · 学二食堂楼";
@@ -420,10 +312,7 @@ export function addEastDining(scene) {
           );
     }
   }
-  // Aerial photographs show the service plant concentrated over the western roof.
-  // Keep the lower bank behind the parapet; individual casings are representative.
   const south = frame(faces[0]);
-  parkedCycles(group, south);
   // Outdoor conduit, small service enclosures and the rectangular head of a
   // metal duct are visible above the storefront in the school's photograph.
   faceBox(south, 9.2, 8.53, 0.092, 0.077, 7.62, 0.13, "#aca99c");
@@ -438,6 +327,8 @@ export function addEastDining(scene) {
   }
   faceBox(south, 11.93, 7.74, 0.23, 0.57, 0.31, 0.47, "#9ba2a0");
   faceBox(south, 11.93, 7.55, 0.39, 0.55, 0.1, 0.22, "#747d79");
+  // Aerial photographs show the service plant concentrated over the western roof.
+  // Keep the lower bank behind the parapet; individual casings are representative.
   for (const [s, d, w, l] of [
     [4.6, -10.4, 2.2, 2.7],
     [5.1, -15.3, 2.25, 3.1],

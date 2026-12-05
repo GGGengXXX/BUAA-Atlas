@@ -1,7 +1,34 @@
 import * as T from "./vendor/three.module.min.js";
+import { bicycleCrank, createRideVehicle, standingDecks } from "./ride-vehicles.js";
+import { transports } from "./transports.js";
 
 // Each cell is one pixel in the front, side and back views of the student.
 const pixel = 0.0415;
+const hipHeight = 13 * pixel;
+const thighLength = 5 * pixel;
+const shinLength = 6 * pixel;
+const ankleHeight = 2 * pixel;
+const legLength = thighLength + shinLength;
+const toe = -4 * pixel;
+const heel = 3 * pixel;
+const { clamp, lerp, smoothstep } = T.MathUtils;
+const ridePostures = {
+  bike: { hips: 0.752, lean: -0.26, arm: 1.16, hand: 0.26, spread: 0.04, shadow: 2.7 },
+  ebike: { hips: 0.792, lean: -0.13, arm: 1.15, hand: 0.28, spread: 0.04, shadow: 2.7 },
+  balance: { hips: 0.66, lean: -0.055, arm: 0.16, hand: 0.08, spread: 0.24,
+    feet: [0.04, 0.027], shadow: 1.3 },
+  scooter: { hips: 0.625, lean: -0.11, arm: 1.22, hand: 0.14, spread: 0.04,
+    feet: [-0.19, 0.156], kickEvery: 3.6, shadow: 2.2 },
+  skateboard: { hips: 0.54, lean: -0.12, arm: 0.24, hand: 0.13, spread: 0.53,
+    feet: [-0.175, 0.195], kickEvery: 3.0, yaw: -0.82, shadow: 1.85 },
+};
+
+function kickPose(distance, every, weight) {
+  const phase = (distance / every) % 1;
+  const out = smoothstep(phase, 0.43, 0.63) * (1 - smoothstep(phase, 0.84, 1));
+  const push = smoothstep(phase, 0.61, 0.84);
+  return { amount: out * smoothstep(weight, 0.05, 0.85), push };
+}
 const palette = {
   H: "#42313b",
   h: "#60434a",
@@ -38,9 +65,53 @@ function joint(parent, x = 0, y = 0, z = 0) {
   return node;
 }
 
-// Join adjacent blocks before rendering, including blocks overpainted with facial
-// features. Internal faces disappear and each moving part needs just one mesh.
-function voxelPart(parent, material, cube) {
+function stepFoot(target, phase, stride, weight, run) {
+  const stance = lerp(0.54, 0.28, run);
+  const heelStrike = 0.18 * weight;
+  const toeOff = -lerp(0.46, 0.63, run) * weight;
+  let z = stride * (phase - stance / 2);
+  let lift = 0;
+  let pitch;
+  if (phase < stance) {
+    const contact = phase / stance;
+    pitch = heelStrike * (1 - smoothstep(contact, 0, 0.22)) +
+      toeOff * smoothstep(contact, 0.57, 1);
+  } else {
+    const swing = (phase - stance) / (1 - stance);
+    // The swing starts and ends at the stance velocity in world space.
+    z -= stride * smoothstep(swing, 0, 1);
+    lift = Math.sin(Math.PI * swing) ** 2 * lerp(0.072, 0.155, run) * weight;
+    pitch = lerp(toeOff, heelStrike, smoothstep(swing, 0, 0.88));
+  }
+  // Rotate around the contacting edge of the sole so the shoe never sinks
+  // through flat pavement at heel strike or while pushing through the toes.
+  const edge = pitch > 0 ? heel : toe;
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  target.z = z;
+  target.ankleZ = z + edge * (1 - c) + ankleHeight * s;
+  target.ankleY = lift + ankleHeight * c + edge * s;
+  target.pitch = pitch;
+}
+
+function bendLeg({ leg, shin, foot, target }, hips) {
+  const drop = hips - target.ankleY;
+  const reach = Math.hypot(drop, target.ankleZ);
+  const fromHip = Math.acos(clamp(
+    (thighLength ** 2 + reach ** 2 - shinLength ** 2) / (2 * thighLength * reach),
+    -1, 1,
+  ));
+  const atKnee = Math.acos(clamp(
+    (thighLength ** 2 + shinLength ** 2 - reach ** 2) / (2 * thighLength * shinLength),
+    -1, 1,
+  ));
+  leg.rotation.x = Math.atan2(-target.ankleZ, drop) + fromHip;
+  shin.rotation.x = atKnee - Math.PI;
+  foot.rotation.x = target.pitch - leg.rotation.x - shin.rotation.x;
+}
+
+// Merge adjacent blocks, including overpainted facial features, into a single
+// geometry per moving part with no internal faces.
+function voxelPart(cube, colorsByCode = tints, cellSize = pixel) {
   const cells = new Map();
   const key = (x, y, z) => [x, y, z].join(",");
   function box(color, x, y, z, w, h, d) {
@@ -64,7 +135,7 @@ function voxelPart(parent, material, cube) {
     const vertex = cube.attributes.position,
       normal = cube.attributes.normal;
     for (const { x, y, z, color } of cells.values()) {
-      const tint = tints[color];
+      const tint = colorsByCode[color];
       for (let f = 0; f < 6; f++) {
         const v = f * 4,
           nx = normal.getX(v),
@@ -74,9 +145,9 @@ function voxelPart(parent, material, cube) {
         const offset = positions.length / 3;
         for (let n = v; n < v + 4; n++) {
           positions.push(
-            (x + 0.5 + vertex.getX(n)) * pixel,
-            (y + 0.5 + vertex.getY(n)) * pixel,
-            (z + 0.5 + vertex.getZ(n)) * pixel,
+            (x + 0.5 + vertex.getX(n)) * cellSize,
+            (y + 0.5 + vertex.getY(n)) * cellSize,
+            (z + 0.5 + vertex.getZ(n)) * cellSize,
           );
           normals.push(nx, ny, nz);
           colors.push(tint.r, tint.g, tint.b);
@@ -93,25 +164,67 @@ function voxelPart(parent, material, cube) {
     ])
       geometry.setAttribute(name, new T.Float32BufferAttribute(data, 3));
     geometry.setIndex(indices);
-    parent.add(new T.Mesh(geometry, material));
+    return geometry;
   }
   return { box, stamp, finish };
 }
 
+export { voxelPart, stepFoot, bendLeg, pixel as studentPixel };
+
 export function createStudent() {
   const group = new T.Group(),
-    body = joint(group),
+    rider = joint(group),
+    body = joint(rider),
     coat = joint(body, 0, 12),
     head = joint(coat, 0, 14),
     eyes = joint(head, 0, 2, -6),
     bag = joint(coat, 0, 5, 3),
     scarf = joint(coat, -4, 10, 3);
-  const material = new T.MeshLambertMaterial({ vertexColors: true });
+  const studentStencilBit = 1;
+  const studentStencil = {
+    stencilWrite: true,
+    stencilWriteMask: studentStencilBit,
+    stencilFuncMask: studentStencilBit,
+  };
+  const material = new T.MeshLambertMaterial({
+    vertexColors: true,
+    ...studentStencil,
+    stencilRef: studentStencilBit,
+    stencilZPass: T.ReplaceStencilOp,
+  });
+  const silhouetteMaterial = new T.MeshBasicMaterial({
+    color: "#ffdaa0",
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    depthFunc: T.GreaterDepth,
+    ...studentStencil,
+    stencilFunc: T.EqualStencilFunc,
+    stencilRef: 0,
+    stencilZPass: T.InvertStencilOp,
+  });
+  silhouetteMaterial.onBeforeCompile = (shader) => {
+    // Ignore shallow intersections such as a shoe touching a tread. Bias the
+    // depth test toward the camera while keeping the silhouette in the same place.
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+      vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.12, 0.0));
+      gl_Position.z = (nearer.z / nearer.w) * gl_Position.w;`,
+    );
+  };
   const cube = new T.BoxGeometry();
   function shape(parent, draw) {
-    const part = voxelPart(parent, material, cube);
+    const part = voxelPart(cube);
     draw(part.box, part.stamp);
-    part.finish();
+    const geometry = part.finish();
+    const mesh = new T.Mesh(geometry, material);
+    const silhouette = new T.Mesh(geometry, silhouetteMaterial);
+    // Mark visible pixels after the opaque campus has filled the depth buffer.
+    // The transparent pass paints only unmarked pixels behind that depth and marks
+    // each one as it goes, so overlapping limbs blend exactly once.
+    mesh.renderOrder = silhouette.renderOrder = 1;
+    parent.add(mesh, silhouette);
   }
 
   // Stepped jaw, cropped hair at the nape and a few uneven locks under the cap.
@@ -224,8 +337,10 @@ export function createStudent() {
       box("S", -1, -5, -2, 3, 2, 3);
     });
     arms.push({ arm, hand });
-    const leg = joint(body, side * 2.5, 13),
-      shin = joint(leg, 0, -5);
+    const leg = joint(body, side * 2.5, hipHeight / pixel),
+      shin = joint(leg, 0, -thighLength / pixel),
+      foot = joint(shin, 0, -shinLength / pixel);
+    foot.name = side < 0 ? "left-shoe" : "right-shoe";
     shape(leg, (box) => {
       box("D", -2, -5, -2, 4, 6, 5);
       box("d", side === 1 ? 1 : -2, -3, -1, 1, 3, 3);
@@ -233,11 +348,14 @@ export function createStudent() {
     shape(shin, (box) => {
       box("D", -2, -5, -2, 4, 6, 5);
       box("d", -2, -5, -2, 4, 1, 5);
-      box("W", -2, -7, -4, 4, 2, 7);
-      box("C", -2, -8, -4, 4, 1, 7);
-      box("R", -2, -7, 2, 4, 1, 1);
+      box("D", -1, -6, -1, 3, 1, 3);
     });
-    legs.push({ leg, shin });
+    shape(foot, (box) => {
+      box("W", -2, -1, -4, 4, 2, 7);
+      box("C", -2, -2, -4, 4, 1, 7);
+      box("R", -2, -1, 2, 4, 1, 1);
+    });
+    legs.push({ leg, shin, foot, target: {} });
   }
   cube.dispose();
   // The campus shadow atlas is static; keep a soft contact shadow attached to the feet.
@@ -263,36 +381,166 @@ export function createStudent() {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.035;
   group.add(shadow);
+  const vehicles = new Map();
+  for (const mode of transports.keys()) {
+    if (mode === "walk") continue;
+    const vehicle = createRideVehicle(mode);
+    rider.add(vehicle.group);
+    vehicles.set(mode, vehicle);
+  }
+  function restPose(rest, floor) {
+    const sleep = rest.kind === "sleep";
+    group.position.set(rest.point[0], floor + (sleep ? rest.height + 0.18 : 0), rest.point[1]);
+    group.rotation.y = rest.yaw;
+    rider.rotation.set(sleep ? Math.PI / 2 : 0, 0, 0);
+    for (const { group } of vehicles.values()) group.visible = false;
+
+    const hips = rest.height + 0.024;
+    body.position.y = sleep ? 0 : hips - hipHeight;
+    for (const [i, joints] of legs.entries()) {
+      const { leg, shin, foot, target } = joints;
+      leg.position.x = (i ? 1 : -1) * 2.5 * pixel;
+      foot.rotation.y = 0;
+      if (sleep) {
+        leg.rotation.x = 0.07;
+        shin.rotation.x = -0.10;
+        foot.rotation.x = 0.18;
+      } else {
+        target.ankleY = ankleHeight;
+        target.ankleZ = -0.18;
+        target.pitch = 0;
+        bendLeg(joints, hips);
+      }
+    }
+    coat.rotation.set(sleep ? 0 : -0.07, 0, 0);
+    head.rotation.set(sleep ? -0.06 : 0.05, 0, 0);
+    head.position.z = sleep ? -0.11 : 0;
+    eyes.scale.y = sleep ? 0.13 : 1;
+    scarf.rotation.x = sleep ? -0.26 : -0.14;
+    for (const [i, { arm, hand }] of arms.entries()) {
+      arm.rotation.set(sleep ? -0.11 : 0.80, 0, i ? 0.15 : -0.15);
+      hand.rotation.x = sleep ? 0.06 : 0.38;
+    }
+  }
   return {
     group,
-    pose(x, z, yaw, phase, motion, clock) {
-      group.position.set(x, 0, z);
-      group.rotation.y = yaw;
-      const swing = Math.sin(phase),
-        bounce = Math.abs(Math.cos(phase)),
-        run = Math.max(0, motion - 0.62);
-      body.position.y = motion * (bounce * 0.035 - 0.012);
-      body.rotation.z = swing * 0.047 * motion;
-      coat.rotation.x = -0.13 * motion;
-      coat.rotation.y = -swing * 0.09 * motion;
-      head.rotation.z = -body.rotation.z * 0.7 - 0.034;
-      head.rotation.x = 0.075 * motion;
-      head.rotation.y = swing * 0.06 * motion;
-      bag.rotation.x = 0.13 * Math.sin(phase - 0.55) * motion;
-      scarf.rotation.x =
-        -0.17 - 0.39 * motion + Math.sin(phase - 0.8) * 0.18 * motion;
+    pose(state, floor, floorAt) {
+      const rest = state.rest;
+      bag.visible = shadow.visible = silhouetteMaterial.visible = !rest;
+      if (rest) {
+        restPose(rest, floor);
+        return;
+      }
+      rider.rotation.x = 0;
+      head.position.z = 0;
+      const { x, z, avatarYaw, phase, motion, stride, clock,
+        jumpHeight = 0, jumpProgress = null, landing = 0,
+        rideMode, rideBlend = 0, rideDistance = 0, rideLean = 0 } = state;
+      group.position.set(x, floor, z);
+      group.rotation.y = avatarYaw;
+      const posture = ridePostures[rideMode];
+      const mounted = posture ? smoothstep(rideBlend, 0, 1) : 0;
+      const vehicle = vehicles.get(rideMode);
+      for (const candidate of vehicles.values())
+        candidate.group.visible = mounted > 0 && candidate === vehicle;
+      const bank = rideLean * mounted;
+      let crankAngle = 0;
+      if (mounted) {
+        vehicle.group.scale.setScalar(lerp(0.88, 1, mounted));
+        vehicle.group.position.x = 0.16 * (1 - mounted);
+        // The side-by-side wheels stay level while the rider shifts weight.
+        if (rideMode === "balance") vehicle.group.rotation.z = -bank;
+        crankAngle = vehicle.roll(rideDistance);
+      }
+      rider.rotation.z = bank;
+      shadow.scale.y = lerp(1, posture?.shadow ?? 1, mounted);
+      const cycle = phase * Math.PI * 2,
+        weight = Math.min(1, motion),
+        run = Math.max(0, motion - 1),
+        twist = Math.cos(cycle) * weight,
+        sway = Math.sin(cycle) * weight;
+      const air = jumpProgress !== null;
+      const jumpBlend = air ? smoothstep(jumpProgress, 0, 0.17) : smoothstep(landing, 0, 1);
+      const tuck = air ? Math.sin(Math.PI * jumpProgress) : 0;
+      const impact = Math.sin(Math.PI * landing);
+      const lead = phase < 0.5 ? -1 : 1;
+      const yawCos = Math.cos(avatarYaw), yawSin = Math.sin(avatarYaw);
+      let hips = hipHeight + weight * (-0.038 - 0.027 * Math.cos(cycle * 2) + 0.042 * run);
+      hips = lerp(hips, hipHeight - 0.022 * tuck, jumpBlend) - 0.075 * impact;
+      if (mounted) hips = lerp(hips, posture.hips, mounted);
+      const kick = posture?.kickEvery ? kickPose(rideDistance, posture.kickEvery, weight) : null;
+      const swivel = (posture?.yaw ?? 0) * mounted;
+      for (let i = 0; i < legs.length; i++) {
+        const { leg, target } = legs[i];
+        stepFoot(target, (phase + i * 0.5) % 1, stride, weight, run);
+        if (jumpBlend) {
+          const side = i ? lead : -lead;
+          target.ankleZ = lerp(target.ankleZ, side * tuck * (0.043 + 0.11 * weight), jumpBlend);
+          target.ankleY = lerp(target.ankleY, ankleHeight + tuck * (0.095 + 0.032 * side), jumpBlend);
+          target.pitch = lerp(target.pitch, -tuck * 0.14, jumpBlend);
+        }
+        leg.position.x = (i ? 1 : -1) * 2.5 * pixel;
+        if (mounted < 1 && !air && (weight || landing) && floorAt) {
+          const footX = x + leg.position.x * yawCos + target.z * yawSin;
+          const footZ = z - leg.position.x * yawSin + target.z * yawCos;
+          const rise = floorAt(footX, footZ, floor) - floor;
+          // Follow nearby treads without reaching for another storey or a drop.
+          if (Math.abs(rise) <= 0.22) target.ankleY += rise * Math.max(weight, landing);
+        }
+        if (mounted) {
+          let y, z;
+          if (posture.feet) {
+            y = standingDecks[rideMode];
+            z = posture.feet[i];
+            if (i && kick) {
+              const plant = smoothstep(kick.push, 0, 0.2) * (1 - smoothstep(kick.push, 0.8, 1));
+              y = lerp(y, 0.035 * (1 - plant), kick.amount);
+              z = lerp(z, lerp(-0.045, 0.31, kick.push), kick.amount);
+              leg.position.x += 0.13 * kick.amount * mounted;
+            }
+          } else {
+            const pedal = (i ? 1 : -1) * bicycleCrank.radius;
+            y = rideMode === "ebike" ? 0.481 : bicycleCrank.y + pedal * Math.cos(crankAngle) + 0.012;
+            z = rideMode === "ebike" ? -0.212 : bicycleCrank.z + pedal * Math.sin(crankAngle);
+          }
+          target.ankleY = lerp(target.ankleY, y + ankleHeight, mounted);
+          target.ankleZ = lerp(target.ankleZ, z, mounted);
+          target.pitch *= 1 - mounted;
+        }
+        const footYaw = rideMode === "skateboard" ? 0.83 - (i ? kick.amount * 0.83 : 0) : 0;
+        legs[i].foot.rotation.y = footYaw * mounted;
+        const availableRise = Math.sqrt(Math.max(0, legLength ** 2 - target.ankleZ ** 2));
+        hips = Math.min(hips, target.ankleY + availableRise);
+      }
+      body.position.y = hips - hipHeight + jumpHeight;
+      for (const leg of legs) bendLeg(leg, hips);
+
+      const forwardLean = -0.045 * weight - 0.13 * run - 0.12 * tuck - 0.21 * impact;
+      const pushing = (kick?.amount ?? 0) * mounted;
+      coat.rotation.x = lerp(forwardLean, posture?.lean ?? 0, mounted) - pushing * 0.10;
+      coat.rotation.y = twist * (0.075 + 0.035 * run) * (1 - jumpBlend) * (1 - mounted) + swivel;
+      coat.rotation.z = sway * (0.037 - 0.015 * run) * (1 - jumpBlend) * (1 - mounted) + pushing * 0.08;
+      head.rotation.z = -coat.rotation.z * 0.8 - 0.026;
+      head.rotation.x = -coat.rotation.x * 0.75;
+      head.rotation.y = -coat.rotation.y * 0.78;
+      bag.rotation.x = 0.045 * Math.sin(cycle * 2 - 0.55) * weight * (1 - mounted);
+      const scarfSway = Math.sin(cycle - 0.8) * 0.07 * weight * (1 - mounted);
+      scarf.rotation.x = -0.17 - 0.10 * weight - 0.15 * run + scarfSway;
       const blink = clock % 4.5;
       eyes.scale.y =
         blink > 3.8 && blink < 3.99
           ? Math.max(0.12, Math.abs(blink - 3.895) / 0.095)
           : 1;
-      for (let i = 0; i < 2; i++) {
-        const step = swing * (i ? 1 : -1);
-        legs[i].leg.rotation.x = step * motion * 0.96;
-        legs[i].shin.rotation.x = -Math.max(0, -step) * motion * 0.72;
-        arms[i].arm.rotation.x = -step * motion * 0.78;
-        arms[i].arm.rotation.z = (i ? 1 : -1) * (0.08 + motion * 0.08);
-        arms[i].hand.rotation.x = 0.11 + run * 0.66;
+      for (let i = 0; i < arms.length; i++) {
+        const { arm, hand } = arms[i];
+        const swing = twist * (i ? 1 : -1);
+        const walkingSwing = swing * (0.24 + 0.30 * run) - 0.08 * weight;
+        const armSwing = walkingSwing * (1 - jumpBlend) + tuck * (0.66 + 0.34 * swing) + 0.26 * impact;
+        const balanceSwing = rideMode === "skateboard" ? pushing * (i ? 0.21 : -0.18) : 0;
+        arm.rotation.x = lerp(armSwing, posture?.arm ?? 0, mounted) + balanceSwing;
+        arm.rotation.z = (i ? 1 : -1) * lerp(0.08 + weight * 0.027 + 0.19 * tuck, posture?.spread ?? 0, mounted);
+        const handSwing = 0.11 + 0.06 * weight + 0.59 * run + 0.10 * swing + 0.35 * tuck;
+        hand.rotation.x = lerp(handSwing, posture?.hand ?? 0, mounted);
       }
     },
   };

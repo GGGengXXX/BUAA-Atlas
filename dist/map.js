@@ -1,6 +1,7 @@
 import { planBuildings, markOverhead } from "./main-passages.js";
 import { neighborhoodViews } from "./neighborhoods.js";
 import { startWalking } from "./walk.js";
+import { mountTransportPicker } from "./transport-picker.js";
 import { bounds, buildings, stops, projection } from "./geography.js";
 import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
 import { makeModel } from "./model.js";
@@ -18,6 +19,7 @@ export function startMap({
   openExtra,
   openTravel,
   onArrival,
+  onWalkPosition,
 }) {
   const canvas = document.querySelector("#map"),
     area = canvas.parentElement,
@@ -67,6 +69,7 @@ export function startMap({
     groundPoint: (x, y, floor) =>
       model?.groundPoint(x, y, width, height, floor),
   });
+  const closeTransportPicker = mountTransportPicker(area, canvas, walker.setTransport);
   let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
@@ -170,6 +173,7 @@ export function startMap({
     canvas.style.opacity = mode === "plan" ? "0" : "1";
     if (mode === "walk") {
       const state = walker.tick(time);
+      onWalkPosition?.(state);
       model.renderWalk(state, width, height, v.trees);
       document.querySelector("#coords").textContent =
         (
@@ -308,6 +312,7 @@ export function startMap({
     }
     if (newMode !== mode) {
       if (mode === "walk") {
+        closeTransportPicker();
         const [x, y] = walker.overview();
         v.x = x;
         v.y = y;
@@ -559,11 +564,13 @@ export function startMap({
   return {
     setMode,
     stopWalking: walker.stop,
+    useFurniture: walker.useFurniture,
     walkTrail: walker.walkTrail,
     playerPosition: walker.overview,
     setVisible(value) {
       visible = value;
       if (!visible) {
+        closeTransportPicker();
         walker.stop();
         motion = null;
       } else schedule();

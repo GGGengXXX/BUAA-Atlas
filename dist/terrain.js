@@ -2,6 +2,7 @@ import { campusWalkingRoads as roads, planBuildings } from "./main-passages.js";
 import { areas, buildings, campusOutline, bounds, trees } from "./geography.js";
 
 import { contextRoads } from "./context-roads.js";
+import { paving, roadEdgeWidth } from "./paving.js";
 
 export function inside([x, y], ring) {
   let result = false;
@@ -44,7 +45,7 @@ export function makeGround() {
     c.fillStyle = color;
     c.fill(pathFor(points));
   };
-  c.fillStyle = "#dce0d4";
+  c.fillStyle = "#d7e2df";
   c.fillRect(-pad, -pad, extent.w, extent.h);
   c.strokeStyle = "#d0d7cb";
   c.lineWidth = 0.6;
@@ -56,7 +57,7 @@ export function makeGround() {
     c.lineTo(extent.w, i);
     c.stroke();
   }
-  fill(campusOutline, "#c6d4b7");
+  fill(campusOutline, "#aac9a2");
   const random = rng(1630);
   c.save();
   c.clip(pathFor(campusOutline));
@@ -71,11 +72,12 @@ export function makeGround() {
     );
   }
   c.restore();
+  const surfaceColor = (key) => `rgb(${paving[key].color.join(",")})`;
   const colors = {
-    park: "#a7c394",
-    grass: "#b0c795",
-    water: "#80b5af",
-    square: "#dbd9c9",
+    park: "#8ab790",
+    grass: "#92ba87",
+    water: "#75b4c1",
+    square: surfaceColor("square"),
     track: "#c7c8bc",
     soccer: "#78a16e",
     basketball: "#aa8a77",
@@ -216,20 +218,13 @@ export function makeGround() {
     c.lineWidth = w;
     c.stroke();
   }
-  for (const r of roads)
-    roadLine(r, r.kind === "path" ? "#c7c8b4" : "#dad9ca", r.width + 2.6);
-  for (const r of roads)
-    roadLine(
-      r,
-      r.kind === "path"
-        ? "#e1d9bd"
-        : r.kind === "street"
-          ? "#a6aba4"
-          : "#b9bcb2",
-      r.width,
-    );
-  for (const r of contextRoads) roadLine(r, "#adada0", r.width + 1.3);
-  for (const r of contextRoads) roadLine(r, "#babcb0", r.width);
+  const sidewalk = surfaceColor("sidewalk"), path = surfaceColor("path");
+  const asphalt = surfaceColor("asphalt");
+  for (const r of roads) roadLine(r, sidewalk, r.width + roadEdgeWidth(r));
+  for (const r of roads) if (r.kind === "path") roadLine(r, path, r.width);
+  for (const r of roads) if (r.kind !== "path") roadLine(r, asphalt, r.width);
+  for (const r of contextRoads) roadLine(r, sidewalk, r.width + 1.3);
+  for (const r of contextRoads) roadLine(r, "#646867", r.width);
   c.setLineDash([4, 5]);
   for (const r of roads)
     if (r.kind === "street" && r.width >= 8) roadLine(r, "#d6d7c9", 0.6);

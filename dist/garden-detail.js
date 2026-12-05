@@ -2,6 +2,7 @@ import * as T from "./vendor/three.module.min.js";
 import { areas, roads } from "./geography.js";
 import { inside } from "./terrain.js";
 import { makeNearbyTrees } from "./axis-scene.js";
+import { paving, pavingTexture } from "./paving.js";
 
 // The shoreline and paths are the surveyed polygons/ways used by the walk
 // network. Planting density, seat positions and seasonal colour are illustrative.
@@ -56,43 +57,6 @@ function canvasMap(w, h, draw, wrap = false) {
   tex.anisotropy = 4;
   if (wrap) tex.wrapS = tex.wrapT = T.RepeatWrapping;
   return tex;
-}
-function tile(warm, isSquare = false) {
-  const random = rng(warm ? 553 : 214);
-  return canvasMap(
-    256,
-    256,
-    (g, n) => {
-      g.fillStyle = warm ? "#875f56" : "#98968d";
-      g.fillRect(0, 0, n, n);
-      const width = isSquare ? 32 : 64,
-        height = isSquare ? 32 : 32;
-      for (let y = 0; y < n; y += height)
-        for (let x = -width; x < n; x += width) {
-          const v = Math.floor(random() * 17),
-            dx = isSquare ? 0 : ((y / height) % 2) * width * 0.5;
-          g.fillStyle = warm
-            ? `rgb(${151 + v},${94 + v},${80 + v})`
-            : `rgb(${169 + v},${168 + v},${154 + v})`;
-          g.fillRect(x + dx + 0.8, y + 0.7, width - 1.28, height - 1.22);
-          g.fillStyle = "rgba(251,244,218,.22)";
-          g.fillRect(x + dx + 1, y + 1, width - 2, 0.75);
-        }
-      if (isSquare) {
-        g.fillStyle = "rgba(85,90,92,.42)";
-        g.fillRect(0, 0, n, 5);
-        g.fillRect(0, 0, 5, n);
-        g.fillStyle = "rgba(110,112,109,.22)";
-        g.fillRect(0, n / 2, n, 2);
-        g.fillRect(n / 2, 0, 2, n);
-      }
-      for (let i = 0; i < 5700; i++) {
-        g.fillStyle = i % 2 ? "rgba(60,60,51,.13)" : "rgba(237,233,208,.30)";
-        g.fillRect(random() * n, random() * n, 1, 1);
-      }
-    },
-    true,
-  );
 }
 function meshData() {
   return { p: [], uv: [] };
@@ -177,7 +141,17 @@ function surfaces(parent) {
     red = meshData(),
     rims = meshData(),
     lawn = meshData();
-  surface(plaza, square, 0.02, 4.8);
+  const [origin, , , edge] = square;
+  const dx = edge[0] - origin[0], dz = edge[1] - origin[1];
+  const scale = Math.hypot(dx, dz) * paving.square.repeat;
+  surface(plaza, square, 0.02);
+  // Align the inset bands to the surveyed edges instead of world axes.
+  for (let i = 0; i < plaza.p.length; i += 3) {
+    const x = plaza.p[i] - origin[0], z = plaza.p[i + 2] - origin[1];
+    const uv = (i / 3) * 2;
+    plaza.uv[uv] = (dx * x + dz * z) / scale;
+    plaza.uv[uv + 1] = (dz * x - dx * z) / scale;
+  }
   for (const [u0, u1] of [
     [0.035, 0.225],
     [0.707, 0.95],
@@ -210,15 +184,15 @@ function surfaces(parent) {
     if (!length) continue;
     const nx = -dz / length,
       nz = dx / length;
-    function strip(buf, half, y) {
+    function strip(buf, half, y, repeat) {
       // Round joins match the mapped terrain stroke at angled path junctions.
       const corner = (p, side) => [
         p[0] + side * half * nx,
         p[1] + side * half * nz,
       ];
       const points = [corner(a, -1), corner(a, 1), corner(b, 1), corner(b, -1)];
-      triangle(buf, points[0], points[1], points[2], y, 3.0);
-      triangle(buf, points[0], points[2], points[3], y, 3.0);
+      triangle(buf, points[0], points[1], points[2], y, repeat);
+      triangle(buf, points[0], points[2], points[3], y, repeat);
       for (const c of [a, b])
         for (let k = 0; k < 10; k++) {
           const rad = (2 * Math.PI) / 10;
@@ -231,17 +205,18 @@ function surfaces(parent) {
             ],
             [c[0] + half * Math.cos(k * rad), c[1] + half * Math.sin(k * rad)],
             y,
-            3.0,
+            repeat,
           );
         }
     }
-    strip(rims, r.width * 0.5 + 0.2, 0.031);
-    strip(reading ? red : garden, r.width * 0.5, 0.052);
+    const finish = reading ? paving.brick : paving.path;
+    strip(rims, r.width * 0.5 + 0.2, 0.031, finish.repeat);
+    strip(reading ? red : garden, r.width * 0.5, 0.052, finish.repeat);
   }
   for (const [buf, mat] of [
-    [plaza, { map: tile(false, true) }],
-    [garden, { map: tile(false) }],
-    [red, { map: tile(true) }],
+    [plaza, { map: pavingTexture("square") }],
+    [garden, { map: pavingTexture("path") }],
+    [red, { map: pavingTexture("brick") }],
     [rims, { color: "#b4ab95" }],
     [lawn, { color: "#85a26a" }],
   ]) {

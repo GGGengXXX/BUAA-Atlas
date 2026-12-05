@@ -1,81 +1,88 @@
 import * as T from "./vendor/three.module.min.js";
+import { addMarketArcade } from "./student-five-arcade.js";
+import {
+  fiveMarketFloor as lower,
+  fiveMarketLevels,
+  fiveNorthMarketEntrance as north,
+  fiveSouthMarketEntrance as south,
+  marketCeiling as ceiling,
+  marketNorthGuards,
+  marketOrigin,
+  marketRisers,
+  marketShell,
+  marketYaw,
+} from "./student-five-market-plan.js";
 
-// Ground-floor entrance and indoor stairs 1390875755, basement aisle 1390875754.
-// Source for the occupant and level: https://www.buaa.edu.cn/info/1065/1759.htm
-const origin = [604.75, 566.04],
-  angle = Math.atan2(0.11, 7.13),
-  c = Math.cos(angle),
-  s = Math.sin(angle);
-const lower = -3.15;
-function world(u, v) {
-  return [origin[0] + u * c - v * s, origin[1] - u * s - v * c];
-}
-function local(x, z) {
-  const dx = x - origin[0],
-    dz = z - origin[1];
-  return [dx * c - dz * s, -dx * s - dz * c];
-}
-export const fiveWalkInset = [
-  [-1.08, -0.28],
-  [1.08, -0.28],
-  [1.08, 8.27],
-  [-56.5, 8.27],
-  [-56.5, 6.01],
-  [-1.08, 6.01],
-].map((p) => world(...p));
-export const fiveStairHole = [
-  [-1.32, -0.02],
-  [1.32, -0.02],
-  [1.32, 8.4],
-  [-1.32, 8.4],
-].map((p) => world(...p));
-export const fiveAisle = world(-6.5, 7.13),
-  fiveOutside = world(0, -1.35);
-const landing = world(0, 7.13);
-export function fiveFloor(x, z) {
-  if (x < 547 || x > 607 || z < 555 || z > 567) return 0;
-  const [u, v] = local(x, z);
-  if (v >= 6 && v <= 8.33 && u >= -56.6 && u <= 1.15) return lower;
-  if (Math.abs(u) > 1.14 || v < 0 || v > 6.01) return 0;
-  return lower * Math.min(1, Math.floor(v / 0.335) / 17);
-}
-export function fivePathToEntrance(p) {
-  const [u, v] = local(...p);
-  if (Math.abs(u) > 1.07 && v >= 6)
-    return [p, world(u, 7.13), landing, fiveOutside];
-  return [p, fiveOutside];
-}
 export function addStudentFive(scene) {
   const group = new T.Group();
-  group.position.set(origin[0], 0, origin[1]);
-  group.rotation.y = angle;
+  group.position.set(marketOrigin[0], 0, marketOrigin[1]);
+  group.rotation.y = marketYaw;
+  group.name = "学五下沉商业街";
   scene.add(group);
   const boxes = [],
     tr = new T.Object3D(),
     color = new T.Color();
-  function box(u, y, v, w, h, d, tint) {
-    boxes.push([u, y, -v, w, h, d, tint]);
+  function box(u, y, v, w, h, d, tint, pitch = 0) {
+    boxes.push([u, y, -v, w, h, d, tint, pitch]);
   }
-  const stone = "#aea999",
-    metal = "#675f56";
-  // The public east stair enters through the south wall of the seven-storey dorm.
-  for (let k = 0; k < 18; k++) {
-    const top = (lower * k) / 17,
-      v = (k + 0.5) * 0.335;
-    box(0, (top - 3.36) / 2, v, 2.62, top + 3.36, 0.34, "#b2ada1");
-    box(0, top + 0.008, v - 0.147, 2.58, 0.023, 0.036, "#777b73");
+  const stone = "#9eaeb6",
+    metal = "#435e6d",
+    foundation = lower - 0.21;
+  function buildStair(entrance) {
+    const { u, top, bottom, step, half } = entrance;
+    const width = half * 2;
+    for (const [k, level] of fiveMarketLevels.entries()) {
+      const v = top + (k + 0.5) * step;
+      box(u, (level + foundation) / 2, v, width, level - foundation, Math.abs(step), stone);
+      box(u, level + 0.008, v - step * 0.43, width - 0.05, 0.023, 0.036, metal);
+    }
+    const railSpan = Math.abs(step) * (marketRisers - 1);
+    const drop = fiveMarketLevels[0] - lower;
+    for (const sign of [-1, 1]) {
+      const side = u + sign * (half - 0.14);
+      box(side, (fiveMarketLevels[0] + lower) / 2 + 0.87, (top + bottom) / 2,
+        0.07, 0.065, Math.hypot(railSpan, drop), metal,
+        -Math.sign(step) * Math.atan2(drop, railSpan));
+      for (const k of [0, 4, 8])
+        box(side, fiveMarketLevels[k] + 0.68, top + (k + 0.5) * step, 0.07, 0.35, 0.07, metal);
+    }
   }
+  buildStair(south);
+  buildStair(north);
+  const shaftCeiling = 2.47;
+  box(0, shaftCeiling + 0.12, marketShell.near / 2, 2.64, 0.24, marketShell.near, stone);
+  box(0, (shaftCeiling + ceiling) / 2, marketShell.near, 2.64, shaftCeiling - ceiling, 0.15, stone);
   for (const side of [-1, 1]) {
-    box(side * 1.28, 0.09, 3.1, 0.14, 6.6, 6.5, stone);
-    box(side * 1.38, 1.28, 0.05, 0.2, 2.6, 0.46, metal);
+    box(side * 1.28, (2.65 + lower) / 2, marketShell.near / 2, 0.14, 2.65 - lower, marketShell.near, stone);
+    box(side * 1.38, 1.28, 0.05, 0.20, 2.60, 0.46, metal);
   }
-  box(0, 2.87, 0.15, 3.18, 0.54, 0.56, "#645a4a");
-  box(-28, lower - 0.1, 7.13, 58.75, 0.2, 7.2, "#b5b5a7");
-  box(-28, -0.26, 7.13, 59.25, 0.25, 7.4, "#b6b1a3");
-  box(-28, lower / 2, 10.73, 59.25, 3.15, 0.18, "#b6b5a5");
-  box(-29.9, lower / 2, 3.65, 56, 3.15, 0.17, "#b7b3a5");
-  box(-57.4, lower / 2, 7.13, 0.18, 3.15, 7.1, "#b6b5a5");
-  box(1.4, lower / 2, 7.13, 0.15, 3.15, 7.15, stone);
+  box(0, 2.87, 0.15, 3.18, 0.54, 0.56, "#28465c");
+  for (const guard of marketNorthGuards) {
+    box((guard.left + guard.right) / 2, (0.74 + lower) / 2,
+      (guard.near + guard.far) / 2, guard.right - guard.left, 0.74 - lower,
+      guard.far - guard.near, stone);
+    box((guard.left + guard.right) / 2, 0.759, (guard.near + guard.far) / 2,
+      guard.right - guard.left + 0.07, 0.06, guard.far - guard.near, metal);
+  }
+  const shellW = marketShell.right - marketShell.left;
+  const shellD = marketShell.far - marketShell.near;
+  const shellX = (marketShell.left + marketShell.right) / 2;
+  const shellV = (marketShell.near + marketShell.far) / 2;
+  box(shellX, lower - 0.10, shellV, shellW, 0.20, shellD, "#adafa2");
+  box(shellX, ceiling + 0.08, shellV, shellW, 0.16, shellD, "#b6b1a3");
+  box(north.u, ceiling + 0.08, 14.43, north.half * 2, 0.16, 0.68, stone);
+  for (const side of [-1, 1])
+    box(north.u + side * 1.29, (ceiling + lower) / 2, 14.41,
+      0.16, ceiling - lower, 0.59, stone);
+
+  const wallH = ceiling - lower, wallY = (ceiling + lower) / 2;
+  for (const u of [marketShell.left, marketShell.right])
+    box(u, wallY, shellV, 0.17, wallH, shellD, "#b9c1b9");
+  for (const [v, gap, half] of [[marketShell.near, south.u, south.half], [marketShell.far, north.u, north.half]]) {
+    for (const [left, right] of [[marketShell.left, gap - half], [gap + half, marketShell.right]]) {
+      if (right > left) box((left + right) / 2, wallY, v, right - left, wallH, 0.18, "#b9c1b9");
+    }
+  }
   // One texture per merchandise family keeps the close view legible at the
   // shelf while sharing geometry across all of the display bays.
   function painted(w, h, paint) {
@@ -88,6 +95,7 @@ export function addStudentFive(scene) {
     t.anisotropy = 4;
     return t;
   }
+  addMarketArcade(group, box, painted);
   const families = [
     ["饼干", "#c09b53", "#623e2b"],
     ["鲜牛奶", "#e8e3ca", "#426e95"],
@@ -127,22 +135,22 @@ export function addStudentFive(scene) {
         g.fillRect(83 + j * 1.8, 137, 1 + (j % 3 === 0), 12);
     }),
   }));
-  function panelTexture(ceiling) {
+  function panelTexture(overhead) {
     const map = painted(256, 256, (g, w, h) => {
-      g.fillStyle = ceiling ? "#cecfc8" : "#c9c3b3";
+      g.fillStyle = overhead ? "#d2d8d7" : "#b8c4bc";
       g.fillRect(0, 0, w, h);
       for (let j = 0; j < 4; j++)
         for (let k = 0; k < 4; k++) {
-          let l = (ceiling ? 212 : 202) + ((j * 7 + k * 3) % 9);
+          let l = (overhead ? 220 : 193) + ((j * 7 + k * 3) % 9);
           g.fillStyle =
-            "rgb(" + l + "," + (l + 1) + "," + (l - (ceiling ? 2 : 7)) + ")";
+            "rgb(" + l + "," + (l + 1) + "," + (l + (overhead ? 4 : -1)) + ")";
           g.fillRect(k * 64 + 1, j * 64 + 1, 62, 62);
-          if (!ceiling) {
+          if (!overhead) {
             g.fillStyle = "rgba(255,255,243,.20)";
             g.fillRect(k * 64 + 3, j * 64 + 2, 58, 2);
           }
         }
-      if (ceiling) {
+      if (overhead) {
         g.fillStyle = "#878e89";
         g.fillRect(95, 67, 65, 119);
         g.fillStyle = "#fffae8";
@@ -150,23 +158,22 @@ export function addStudentFive(scene) {
       }
     });
     map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(18, 2.35);
+    map.repeat.set(shellW / 3.05, shellD / 2.45);
     const plane = new T.Mesh(
-      new T.PlaneGeometry(58.5, 7.13),
+      new T.PlaneGeometry(shellW, shellD),
       new T.MeshBasicMaterial({ map, side: T.DoubleSide }),
     );
     plane.rotation.x = -Math.PI / 2;
-    plane.position.set(-28, ceiling ? -0.39 : lower + 0.014, -7.13);
+    plane.position.set(shellX, overhead ? ceiling - 0.009 : lower + 0.014, -shellV);
     group.add(plane);
   }
   panelTexture(false);
   panelTexture(true);
   const baseParts = [];
-  for (let bay = 0; bay < 14; bay++) {
-    const x = -3 - bay * 3.9;
+  for (let bay = 0; bay < 2; bay++) {
+    const x = -5 - bay * 3.94;
     for (const side of [-1, 1]) {
-      const v = 7.13 + side * 2.35;
-      if ((bay + side + 1) % 7 === 3) continue;
+      const v = side === -1 ? 9.61 : 12.70;
       for (const end of [-1, 1])
         box(
           x + end * 1.75,
@@ -249,14 +256,14 @@ export function addStudentFive(scene) {
     cylinders(f.bottles, mat);
   }
   cylinders(baseParts, new T.MeshBasicMaterial({ color: "#dfdac3" }));
-  tr.rotation.set(0, 0, 0);
   const mesh = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshLambertMaterial(),
     boxes.length,
   );
-  boxes.forEach(([x, y, z, w, h, d, tint], i) => {
+  boxes.forEach(([x, y, z, w, h, d, tint, pitch], i) => {
     tr.position.set(x, y, z);
+    tr.rotation.set(pitch, 0, 0);
     tr.scale.set(w, h, d);
     tr.updateMatrix();
     mesh.setMatrixAt(i, tr.matrix);
@@ -268,12 +275,12 @@ export function addStudentFive(scene) {
   tex.width = 768;
   tex.height = 112;
   const g = tex.getContext("2d");
-  g.fillStyle = "#405449";
+  g.fillStyle = "#244e6a";
   g.fillRect(0, 0, 768, 112);
-  g.font = 'bold 67px "Microsoft YaHei",sans-serif';
+  g.font = 'bold 61px "PingFang SC", "Microsoft YaHei",sans-serif';
   g.fillStyle = "#fff9df";
   g.textAlign = "center";
-  g.fillText("物美超市　B1", 384, 81);
+  g.fillText("学五地下商业街  ↓", 384, 81);
   const map = new T.CanvasTexture(tex);
   map.colorSpace = T.SRGBColorSpace;
   const sign = new T.Mesh(
@@ -282,4 +289,21 @@ export function addStudentFive(scene) {
   );
   sign.position.set(0, 2.87, 0.16);
   group.add(sign);
+
+  const westMap = painted(640, 140, (g, w, h) => {
+    g.fillStyle = "#355e53";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#f7efd5";
+    g.textAlign = "center";
+    g.font = '700 52px "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText("学五地下商业街", w / 2, 65);
+    g.font = '500 31px "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText("航味星语侧入口", w / 2, 112);
+  });
+  const exitSign = new T.Mesh(
+    new T.PlaneGeometry(2.8, 0.48), new T.MeshBasicMaterial({ map: westMap }),
+  );
+  exitSign.rotation.y = Math.PI;
+  exitSign.position.set(north.u, 1.03, -14.80);
+  group.add(exitSign);
 }
