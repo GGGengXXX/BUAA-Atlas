@@ -360,6 +360,35 @@ img, video {
   background: #e5edf3;
 }
 
+.video-frame video {
+  background: #0f172a;
+}
+
+.video-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.audio-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.audio-select select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+
 .card-bar {
   margin-top: 12px;
   display: flex;
