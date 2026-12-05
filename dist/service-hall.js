@@ -283,55 +283,6 @@ function furnish(scene) {
     ink: blue,
     sub: "STUDENT SERVICE HALL",
   });
-  // Anonymous student volunteers establish eye level and the blue/white
-  // service uniform visible at the reception desk. No portraits are sampled.
-  function volunteer(x, z, a, seated = false) {
-    orient(x, z, a);
-    const low = seated ? 0.34 : 0;
-    part(sphere, "#294a78", 0, 1.23 - low, 0, 0.205, 0.316, 0.12);
-    part(sphere, "#e6c9b1", 0, 1.64 - low, 0.005, 0.117, 0.149, 0.113);
-    part(sphere, "#413d36", 0, 1.717 - low, -0.015, 0.119, 0.092, 0.111, -0.14);
-    for (const s of [-1, 1]) {
-      part(
-        sphere,
-        "#e8e4d8",
-        s * 0.189,
-        1.34 - low,
-        0.024,
-        0.071,
-        0.145,
-        0.066,
-        0,
-        0,
-        s * 0.18,
-      );
-      part(
-        sphere,
-        "#d4b29a",
-        s * 0.197,
-        1.166 - low,
-        0.069,
-        0.048,
-        0.133,
-        0.048,
-        -0.39,
-      );
-      part(
-        sphere,
-        "#263c4c",
-        s * 0.084,
-        0.61 - low * 0.28,
-        0,
-        0.091,
-        0.43 - low * 0.45,
-        0.1,
-      );
-    }
-    box(-0.085, 1.31 - low, 0.109, 0.059, 0.04, 0.012, "#f1e7c7");
-    orient();
-  }
-  volunteer(2.71, 1.91, 0.12);
-  volunteer(3.77, 1.92, -0.19);
 
   function counterBank(x, z, a, first, step) {
     orient(x, z, a);
@@ -414,8 +365,6 @@ function furnish(scene) {
   }
   counterBank(-2.51, -7.25, 0, 12, -1);
   counterBank(5.79, -3.53, -Math.PI / 2, 6, -1);
-  volunteer(-4.4, -8.13, 0, true);
-  volunteer(-0.2, -8.14, -0.15, true);
 
   // The low open cubbies and glazed white cabinets are visible in the campus photographs.
   orient();
