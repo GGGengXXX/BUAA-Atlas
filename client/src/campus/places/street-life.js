@@ -79,19 +79,55 @@ export function addStreetLife(scene, treePoints) {
       );
     }
   }
+  const bikeColors = [
+    "#4b97c2",
+    "#d8b148",
+    "#59a282",
+    "#c8645b",
+    "#d4dade",
+    "#47535d",
+  ];
+  function parkedBike(g, u, v, body, flip) {
+    const d = flip ? -1 : 1;
+    // Front & rear tires (flattened oval silhouettes in the existing sphere buffer).
+    g.oval(u, 0.34, v - 0.46 * d, 0.04, 0.31, 0.31, "#2c3438");
+    g.oval(u, 0.34, v + 0.48 * d, 0.04, 0.31, 0.31, "#2c3438");
+    // Main frame triangle + fork + seat post.
+    g.rod([u, 0.34, v - 0.46 * d], [u, 0.72, v - 0.14 * d], 0.022, body);
+    g.rod([u, 0.34, v + 0.48 * d], [u, 0.86, v + 0.34 * d], 0.022, body);
+    g.rod([u, 0.34, v - 0.46 * d], [u, 0.36, v + 0.02 * d], 0.018, body);
+    g.rod([u, 0.36, v + 0.02 * d], [u, 0.72, v - 0.14 * d], 0.022, body);
+    g.rod([u, 0.36, v + 0.02 * d], [u, 0.74, v + 0.36 * d], 0.022, body);
+    g.rod([u, 0.72, v - 0.14 * d], [u, 0.76, v + 0.35 * d], 0.02, body);
+    // Saddle, handlebars & small front basket.
+    g.box(u, 0.77, v - 0.16 * d, 0.13, 0.055, 0.22, "#2f3538");
+    g.rod([u - 0.23, 0.9, v + 0.32 * d], [u + 0.23, 0.9, v + 0.32 * d], 0.018, "#3e464a");
+    g.box(u, 0.77, v + 0.5 * d, 0.26, 0.18, 0.18, "#4c565c");
+  }
   function parking(x, z, n, angle) {
     const g = frame(x, z, angle),
       len = n * 0.8 + 1.2;
-    g.box(0, 0.009, 0, len, 0.018, 2.65, "#a9ac9f");
+    g.box(0, 0.009, 0, len, 0.018, 2.65, "#b3b6aa");
     for (const v of [-1.2, 1.2])
-      g.box(0, 0.022, v, len, 0.014, 0.065, "#dbd8bf");
+      g.box(0, 0.022, v, len, 0.014, 0.065, "#e5e2cc");
     for (const u of [-len / 2 + 0.035, len / 2 - 0.035])
-      g.box(u, 0.023, 0, 0.065, 0.015, 2.42, "#dbd8bf");
+      g.box(u, 0.023, 0, 0.065, 0.015, 2.42, "#e5e2cc");
+    const baseSeed = Math.abs(Math.round(x * 7 + z * 13));
     for (let j = 0; j < n; j++) {
       const u = (j - (n - 1) / 2) * 0.8;
       g.rod([u - 0.15, 0.03, -0.44], [u - 0.15, 0.53, -0.44], 0.023, steel);
       g.rod([u + 0.15, 0.03, -0.44], [u + 0.15, 0.53, -0.44], 0.023, steel);
       g.rod([u - 0.15, 0.53, -0.44], [u + 0.15, 0.53, -0.44], 0.023, steel);
+      const slot = (baseSeed + j * 5) % 10;
+      if (slot < 6) {
+        parkedBike(
+          g,
+          u + ((slot % 3) - 1) * 0.05,
+          0.16,
+          bikeColors[(baseSeed + j) % bikeColors.length],
+          slot % 2 === 1,
+        );
+      }
     }
   }
   for (const args of [
@@ -187,11 +223,16 @@ export function addStreetLife(scene, treePoints) {
         next += 29;
         if (!isWalkable([x, z]) || (x > 913 && z > 244 && z < 287)) continue;
         const g = frame(x, z, Math.atan2(dz * side, dx * side));
-        g.box(0, 0.13, 0, 0.43, 0.26, 0.43, steel);
-        g.rod([0, 0.22, 0], [0, 5.8, 0], 0.068, "#88938f");
-        g.rod([0, 5.56, 0], [0, 5.9, 0.9], 0.037, steel);
-        g.oval(0, 5.87, 0.95, 0.16, 0.081, 0.42, "#778686");
-        g.oval(0, 5.815, 0.96, 0.138, 0.046, 0.35, "#e1dfc9");
+        // Stepped stone plinth, decorative collar, dark iron pole & warm globe luminaire.
+        g.box(0, 0.11, 0, 0.48, 0.22, 0.48, "#b8b6aa");
+        g.box(0, 0.28, 0, 0.34, 0.14, 0.34, "#434d50");
+        g.rod([0, 0.32, 0], [0, 5.75, 0], 0.062, "#4a555a");
+        g.oval(0, 1.05, 0, 0.11, 0.07, 0.11, "#3b4448");
+        g.oval(0, 5.78, 0, 0.095, 0.09, 0.095, "#3b4448");
+        g.rod([0, 5.45, 0], [0, 5.95, 0.88], 0.036, "#4a555a");
+        g.rod([0, 5.2, 0], [0, 5.64, 0.44], 0.022, "#4a555a");
+        g.oval(0, 6.02, 0.94, 0.19, 0.075, 0.38, "#3e484c");
+        g.oval(0, 5.94, 0.94, 0.16, 0.11, 0.31, "#fff6dd");
       }
       progress += l;
     }

@@ -1,4 +1,5 @@
 import { rackStop } from "../../basketball/ball-rack.ts";
+import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
 import { firstHallViews } from "../places/teaching/first-hall.js";
 import { teachingPairViews } from "../places/teaching/teaching-pair.js";
@@ -322,10 +323,37 @@ export const neighborhoodViews = [
     category: "新北区 · 学生宿舍",
     aliases: "新北宿舍 新北南楼 十三公寓",
     detail:
-      "新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
+      "南侧两层高的门洞通往下沉庭院上沿。门洞尺寸和窗列按建设照片估算。新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
     source: "https://m.thepaper.cn/newsDetail_forward_2567683",
     point: [462.6, 214.2],
     heading: 0.46,
+  },
+  {
+    id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
+  },
+  {
+    id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.22,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
+  },
+  {
+    id: "dorm13-hall", name:"学生13公寓 · 东厅", category:"新北区 · 公共空间",point:[479,182.35],heading:Math.PI,pitch:.51,explicitCamera:"eye",detail:"东厅挑空与航空主题墙。依据现场参考示意建模，尺寸待核对。"
+  },
+  {
+    id:"dorm13-gallery",name:"学生13公寓 · 二层东廊",category:"新北区 · 公共空间",point:[480,191],floor:3.3,heading:Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"二层分东西两翼，宿舍房门暂不开放。"
+  },
+  {
+    id:"dorm13-link",name:"学生13公寓 · 三层连廊",category:"新北区 · 公共空间",point:[449,191],floor:6.6,heading:-Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"三层走廊跨过门洞连接两翼。布局为示意。"
+  },
+  {
+    id: "dorm13-south",
+    name: "学生13公寓 · 南立面",
+    category: "新北区 · 学生宿舍",
+    point: [449.2, 206.3],
+    heading: -0.21,
+    pitch: -0.12,
+    overviewDistance: 62,
+    explicitCamera: "iso",
+    detail: "沿南侧道路看七层灰色铝板立面。中央门洞连接南侧道路和庭院步道。",
+    source: "https://zwb.buaa.edu.cn/info/1308/3500.htm",
   },
   {
     id: "1105974776",
