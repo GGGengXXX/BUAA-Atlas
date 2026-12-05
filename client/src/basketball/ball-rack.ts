@@ -1,4 +1,4 @@
-// 玩法摆位：器材车停在篮球场北入口外的东侧，保留两根门柱之间的通道。
+// 器材车为玩法道具，位置与尺寸为估算，摆在北门外东侧以留出原有通道。
 export const BALL_RACK = { x: 567.35, z: 623.95 };
 export const RACK_SIZE = { width: 1.48, depth: 0.66, height: 0.87 };
 const left = BALL_RACK.x - RACK_SIZE.width / 2;

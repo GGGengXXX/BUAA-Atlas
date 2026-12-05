@@ -2,7 +2,7 @@ import { SoloGame } from "./solo-game.ts";
 import { createSoloHUD } from "./solo-hud.js";
 import { createSoloView } from "./solo-view.js";
 
-/** A practice ball belongs to this visit. The campus walk supplies motion and the animation clock. */
+/** 本次漫游独享一个练习用球，人物移动与动画使用校园步行引擎的时钟。 */
 export function startSoloBasketball(scene, parent, schedule, frameTarget) {
   const game = new SoloGame();
   const view = createSoloView(scene);

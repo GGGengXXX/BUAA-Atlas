@@ -30,8 +30,7 @@ function basketballTexture() {
   return texture;
 }
 
-// The sloping wire floor supports two rows at different heights. All the bars,
-// wheels, casters, trays and the steel handle are baked into one static mesh.
+// 两排篮球由高低不同的底架承托，网架、脚轮、托盘和把手合并为一个静态网格。
 function cartFrame() {
   const parts = [], box = new T.BoxGeometry(), pipe = new T.CylinderGeometry(1, 1, 1, 8);
   const matrix = new T.Matrix4(), axis = new T.Vector3(0, 1, 0), quat = new T.Quaternion();
@@ -74,7 +73,7 @@ function cartFrame() {
     for (let z = -d + 0.08; z < d; z += 0.08)
       bar([x, base, z], [x, lerp(lip, back, (z + d) / (2 * d)), z], 0.006, rail);
   }
-  // A wire shelf and raised cradle keep the back balls visible above the front.
+  // 抬高后排托架，从正面也能看见后排篮球。
   for (const [z, y] of [[-0.24, 0.30], [-0.08, 0.30], [0.045, 0.48], [0.215, 0.48]])
     bar([-w, y, z], [w, y, z], 0.013, zinc);
   for (let x = -w; x <= w + 0.01; x += 0.18)
@@ -131,7 +130,7 @@ function makePieces(scene) {
   if (typeof document !== "undefined") rack.add(cartLabel());
   const geometry = new T.SphereGeometry(radius, 16, 10);
   const material = new T.MeshLambertMaterial({ map: basketballTexture() });
-  // Leave a gap in the raised row directly above the sign when a ball is taken.
+  // 取走的球位于铭牌正上方，玩家从入口能看见空位。
   const slots = [
     [-.51, -.16], [-.17, -.16], [.17, -.16], [.51, -.16],
     [-.53, .13], [-.18, .13], [.53, .13], [.18, .13],

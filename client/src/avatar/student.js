@@ -171,7 +171,7 @@ function voxelPart(cube, colorsByCode = tints, cellSize = pixel) {
 
 export { voxelPart, stepFoot, bendLeg, pixel as studentPixel };
 
-// Overlay ball handling on the same articulated student used for walking.
+// 运球和出手动作复用步行人物的关节。
 function poseBasketball(pose, group, body, coat, arms, legs) {
   const [guide, hand] = arms;
   if (pose.action === "dribble") {
@@ -185,8 +185,7 @@ function poseBasketball(pose, group, body, coat, arms, legs) {
   const weight = releasing ? 1 - smoothstep(pose.t, 0.58, 1) : pose.mix;
   const swing = releasing ? smoothstep(pose.t, 0, 0.21) : 0;
   const jump = releasing ? Math.sin(Math.PI * Math.min(1, pose.t / 0.88)) : 0;
-  // Turn from the current walk direction by the shorter arc. Walking resumes
-  // in its original frame as the follow-through fades.
+  // 沿较短的方向转向篮筐，出手动作结束后恢复步行朝向。
   const turn = pose.yaw - group.rotation.y;
   group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * weight;
   body.position.y += weight * (jump * (layup ? 0.35 : 0.29) - 0.037 * (1 - swing));
