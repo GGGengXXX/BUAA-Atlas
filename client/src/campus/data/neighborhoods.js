@@ -1,3 +1,4 @@
+import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
 import { firstHallViews } from "../places/teaching/first-hall.js";
 import { teachingPairViews } from "../places/teaching/teaching-pair.js";
@@ -324,6 +325,21 @@ export const neighborhoodViews = [
     source: "https://m.thepaper.cn/newsDetail_forward_2567683",
     point: [462.6, 214.2],
     heading: 0.46,
+  },
+  {
+    id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
+  },
+  {
+    id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.22,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
+  },
+  {
+    id: "dorm13-hall", name:"学生13公寓 · 东厅", category:"新北区 · 公共空间",point:[479,182.35],heading:Math.PI,pitch:.51,explicitCamera:"eye",detail:"东厅挑空与航空主题墙。依据现场参考示意建模，尺寸待核对。"
+  },
+  {
+    id:"dorm13-gallery",name:"学生13公寓 · 二层东廊",category:"新北区 · 公共空间",point:[480,191],floor:3.3,heading:Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"二层分东西两翼，宿舍房门暂不开放。"
+  },
+  {
+    id:"dorm13-link",name:"学生13公寓 · 三层连廊",category:"新北区 · 公共空间",point:[449,191],floor:6.6,heading:-Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"三层走廊跨过门洞连接两翼。布局为示意。"
   },
   {
     id: "dorm13-south",
