@@ -888,9 +888,10 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     renderWalk(s, w, h, trees) {
       cutaway(s.iso && insideNewMainCourt(s.x, s.z));
       paintedRisers.visible = !s.iso || s.distance < 26;
-      avatar.pose(s.x, s.z, s.avatarYaw, s.phase, s.motion, s.clock);
-      const surfaceY = s.floor ?? walkingHeight(s.x, s.z);
-      avatar.group.position.y = surfaceY;
+      const floorAt = (x, z, floor) =>
+        northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor);
+      const surfaceY = s.floor ?? floorAt(s.x, s.z, 0);
+      avatar.pose(s, surfaceY, floorAt);
       avatar.group.visible = !s.eye;
       perspective.aspect = w / h;
       perspective.fov = s.eye ? 72 : w / h < 0.8 ? 65 : 52;
@@ -917,10 +918,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         oblique.position.z -= sz * lead;
         oblique.lookAt(s.x - sx * lead, surfaceY + 1.0, s.z - sz * lead);
       } else if (s.eye) {
-        perspective.position.set(s.x, surfaceY + 1.68, s.z);
+        const eyeY = surfaceY + 1.68 + s.jumpHeight;
+        perspective.position.set(s.x, eyeY, s.z);
         perspective.lookAt(
           s.x - sx * 14,
-          surfaceY + 1.68 + (s.pitch - 0.28) * 18,
+          eyeY + (s.pitch - 0.28) * 18,
           s.z - sz * 14,
         );
       } else {
@@ -939,14 +941,15 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
           d = Math.max(0.15, lo - 0.35);
           avatar.group.visible = d > 1.35;
         }
+        const jumpFollow = s.jumpHeight * 0.32;
         perspective.position.set(
           s.x + sx * d,
-          surfaceY + 1.2 + Math.max(-0.3, Math.sin(s.pitch) * d),
+          surfaceY + 1.2 + Math.max(-0.3, Math.sin(s.pitch) * d) + jumpFollow,
           s.z + sz * d,
         );
         perspective.lookAt(
           s.x - sx * d * 0.42,
-          surfaceY + 1.1 + d * 0.12,
+          surfaceY + 1.1 + d * 0.12 + jumpFollow,
           s.z - sz * d * 0.42,
         );
       }
