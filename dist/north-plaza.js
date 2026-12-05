@@ -2,6 +2,7 @@ import { addDormBasement } from "./north-dorm-b1.js";
 import * as T from "./vendor/three.module.min.js";
 import { roads, buildings } from "./geography.js";
 import { inside } from "./terrain.js";
+import { paving, pavingTexture } from "./paving.js";
 
 // BUAA's completion photos, especially the lower walk, planting and lights:
 // https://zwb.buaa.edu.cn/info/1308/3500.htm
@@ -587,37 +588,17 @@ function randomGenerator(seed) {
   return () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
-function surfaceMap(grass) {
-  const random = randomGenerator(grass ? 54 : 2222);
+function lawnMap() {
+  const random = randomGenerator(54);
   return createTexture(
     256,
     256,
     (c, w, h) => {
-      c.fillStyle = grass ? "#83975c" : "#b4b3a9";
+      c.fillStyle = "#83975c";
       c.fillRect(0, 0, w, h);
-      if (!grass)
-        for (let j = 0; j < 8; j++)
-          for (let i = -1; i < 5; i++) {
-            const x = i * 64 + (j % 2) * 32,
-              y = j * 32,
-              n = Math.floor(random() * 15);
-            c.fillStyle = `rgb(${168 + n},${167 + n},${155 + n})`;
-            c.fillRect(x + 1, y + 1, 63, 31);
-          }
       for (let i = 0; i < 11500; i++) {
-        c.fillStyle = grass
-          ? i % 3
-            ? "rgba(65,86,44,.21)"
-            : "rgba(190,175,103,.35)"
-          : i % 2
-            ? "rgba(81,84,78,.12)"
-            : "rgba(229,226,206,.23)";
-        c.fillRect(
-          random() * w,
-          random() * h,
-          grass ? 1.5 : 1,
-          grass ? 3.7 : 1,
-        );
+        c.fillStyle = i % 3 ? "rgba(65,86,44,.21)" : "rgba(190,175,103,.35)";
+        c.fillRect(random() * w, random() * h, 1.5, 3.7);
       }
     },
     true,
@@ -799,7 +780,7 @@ export function addNorthPlaza(scene) {
       [r.b, y, r.c],
       [r.b, y, r.d],
       [r.a, y, r.d],
-      3.3,
+      paving.lowerWalk.repeat,
     );
   }
   slab(outer, floorY);
@@ -823,8 +804,8 @@ export function addNorthPlaza(scene) {
         2.15,
       );
     }
-  surface(group, floor, surfaceMap(false));
-  surface(group, grass, surfaceMap(true));
+  surface(group, floor, pavingTexture("lowerWalk"));
+  surface(group, grass, lawnMap());
   // Retaining walls close the basement all the way to the platform above.
   // Leave only the documented east and west stair tunnels open in this shell.
   const skin = createTexture(
@@ -897,10 +878,18 @@ export function addNorthPlaza(scene) {
   surface(group, walls, skin);
   const alloy = "#a6a99e",
     concrete = "#b4b3a9";
+  const promenade = quadBuffer();
   // The tops stay beneath grade. Only the two documented open stair flights
   // interrupt this ceiling; each inner landing continues below the promenade.
   function soffit(a, b, c, d) {
     box((a + b) / 2, -0.27, (c + d) / 2, b - a, 0.38, d - c, concrete);
+    // Lay the upper paving on the same closed intervals as the roof below.
+    b = Math.min(b, eastStair.start);
+    if (b <= a) return;
+    const y = 0.011;
+    quad(
+      promenade, [a, y, c], [b, y, c], [b, y, d], [a, y, d], paving.sidewalk.repeat,
+    );
   }
   soffit(court.a, court.b, outer.c, court.c);
   soffit(court.a, court.b, court.d, outer.d);
@@ -911,6 +900,7 @@ export function addNorthPlaza(scene) {
   soffit(court.b, 84, stairHoles[1].d, outer.d);
   soffit(court.b, stairHoles[1].a, stairHoles[1].c, stairHoles[1].d);
   soffit(stairHoles[1].b, 84, stairHoles[1].c, stairHoles[1].d);
+  surface(group, promenade, pavingTexture("sidewalk"));
   // Ground-level promenade curb and clear glass/metal balustrades in the
   // completion photographs. There are no handrails down the middle of either stair.
   function rail(x1, z1, x2, z2, base = 0) {

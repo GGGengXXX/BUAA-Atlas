@@ -1,9 +1,17 @@
 import { teachingFloor } from "./teaching-blocks.js";
+import { zhixingFloor } from "./zhixing-plan.js";
 import { axisPlatformFloor } from "./axis-refinements.js";
 import { newMainFloor } from "./newmain-stairs.js";
 import { mainFloor, mainFrontSteps } from "./main-front-plan.js";
 import { libraryApproachHeight } from "./library-frontage.js";
-import { fiveFloor } from "./student-five.js";
+import { fiveFloor } from "./student-five-market-plan.js";
+import { fiveLobbyFloor } from "./student-five-lobby.js";
+import {
+  fiveResidenceHeight,
+  fiveResidenceLevel,
+  fiveStairHeight,
+  insideFiveResidence,
+} from "./student-five-plan.js";
 const heightFields = [];
 
 export const bakerySteps = Array.from({ length: 4 }, (_, i) => [
@@ -31,12 +39,22 @@ flight(null, [558.6, 523], Math.atan2(1, 45), [
 ]);
 
 export function walkingHeight(x, z, previousY = 0) {
-  const insideShop = fiveFloor(x, z);
+  const stair = fiveStairHeight(x, z, previousY);
+  if (stair !== null) return stair;
+  const residence = fiveResidenceLevel(previousY);
+  if (residence && insideFiveResidence(x, z, residence))
+    return fiveResidenceHeight(residence);
+  const lobby = fiveLobbyFloor(x, z);
+  if (lobby) return lobby;
+  const insideShop = fiveFloor(x, z, previousY);
+  if (!insideShop && previousY >= 0 && insideFiveResidence(x, z, 1))
+    return fiveResidenceHeight(1);
   if (insideShop) return insideShop;
   let y = Math.max(
     axisPlatformFloor(x, z),
     mainFloor(x, z),
     teachingFloor(x, z),
+    zhixingFloor(x, z),
     libraryApproachHeight(x, z),
     newMainFloor(x, z, previousY),
   );

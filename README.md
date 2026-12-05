@@ -1,10 +1,13 @@
-# 北航漫游
+# BUAA-Atlas · 北航漫游
 
 北京航空航天大学学院路校区的交互式三维校园。戴着飞行帽的学生从老主楼台阶前出发，镜头跟随人物沿街行走。可以沿路走到主楼台阶、去图书馆南门，或从新主楼内院观察北侧高位连桥。
 
+- **项目主页**：https://gggengxxx.github.io/BUAA-Atlas/
+- **在线三维漫游**：https://gggengxxx.github.io/BUAA-Atlas/campus/
+
 ## 参与共建
 
-欢迎补实景、核对校园路线或修改模型。[认领校园任务](https://github.com/GGGengXXX/beihang-campus-atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86) · [报问题、提建议或分享资料](https://github.com/GGGengXXX/beihang-campus-atlas/issues/new/choose) · [贡献指南](CONTRIBUTING.md)
+欢迎补实景、核对校园路线或修改模型。[认领校园任务](https://github.com/GGGengXXX/BUAA-Atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86) · [报问题、提建议或分享资料](https://github.com/GGGengXXX/BUAA-Atlas/issues/new/choose) · [贡献指南](CONTRIBUTING.md)
 
 原创代码采用 [MIT](LICENSE)。地图、照片和其他第三方素材的来源及许可见[素材清单](ASSETS.md)。
 
@@ -14,7 +17,7 @@
 | --- | --- | --- |
 | `dev` | 日常开发与联调，贡献者从这里签出工作分支 | 功能、修复、资料、测试和文档通过 PR 合入 |
 | `main` | 验收过的稳定版本，仓库默认分支 | 仅由 @GGGengXXX 合并本仓库 `dev → main` 的 PR |
-| `deploy` | 已选定的发布快照，可供局域网运行 | 仅由 @GGGengXXX 合并本仓库 `main → deploy` 的 PR；当前没有公网部署 |
+| `deploy` | 已选定的发布快照，自动部署到 GitHub Pages（并可供局域网运行） | 仅由 @GGGengXXX 合并本仓库 `main → deploy` 的 PR |
 
 ### 开发者从 dev 开始
 
@@ -23,7 +26,7 @@
 第一次将自己的 Fork 克隆到本地后，配置上游：
 
 ```sh
-git remote add upstream https://github.com/GGGengXXX/beihang-campus-atlas.git
+git remote add upstream https://github.com/GGGengXXX/BUAA-Atlas.git
 ```
 
 每个新任务从最新的上游 `dev` 创建独立分支。下面用篮球场北门任务作例子：
@@ -47,11 +50,12 @@ git push -u origin fix/2-court-north-gate
 3. 需要更新发布快照时，由维护者从本仓库 `main` 向 `deploy` 提 PR，记录要发布的稳定版提交。长期分支之间请选择 **Create a merge commit**，保留共同的提交历史。
 4. 发布后的问题单独开修复分支，从 `dev` 起步，依次经过 `dev → main → deploy`。保留长期分支和提交记录，便于核对发布内容。
 
-首批可以认领的任务包括[五号楼南门实拍](https://github.com/GGGengXXX/beihang-campus-atlas/issues/1)、[篮球场北入口校对](https://github.com/GGGengXXX/beihang-campus-atlas/issues/2)和[新北负一层走查](https://github.com/GGGengXXX/beihang-campus-atlas/issues/3)。
+首批可以认领的任务包括[五号楼南门实拍](https://github.com/GGGengXXX/BUAA-Atlas/issues/1)、[篮球场北入口校对](https://github.com/GGGengXXX/BUAA-Atlas/issues/2)和[新北负一层走查](https://github.com/GGGengXXX/BUAA-Atlas/issues/3)。
 
 ## 操作
 
-- 用 WASD 或方向键行走，按住 Shift 跑步。手机上轻推摇杆慢走，推到最外圈跑步。点可达地面后，角色沿校园路网前往。拖动或 Q / E 转向，V 在跟随、2.5D 斜俯视及第一人称之间切换。
+- 用 WASD 或方向键行走，按住 Shift 跑步，按空格跳跃。手机上轻推摇杆慢走，推到最外圈跑步。点可达地面后，角色沿校园路网前往。拖动或 Q / E 转向，V 在跟随、2.5D 斜俯视及第一人称之间切换。
+- 点右上角当前载具，打开速度对比图，在步行、滑板、滑板车、九号平衡车、自行车和电动车之间切换。骑行时可用方向键、摇杆或点击路面移动。
 - 点左上角的小地图或按 M 打开传送地图。点地点名称可到达入口，点可通行的路面可直接落脚。地图支持拖动、缩放，键盘可用方向键选择地点并按回车传送。
 - 无 WebGL 时使用二维地图查看目标位置。
 
@@ -62,6 +66,8 @@ git push -u origin fix/2-court-north-gate
 ```powershell
 python -m http.server 4176 --bind 127.0.0.1 --directory dist
 ```
+
+启动后也可以打开 [BUAA-Atlas 项目主页](http://127.0.0.1:4176/promo/)，浏览校园场景、载具和参与共建说明。公网访问可直接打开 https://gggengxxx.github.io/BUAA-Atlas/ 。
 
 原生 JavaScript 和 Three.js 均随静态站点分发。[地理数据说明](GEOGRAPHY.md) 记录坐标、精度和来源。[立面模型](dist/landmark-detail.js)、[东门主轴与植被](dist/axis-scene.js)、[步行路网](dist/walk-network.js) 分别对应建筑近景、街景和连通性。[历史照片](dist/references.js) 与[补充角度](dist/additional-views.js) 记录本地照片署名与许可。步行、视角和大地图操作直接参考了 [HiBUAA](https://hibuaa.com/) 的公开体验。
 

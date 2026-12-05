@@ -1,4 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
+import { paving, pavingTexture } from "./paving.js";
 
 // Academy Road, New Main Building. North is the foot of the ascent. Three
 // consecutive OSM ways 739533800–802 are explicitly steps and incline=up.
@@ -389,11 +390,11 @@ export function addNewMainStairs(scene) {
       rr.z,
     );
   }
-  function tiled(points, y) {
+  function tiled(points, y, positions = topPos, uv = topUV, repeat = 2.8) {
     for (const i of [0, 2, 1, 0, 3, 2]) {
       const [x, z] = points[i];
-      topPos.push(x, y, z);
-      topUV.push(x / 2.8, z / 2.8);
+      positions.push(x, y, z);
+      uv.push(x / repeat, z / repeat);
     }
   }
   function patch(x1, x2, z1, z2, y) {
@@ -407,19 +408,8 @@ export function addNewMainStairs(scene) {
       y,
     );
   }
-  // Four small tiles per side between the broader joints of the north court.
-  const grid = canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#d8d6cb";
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i === 0 ? "#aaa99f" : "#c1c0b6";
-      ctx.fillRect(i * 32, 0, i === 0 ? 10 : 1, h);
-      ctx.fillRect(0, i * 32, w, i === 0 ? 10 : 1);
-    }
-  });
-  grid.wrapS = grid.wrapT = T.RepeatWrapping;
   const plazaPaving = new T.MeshLambertMaterial({
-    map: grid,
+    map: pavingTexture("terrace"),
     side: T.DoubleSide,
   });
   const groundP = [],
@@ -431,17 +421,12 @@ export function addNewMainStairs(scene) {
       [x1, z1],
       [x0, z1],
     ];
-    for (const i of [0, 2, 1, 0, 3, 2]) {
-      const [x, z] = corners[i];
-      groundP.push(x, y, z);
-      groundUV.push(x / 4.8, z / 4.8);
-    }
+    tiled(corners, y, groundP, groundUV, paving.terrace.repeat);
   }
   gridPatch(-34, 34, -3, 0, 0.043);
   gridPatch(-34, -12, 0, 43, 0.043);
   gridPatch(12, 34, 0, 43, 0.043);
   gridPatch(-halfWidth, halfWidth, flights[0].end, firstApronEnd, low + 0.021);
-  surface(groundP, groundUV, plazaPaving, "北入口方格铺地");
   const artPos = [],
     artUV = [];
   for (const f of flights) {
@@ -623,7 +608,8 @@ export function addNewMainStairs(scene) {
       galleryRail(b.x2, b.z1, b.x2, b.z2);
     }
   }
-  tiled(edgePoints, deckTop + 0.017);
+  tiled(edgePoints, deckTop + 0.017, groundP, groundUV, paving.terrace.repeat);
+  surface(groundP, groundUV, plazaPaving, "北入口与二层广场方格铺地");
   function parapet(a, b) {
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
