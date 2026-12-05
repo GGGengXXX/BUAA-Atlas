@@ -320,10 +320,22 @@ export const neighborhoodViews = [
     category: "新北区 · 学生宿舍",
     aliases: "新北宿舍 新北南楼 十三公寓",
     detail:
-      "新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
+      "南侧两层高的门洞通往下沉庭院上沿。门洞尺寸和窗列按建设照片估算。新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
     source: "https://m.thepaper.cn/newsDetail_forward_2567683",
     point: [462.6, 214.2],
     heading: 0.46,
+  },
+  {
+    id: "dorm13-south",
+    name: "学生13公寓 · 南立面",
+    category: "新北区 · 学生宿舍",
+    point: [449.2, 206.3],
+    heading: -0.21,
+    pitch: -0.12,
+    overviewDistance: 62,
+    explicitCamera: "iso",
+    detail: "沿南侧道路看七层灰色铝板立面。中央门洞连接南侧道路和庭院步道。",
+    source: "https://zwb.buaa.edu.cn/info/1308/3500.htm",
   },
   {
     id: "1105974776",

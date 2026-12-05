@@ -1,3 +1,4 @@
+import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
 import {
   addNewMainStairs,
@@ -172,6 +173,7 @@ function volumeData(walls, roofs, b) {
       (((Number.parseInt(id) || 0) % 5) - 2) * 0.027,
     );
   }
+  if (id === dorm13) roof.set("#747d87");
   if (id === "190427809") roof.set("#8292ab");
   const all = [ring, ...holes];
   const shape = all.map((r) => r.map(([x, y]) => new T.Vector2(x, y)));
@@ -191,6 +193,8 @@ function volumeData(walls, roofs, b) {
         vertex(roofs, p.x, b.baseHeight, p.y, 0, 0, under);
       }
   }
+  // 十三公寓保留屋顶，带过街门洞的外墙由街区实例批次绘制。
+  if (id === dorm13) return;
   const floorH = kind === "modern" ? 4.3 : kind === "main" ? 4.1 : 3.5;
   for (const points of all)
     for (let i = 0; i < points.length; i++) {

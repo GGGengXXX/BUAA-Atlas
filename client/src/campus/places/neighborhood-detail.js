@@ -1,3 +1,4 @@
+import { dorm13, dress13 } from "./north/dorm13.ts";
 import { dedicatedTeachingIds } from "./teaching/teaching-blocks.js";
 import { mappedDoors } from "../data/entrances.js";
 import * as T from "three";
@@ -364,6 +365,10 @@ export function addNeighborhoodDetails(scene) {
           ? 5
           : Number(b.levels) || Math.max(2, Math.round(h / 3.5)),
       edges = perimeter(b);
+    if (b.id === dorm13) {
+      dress13(edges, h, wall, box, mappedDoors[b.id]);
+      continue;
+    }
     const old = style === "oldSchool",
       north = style === "northDorm",
       res = style === "residence",
