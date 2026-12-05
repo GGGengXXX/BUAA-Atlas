@@ -1,5 +1,6 @@
 import { courtyardFixtures, teachingGroundShapes } from "./teaching-blocks.js";
 import { axisBarriers } from "./axis-refinements.js";
+import { zhixingObstacles } from "./zhixing-plan.js";
 import {
   newMainObstaclePoints,
   canTraverseNewMain,
@@ -88,6 +89,7 @@ const barriers = [
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
   ...axisBarriers,
+  ...zhixingObstacles,
   ...tdFenceBarriers,
   ...tdEquipmentBarriers,
   ...courtFenceObstacles,

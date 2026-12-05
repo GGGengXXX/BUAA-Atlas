@@ -9,6 +9,7 @@ import { libraryFrontViews } from "./library-frontage.js";
 import { fiveAisle } from "./student-five.js";
 import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
 import { heyiViews } from "./heyi-complex.js";
+import { zhixingDoorView, zhixingFloor, zhixingStreetView } from "./zhixing-plan.js";
 export const neighborhoodViews = [
   {
     id: "741501052",
@@ -347,9 +348,12 @@ export const neighborhoodViews = [
   {
     id: "265006591",
     name: "知行北楼 · 学生服务大厅",
-    category: "办事 · 可参观室内",
-    point: [585, 455.9],
-    heading: 0.48,
+    category: "办事 · 学生服务大厅",
+    ...zhixingStreetView,
+    labelPoint: [574, 429],
+    floor: zhixingFloor(...zhixingStreetView.point),
+    detail: "从校园东路可看见知行楼两翼的石材窗框、蓝色竖窗和前庭的架空格栅。学生服务大厅位于知行北楼一层。",
+    source: "https://xszx.buaa.edu.cn/info/1173/2234.htm",
   },
   ...heyiViews.map((view, i) => ({
     ...view,
@@ -462,6 +466,13 @@ export const neighborhoodViews = [
 
 // Standing points outside each threshold. Keep the camera on public walkable ground.
 export const closeViews = {
+  265006591: [
+    { label: "校园东路 · 看知行楼前庭", point: [608.15, 447.7], heading: 1.46, pitch: 0.55 },
+    { label: "前庭 · 看北楼蓝色竖窗和架空格栅", point: [592.1, 449.05],
+      floor: zhixingFloor(592.1, 449.05), heading: 0.24, pitch: 0.69 },
+    { label: "北楼西侧 · 学生服务大厅门口", ...zhixingDoorView },
+  ],
+
   741501052: [
     {
       label: "南面看四层主楼",

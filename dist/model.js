@@ -25,6 +25,8 @@ import {
   replacesNorthPlazaTree,
 } from "./north-plaza.js";
 import { addHeyiComplex } from "./heyi-complex.js";
+import { addZhixing } from "./zhixing.js";
+import { replacesZhixingPlanting, zhixingFloor, zhixingIds, zhixingTerraces } from "./zhixing-plan.js";
 import { walkingHeight } from "./walking-height.js";
 import { addBakeryDetail } from "./bakery-detail.js";
 import { addEastDining } from "./east-dining.js";
@@ -40,7 +42,7 @@ import { addStreetSurfaces } from "./street-surfaces.js";
 import { addVenueDetail } from "./venue-detail.js";
 import { addSportsDetail } from "./sports-detail.js";
 import { addGardenDetail, replacesGardenTree } from "./garden-detail.js";
-import { canWalkSegment } from "./walk-network.js";
+import { canWalkSegment, isWalkable } from "./walk-network.js";
 import { addLandmarkDetails } from "./landmark-detail.js";
 import { addAxisScene, makeNearbyTrees } from "./axis-scene.js";
 import { createStudent } from "./student.js";
@@ -254,7 +256,7 @@ function architecture(scene, renderer, skins) {
     volumeData(chunks.get(style), b.style ? shellRoofs : roofs, b);
   }
   for (const b of buildings) {
-    if (dedicatedTeachingIds.has(b.id)) continue;
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
     const passage = mainPassages.find((p) => p.buildingId === b.id);
     if (passage) {
       addVolume(passage.upper);
@@ -641,6 +643,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   addTeachingBlocks(scene);
   addHaitangCafe(scene);
   addHeyiComplex(scene);
+  addZhixing(scene);
   addStudentFive(scene);
   const forecourtTrees = addMainFront(scene, refresh);
   addLibraryFrontage(scene);
@@ -710,6 +713,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const surrounding = treePoints.filter(
     ([x, z]) =>
       !blocksEntrance(x, z) &&
+      !replacesZhixingPlanting(x, z) &&
       !(x > 613 && x < 729 && z > 86 && z < 185) &&
       !replacesNewMainTree(x, z) &&
       !replacesNorthPlazaTree(x, z) &&
@@ -980,6 +984,15 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         );
         if (level > 0.05 && Math.abs(level - h) < 0.075)
           return { point: [hit.x, hit.z], floor: level };
+      }
+      if (playerFloor >= 0) {
+        for (const { height } of zhixingTerraces) {
+          plane.constant = -height;
+          const hit = ray.ray.intersectPlane(plane, vector);
+          if (hit && hit.distanceTo(walkingCamera.position) < 450 &&
+              zhixingFloor(hit.x, hit.z) === height && isWalkable([hit.x, hit.z], height))
+            return { point: [hit.x, hit.z], floor: height };
+        }
       }
       plane.constant = 0;
       const top = ray.ray.intersectPlane(plane, vector);
