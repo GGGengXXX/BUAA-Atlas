@@ -223,10 +223,12 @@ export function startWalking({
     currentCustom = null,
     destinationName = "",
     arrival = null,
-    trackHeading = true;
+    trackHeading = true,
+    shotCamera = null;
   const $ = (s) => document.querySelector(s),
     mini = setupMiniMap();
   function stop() {
+    shotCamera = null;
     keys.clear();
     arrival = null;
     path = [];
@@ -332,6 +334,7 @@ export function startWalking({
     schedule();
   }
   function look(dx, dy) {
+    shotCamera = null;
     trackHeading = false;
     if (rest) {
       rest.orbitYaw = clamp(rest.orbitYaw - dx * 0.006, -1, 1);
@@ -473,7 +476,18 @@ export function startWalking({
     jumpQueued = false;
     // 朝向角增大时向左转。
     const rotation = Number(keys.has("q")) - Number(keys.has("e"));
-    if (rotation) trackHeading = false;
+    if (rotation) {
+      trackHeading = false;
+      shotCamera = null;
+    }
+    if (shotCamera) {
+      const delta = shotCamera.bearing - bearing;
+      const angle = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const blend = 1 - Math.exp(-12 * dt);
+      bearing += angle * blend;
+      pitch += (shotCamera.pitch - pitch) * blend;
+      if (Math.abs(angle) < 0.008 && Math.abs(shotCamera.pitch - pitch) < 0.008) shotCamera = null;
+    }
     if (rest) rest.orbitYaw = clamp(rest.orbitYaw + rotation * dt * 1.7, -1, 1);
     else bearing += rotation * dt * 1.7;
     let front =
@@ -637,7 +651,7 @@ export function startWalking({
       document.querySelector("#walk-title").textContent = lastZone;
     }
     const live = Boolean(
-      cars.some(car=>car.live) || walking ||
+      shotCamera || cars.some(car=>car.live) || walking ||
         motion ||
         jump ||
         landing ||
@@ -661,6 +675,8 @@ export function startWalking({
       z,
       bearing,
       avatarYaw,
+      vx: dt > 0 ? (x - before[0]) / dt : 0,
+      vz: dt > 0 ? (z - before[1]) / dt : 0,
       floor,
       rest,
       inLift:riding>=0||cabinAt(x,z,floor)>=0,
@@ -737,6 +753,16 @@ export function startWalking({
   });
   return {
     go,
+    frameTarget(point) {
+      if (rest) return;
+      const d = Math.hypot(x - point.x, z - point.z);
+      trackHeading = false;
+      shotCamera = {
+        bearing: Math.atan2(x - point.x, z - point.z),
+        pitch: cameraMode === "eye" ? Math.min(0.82, 0.28 + (point.y - floor - 1.55) * 0.78 / Math.max(1, d)) : 0.36,
+      };
+      schedule();
+    },
     liftAction,
     setTransport,
     useFurniture,

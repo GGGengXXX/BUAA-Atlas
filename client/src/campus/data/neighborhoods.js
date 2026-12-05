@@ -1,3 +1,4 @@
+import { rackStop } from "../../basketball/ball-rack.ts";
 import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
 import { firstHallViews } from "../places/teaching/first-hall.js";
@@ -169,6 +170,7 @@ export const neighborhoodViews = [
       "会议中心上方是露天广场。沿花池之间的步道可以走到连桥，再沿北侧大台阶下楼。",
     source: "https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=11",
   },
+  rackStop,
   {
     id: "court-north",
     name: "篮球场北门",
