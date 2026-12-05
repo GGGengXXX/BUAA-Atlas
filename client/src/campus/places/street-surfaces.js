@@ -9,10 +9,10 @@ import { buildings } from "../data/geography.js";
 const surfaces = {
   apron: { type: "sidewalk", depth: 0 },
   sidewalk: { type: "sidewalk", depth: -1 },
-  curb: { color: "#aaa597", depth: -2 },
+  curb: { color: "#c5c1b4", depth: -2 },
   path: { type: "path", depth: -2 },
   asphalt: { type: "asphalt", depth: -3 },
-  stripe: { color: "#d6d4c6", depth: -4 },
+  stripe: { color: "#e8e6da", depth: -4 },
   brick: { type: "brick", depth: -2 },
   gate: { type: "gate", depth: -5 },
 };
@@ -150,17 +150,39 @@ export function addStreetSurfaces(scene, renderer) {
         );
       }
       const verge = r.width / 2 - 0.26;
-      for (const offset of [-verge, verge]) paint(lo, hi, offset, 0.1);
+      const paintStart = lo > 0 && hi - lo > 9 ? lo + 4.2 : lo;
+      const paintEnd = hi < len && hi - lo > 9 ? hi - 4.2 : hi;
+      // Crisp zebra crosswalks and stop bars at major street intersections.
+      function crosswalk(at, dir) {
+        const span = Math.max(0.8, verge - 0.55);
+        const step = 0.88;
+        for (let off = -span; off <= span + 0.01; off += step) {
+          paint(at - 1.35, at + 1.35, off, 0.42);
+        }
+        const stopAt = at + dir * 2.25;
+        const laneLo = dir > 0 ? -verge + 0.25 : 0.25;
+        const laneHi = dir > 0 ? -0.25 : verge - 0.25;
+        strip(
+          "stripe",
+          [a[0] + nx * stopAt - nz * laneLo, a[1] + nz * stopAt + nx * laneLo],
+          [a[0] + nx * stopAt - nz * laneHi, a[1] + nz * stopAt + nx * laneHi],
+          0.26,
+          -0.012,
+        );
+      }
+      if (lo > 0 && hi - lo > 9) crosswalk(lo + 1.35, 1);
+      if (hi < len && hi - lo > 9) crosswalk(hi - 1.35, -1);
+      for (const offset of [-verge, verge]) paint(paintStart, paintEnd, offset, 0.11);
       for (
         let mark = Math.ceil((station - 2.5) / 9) * 9;
         mark < station + len;
         mark += 9
       ) {
         paint(
-          Math.max(lo, mark - station),
-          Math.min(hi, mark + 2.5 - station),
+          Math.max(paintStart, mark - station),
+          Math.min(paintEnd, mark + 2.5 - station),
           0,
-          0.12,
+          0.13,
         );
       }
       station += len;
