@@ -171,6 +171,34 @@ function voxelPart(cube, colorsByCode = tints, cellSize = pixel) {
 
 export { voxelPart, stepFoot, bendLeg, pixel as studentPixel };
 
+// 运球和出手动作复用步行人物的关节。
+function poseBasketball(pose, group, body, coat, arms, legs) {
+  const [guide, hand] = arms;
+  if (pose.action === "dribble") {
+    hand.arm.rotation.x = 0.52 + 0.34 * pose.bounce;
+    hand.arm.rotation.z = 0.34;
+    hand.hand.rotation.x = 0.30 + 0.38 * pose.bounce;
+    return;
+  }
+  const layup = pose.kind === "layup";
+  const releasing = pose.action === "release";
+  const weight = releasing ? 1 - smoothstep(pose.t, 0.58, 1) : pose.mix;
+  const swing = releasing ? smoothstep(pose.t, 0, 0.21) : 0;
+  const jump = releasing ? Math.sin(Math.PI * Math.min(1, pose.t / 0.88)) : 0;
+  // 沿较短的方向转向篮筐，出手动作结束后恢复步行朝向。
+  const turn = pose.yaw - group.rotation.y;
+  group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * weight;
+  body.position.y += weight * (jump * (layup ? 0.35 : 0.29) - 0.037 * (1 - swing));
+  coat.rotation.x += weight * (layup ? -0.13 : -0.055);
+  if (layup) legs[1].leg.rotation.x += 0.75 * jump * weight;
+  hand.arm.rotation.x = lerp(hand.arm.rotation.x, layup ? 0.98 + swing * 1.86 : 1.54 + swing * 1.12, weight);
+  hand.arm.rotation.z = lerp(hand.arm.rotation.z, layup ? 0.07 : -0.40, weight);
+  hand.hand.rotation.x = lerp(hand.hand.rotation.x, (layup ? 1.03 : 1.27) - 0.92 * swing, weight);
+  guide.arm.rotation.x = lerp(guide.arm.rotation.x, layup ? -0.24 : 1.52 + 0.38 * swing, weight);
+  guide.arm.rotation.z = lerp(guide.arm.rotation.z, layup ? -0.27 : 0.55, weight);
+  guide.hand.rotation.x = lerp(guide.hand.rotation.x, layup ? 0.48 : 0.92 - 0.38 * swing, weight);
+}
+
 export function createStudent() {
   const group = new T.Group(),
     rider = joint(group),
@@ -542,6 +570,8 @@ export function createStudent() {
         const handSwing = 0.11 + 0.06 * weight + 0.59 * run + 0.10 * swing + 0.35 * tuck;
         hand.rotation.x = lerp(handSwing, posture?.hand ?? 0, mounted);
       }
+      if (!mounted && state.basketballPose)
+        poseBasketball(state.basketballPose, group, body, coat, arms, legs);
     },
   };
 }
