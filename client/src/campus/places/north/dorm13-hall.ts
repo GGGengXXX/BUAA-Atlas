@@ -1,5 +1,14 @@
 import * as T from "three";
-import { rooms, stairs, levels, H, spines, halls } from "./dorm13-plan.ts";
+import {
+  rooms,
+  stairs,
+  levels,
+  H,
+  spines,
+  halls,
+  liftWall,
+  liftDoors,
+} from "./dorm13-plan.ts";
 
 // 原创民航线稿和公告，避免复用照片里的图纸、二维码及个人信息。
 function artwork(kind: string, text: string) {
@@ -127,6 +136,7 @@ export function buildDorm13() {
     p.position.set(x, y, z);
     if (back) p.rotation.y = Math.PI;
     group.add(p);
+    return p;
   }
   const cream = 0xf5f0e6,
     oak = 0xd4aa74,
@@ -212,11 +222,66 @@ export function buildDorm13() {
       for (let z = Math.ceil(c); z < d; z++)
         box((a + b) / 2, y + 0.017, z, b - a, 0.002, 0.009, 0xbcb7ad);
     }
+    // 两扇中分门朝东，共用呼梯面板。楼显与通行层使用同一套层高。
+    const u = liftWall;
+    for (const z of liftDoors) {
+      box(u + 0.065, y + 1.22, z, 0.065, 2.44, 1.92, 0x4b5158);
+      box(u + 0.104, y + 1.14, z, 0.022, 2.28, 1.55, 0x262d33);
+      for (const side of [-1, 1]) {
+        box(u + 0.12, y + 1.13, z + side * 0.386, 0.024, 2.22, 0.758, 0xb0b7bc);
+        for (let k = 0; k < 12; k++) {
+          const shade =
+            0x999fa5 +
+            Math.round(19 + 15 * Math.cos(k * 0.53 + side)) * 0x010101;
+          box(
+            u + 0.133,
+            y + 1.13,
+            z + side * (0.038 + k * 0.063),
+            0.002,
+            2.21,
+            0.063,
+            shade,
+          );
+        }
+        box(
+          u + 0.134,
+          y + 1.13,
+          z + side * 0.741,
+          0.006,
+          2.22,
+          0.018,
+          0xd8dddf,
+        );
+      }
+      box(u + 0.16, y + 0.025, z, 0.23, 0.025, 1.58, metal);
+      box(u + 0.09, y + 2.6, z, 0.09, 0.23, 0.54, 0x263240);
+      panel(u + 0.14, y + 2.6, z, 0.46, 0.19, "sign", f + 1 + "F").rotation.y =
+        Math.PI / 2;
+      box(u + 1.2, y + 3.1, z, 0.88, 0.04, 0.24, 0xfffce6);
+    }
+    box(u + 0.09, y + 1.17, 186.1, 0.07, 0.41, 0.16, metal);
+    for (const dy of [-1, 1])
+      if (f + dy >= 0 && f + dy < levels.length)
+        box(
+          u + 0.135,
+          y + 1.17 + dy * 0.07,
+          186.1,
+          0.024,
+          0.055,
+          0.055,
+          0xffb458,
+        );
+    panel(474.6, y + 2.43, 183.77, 1.52, 0.33, "sign", "电梯   LIFT");
+    if (!f) {
+      box(476.64, 2.66, 187.78, 1.35, 0.34, 0.07, metal);
+      panel(476.64, 2.66, 187.73, 1.31, 0.3, "sign", "电梯 LIFT →", true);
+    }
     for (let x = 395; x < 505; x += 3.45) {
       if (f < 2 && x > 440.8 && x < 457) continue;
       box(x, y + 3.11, 191, 1.12, 0.035, 0.29, 0xfffbe0);
       if (Math.abs(x - 479) > 4.8) door(x, y, 192.16, true);
       if (
+        !(x > 472.4 && x < 476.6) &&
         !halls.some((t) => Math.abs(x - t) < 3.55) &&
         ![...spines, ...stairs.map((s) => s.x)].some(
           (t) => Math.abs(x - t) < 1.95,

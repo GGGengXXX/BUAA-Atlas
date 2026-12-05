@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { walkingHeight } from "../client/src/campus/engine/walking-height.js";
 import {
   inside13,
+  liftAt13,
+  liftPoint,
+  liftDoors,
+  levels,
   exits,
 } from "../client/src/campus/places/north/dorm13-plan.ts";
 import test from "node:test";
@@ -111,4 +115,26 @@ test("从东厅经两翼楼梯和三层连廊往返西厅，逐步核对高度",
     assert.equal(peak, 6.6);
     assert.equal(y, 0);
   }
+});
+
+test("东厅向南进门后右转到双电梯，各层候梯厅可往返走廊", () => {
+  assert.ok(liftPoint[0] < 479);
+  assert.ok(canWalkSegment([479, 186.1], liftPoint, 0));
+  assert.equal(liftDoors.length, 2);
+  for (const [i, y] of levels.entries()) {
+    for (const z of liftDoors) assert.equal(liftAt13(474, z, y), i + 1);
+    assert.equal(liftAt13(...liftPoint, y), i + 1);
+    assert.equal(liftAt13(479, 186.1, y), 0);
+    const hall = [479, 191];
+    for (const [a, b] of [
+      [hall, liftPoint],
+      [liftPoint, hall],
+    ]) {
+      const route = routeBetween(a, b, y, y);
+      assert.ok(route);
+      for (let j = 1; j < route.length; j++)
+        assert.ok(canWalkSegment(route[j - 1], route[j], y));
+    }
+  }
+  for (const y of [-3, 1.6, 9.9]) assert.equal(liftAt13(...liftPoint, y), 0);
 });

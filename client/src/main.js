@@ -5,6 +5,7 @@ import { heightEvidence } from "./campus/data/height-evidence.js";
 import { stops, buildings } from "./campus/data/geography.js";
 import { isWalkable } from "./campus/engine/walk-network.js";
 import { startMap } from "./campus/engine/map.js";
+import { liftAt13, levels as dorm13Levels } from "./campus/places/north/dorm13-plan.ts";
 import { elevatorAt, fiveFloorCount, fiveResidenceHeight, fiveStairs, fiveYaw } from "./campus/places/student-five/student-five-plan.js";
 import { interiorSpawn } from "./interiors/index.ts";
 import { session } from "./net/session.ts";
@@ -158,6 +159,10 @@ const chair = $("#five-chair"), bed = $("#five-bed"), rise = $("#five-rise");
 const riseLabel = rise.querySelector("span");
 let rideTimer = 0;
 
+function visitDorm13Lift(level) {
+  move("dorm13-lift", { ...viewsById.get("dorm13-lift"), floor: dorm13Levels[level-1] },
+    "#walk=dorm13-lift&floor=" + level);
+}
 function visitElevator(level) {
   move("five-elevator", { ...viewsById.get("five-elevator"), floor: fiveResidenceHeight(level) },
     "#walk=five-elevator" + (level === 1 ? "" : "&floor=" + level));
@@ -179,8 +184,12 @@ function updateLiftPanel(current) {
 }
 function openLift() {
   if (explorer.mode !== "walk" || document.querySelector("dialog[open]")) return;
-  const current = elevatorAt(...explorer.playerPosition());
+  const pos = explorer.playerPosition();
+  const dorm13 = liftAt13(...pos);
+  const current = dorm13 || elevatorAt(...pos);
   if (!current) return;
+  lift.querySelector(".five-lift-head span").textContent = dorm13 ? "13 公寓 · 东厅" : "5 公寓";
+  for (const button of liftButtons) button.hidden = Boolean(dorm13 && Number(button.value)>dorm13Levels.length);
   explorer.stopWalking();
   liftStatus.textContent = "选择楼层";
   updateLiftPanel(current);
@@ -193,14 +202,18 @@ const liftButtons = Array.from({ length: fiveFloorCount }, (_, i) => {
   button.value = level;
   button.setAttribute("aria-label", level + " 层");
   button.onclick = () => {
-    const current = elevatorAt(...explorer.playerPosition());
+    const pos = explorer.playerPosition();
+    const dorm13 = liftAt13(...pos);
+    if (dorm13 && level>dorm13Levels.length) return;
+    const current = dorm13 || elevatorAt(...pos);
     if (rideTimer || !current || current === level) return;
     liftStatus.textContent = "前往 " + level + " 层";
     lift.classList.add("is-riding");
     liftClose.disabled = true;
     rideTimer = setTimeout(() => {
       finishLift();
-      visitElevator(level);
+      if (dorm13) visitDorm13Lift(level);
+      else visitElevator(level);
       notify("已到 " + level + " 层");
     }, 430 + Math.abs(level - current) * 110);
     updateLiftPanel(current);
@@ -242,7 +255,7 @@ const explorer = startMap({
   onWalkPosition: ({ x, z, floor, rest, canRest, avatarYaw, motion }) => {
     session().report({ scene: "campus", x, z, y: floor, heading: avatarYaw ?? 0,
       anim: motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle" });
-    liftOpen.hidden = !elevatorAt(x, z, floor);
+    liftOpen.hidden = !liftAt13(x,z,floor) && !elevatorAt(x, z, floor);
     chair.hidden = bed.hidden = !canRest;
     rise.hidden = !rest;
     if (rest) riseLabel.textContent = rest.kind === "sleep" ? "起床" : "起身";
@@ -264,6 +277,10 @@ function visitLink() {
     return;
   }
   const storey = Number(params.get("floor"));
+  if (params.get("walk")==="dorm13-lift" && Number.isInteger(storey) && storey>=1 && storey<=dorm13Levels.length) {
+    visitDorm13Lift(storey);
+    return;
+  }
   if (Number.isInteger(storey) && storey >= 1 && storey <= fiveFloorCount) {
     if (params.get("walk") === "five-elevator") {
       visitElevator(storey);
