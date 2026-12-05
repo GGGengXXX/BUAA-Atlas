@@ -1,0 +1,57 @@
+.solo-basket-hud {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(42px, calc(24px + env(safe-area-inset-bottom)));
+  z-index: 2;
+  box-sizing: border-box;
+  width: min(238px, calc(100% - 32px));
+  padding: 10px 12px;
+  border: 1px solid #c3d4c8;
+  border-radius: 7px;
+  color: #183932;
+  background: #f2f5ed;
+  box-shadow: 0 3px 12px #172c2838;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  user-select: none;
+}
+.solo-basket-hud[hidden], .solo-basket-hud [hidden], .map-area:not(.is-walking) .solo-basket-hud { display: none; }
+.solo-basket-hud header, .solo-basket-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.solo-basket-hud header { justify-content: space-between; }
+.solo-basket-hud strong { font-size: 15px; }
+.solo-basket-hud [data-stat] { color: #496257; font-size: 11px; font-variant-numeric: tabular-nums; }
+.solo-basket-hud p { font-size: 12px; line-height: 1.45; margin: 5px 0 0; }
+.solo-shot-result { color: #315c46; font-weight: 600; }
+.solo-shot-result:empty { display: none; }
+.solo-power { position: relative; height: 11px; margin: 8px 4px; background: #bac4bf; border-radius: 3px; }
+.solo-power i { position: absolute; }
+.solo-power [data-window] { top: 0; bottom: 0; background: #35775c; border-radius: 2px; }
+.solo-power [data-ideal] { top: 3px; bottom: 3px; width: 1px; background: #f1fae3; }
+.solo-power [data-cursor] {
+  top: -3px; width: 3px; height: 17px; transform: translateX(-50%);
+  border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px #213e36;
+}
+.solo-basket-actions button {
+  flex: 1; margin-top: 6px; min-height: 36px; padding: 4px 8px; border: 1px solid #375a4b;
+  border-radius: 5px; color: #fff; background: #2d5748;
+  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; touch-action: none;
+}
+.solo-basket-actions button:hover { background: #234a3c; }
+.solo-basket-actions button:focus-visible { outline: 2px solid #946826; outline-offset: 2px; }
+.solo-basket-actions kbd { margin-left: 6px; font: 600 11px var(--mono, monospace); opacity: .85; }
+@media (max-width: 700px) {
+  .solo-basket-hud {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(32px, calc(26px + env(safe-area-inset-bottom)));
+    width: min(220px, calc(100% - 120px));
+    max-height: calc(100dvh - 134px);
+    overflow: auto; padding: 8px 10px;
+  }
+}
+@media (pointer: coarse) {
+  .solo-basket-actions kbd { display: none; }
+  .solo-basket-actions button { min-height: 44px; }
+}

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { BASKETBALL_COURTS, COURT_WIDTH, COURT_LENGTH, RIM_OFFSET } from "../../basketball/court-layout.ts";
 import { areas } from "../data/geography.js";
 
 // Local metres. Blue track, west bleachers and centre roof/press box can be
@@ -521,7 +522,7 @@ function bleachers(g) {
   }
 }
 function basketballHoop(g, f, side) {
-  const rim = side * 12.42,
+  const rim = side * RIM_OFFSET,
     board = side * 12.94,
     post = side * 14.91;
   g.block(f, 0, 0.15, post, 1.13, 0.28, 1.45, "#566c65");
@@ -587,45 +588,39 @@ function courtNet(g, f, tennis) {
 function trainingCourts(g) {
   // The university counts 15 basketball, 4 volleyball, 4 tennis and 3 mini
   // football courts in this sports compound. Several OSM areas cover a whole bank.
-  const bb = boxForArea("190426948");
   surfacePolygon(g, "190426948", "#a77762");
-  for (let ix = 0; ix < 3; ix++)
-    for (let iz = 0; iz < 5; iz++) {
-      const f = shifted(
-        bb.f,
-        ((ix + 0.5) / 3 - 0.5) * bb.width,
-        ((iz + 0.5) / 5 - 0.5) * bb.length,
+  for (const court of BASKETBALL_COURTS) {
+    const f = frame(court.x, court.z, court.angle);
+    patch(g, f, 0, 0, COURT_WIDTH, COURT_LENGTH, 0.078, "#79927d");
+    rectangle(g, f, 0, 0, COURT_WIDTH, COURT_LENGTH, 0.095);
+    stripe(g, f, -7.5, 0, 7.5, 0, 0.095);
+    arc(g, f, 0, 0, 1.8, 0, tau, 0.095);
+    for (const s of [-1, 1]) {
+      patch(g, f, 0, s * 11.12, 4.9, 5.74, 0.082, "#bd8a71");
+      rectangle(g, f, 0, s * 11.12, 4.9, 5.74, 0.09);
+      arc(
+        g,
+        f,
+        0,
+        s * 8.25,
+        1.8,
+        s > 0 ? Math.PI : 0,
+        s > 0 ? tau : Math.PI,
+        0.085,
       );
-      patch(g, f, 0, 0, 15, 28, 0.078, "#79927d");
-      rectangle(g, f, 0, 0, 15, 28, 0.095);
-      stripe(g, f, -7.5, 0, 7.5, 0, 0.095);
-      arc(g, f, 0, 0, 1.8, 0, tau, 0.095);
-      for (const s of [-1, 1]) {
-        patch(g, f, 0, s * 11.12, 4.9, 5.74, 0.082, "#bd8a71");
-        rectangle(g, f, 0, s * 11.12, 4.9, 5.74, 0.09);
-        arc(
-          g,
-          f,
-          0,
-          s * 8.25,
-          1.8,
-          s > 0 ? Math.PI : 0,
-          s > 0 ? tau : Math.PI,
-          0.085,
-        );
-        arc(
-          g,
-          f,
-          0,
-          s * 12.42,
-          6.75,
-          s > 0 ? Math.PI : 0,
-          s > 0 ? tau : Math.PI,
-          0.09,
-        );
-        basketballHoop(g, f, s);
-      }
+      arc(
+        g,
+        f,
+        0,
+        s * RIM_OFFSET,
+        6.75,
+        s > 0 ? Math.PI : 0,
+        s > 0 ? tau : Math.PI,
+        0.09,
+      );
+      basketballHoop(g, f, s);
     }
+  }
   for (const [id, tennis] of [
     ["635292182", false],
     ["552563729", true],

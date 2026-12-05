@@ -1,3 +1,4 @@
+import { startSoloBasketball } from "../../basketball/solo-play.js";
 import { planBuildings, markOverhead } from "../places/main/main-passages.js";
 import { neighborhoodViews } from "../data/neighborhoods.js";
 import { startWalking } from "./walk.js";
@@ -73,6 +74,7 @@ export function startMap({
     groundPoint: (x, y, floor) =>
       model?.groundPoint(x, y, width, height, floor),
   });
+  const solo = model ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
   const closeTransportPicker = mountTransportPicker(area, canvas, walker.setTransport);
   let visible = true;
   const pins = new Map(),
@@ -179,6 +181,7 @@ export function startMap({
       const state = walker.tick(time);
       onWalkPosition?.(state);
       const othersMoving = remotes?.update(time, session().others("campus"));
+      const ballMoving = solo?.update(state, time);
       model.renderWalk(state, width, height, v.trees);
       document.querySelector("#coords").textContent =
         (
@@ -191,7 +194,7 @@ export function startMap({
           state.x / projection.metersPerDegreeLon
         ).toFixed(5) +
         "° E";
-      if (state.live || othersMoving) schedule();
+      if (state.live || othersMoving || ballMoving) schedule();
       return;
     }
     if (mode === "model") model.render(v, width, height);
@@ -317,6 +320,7 @@ export function startMap({
     }
     if (newMode !== mode) {
       if (mode === "walk") {
+        solo?.hide();
         closeTransportPicker();
         const [x, y] = walker.overview();
         v.x = x;
@@ -579,6 +583,7 @@ export function startMap({
     setVisible(value) {
       visible = value;
       if (!visible) {
+        solo?.hide();
         closeTransportPicker();
         walker.stop();
         motion = null;

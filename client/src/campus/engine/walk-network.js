@@ -1,3 +1,4 @@
+import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
@@ -126,6 +127,7 @@ const barriers = [
   ...tdFenceBarriers,
   ...tdEquipmentBarriers,
   ...courtFenceObstacles,
+  rackObstacle,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
   ...fiveLobbyObstacles,
