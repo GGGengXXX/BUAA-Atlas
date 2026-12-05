@@ -9,8 +9,15 @@ import {
 import { neighborhoodViews } from "./neighborhoods.js";
 import { stops, areas } from "./geography.js";
 import { routeBetween, slideMove } from "./walk-network.js";
+import { transports } from "./transports.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const walkSpeed = transports.get("walk").speed;
+const runSpeed = 5.8;
+const jumpSpeed = 3.25;
+const gravity = 10.4;
+const airtime = 2 * jumpSpeed / gravity;
+const landingTime = 0.16;
 const stations = Object.fromEntries(stops.map((s) => [s.id, s]));
 // World x points east and z points south. Each shot looks back toward the real frontage.
 const viewpoints = {
@@ -168,10 +175,18 @@ export function startWalking({
     bearing = 1.62,
     avatarYaw = 1.62,
     targetYaw = avatarYaw,
-    phase = 0,
+    phase = 0.25,
     motion = 0,
     velocityX = 0,
     velocityZ = 0,
+    jumpQueued = false,
+    jump = null,
+    landing = 0,
+    transport = "walk",
+    rideMode = null,
+    rideBlend = 0,
+    rideDistance = 0,
+    rideLean = 0,
     distance = 12.5,
     isoDistance = 12.5,
     pitch = 0.28,
@@ -197,9 +212,29 @@ export function startWalking({
     thumb = null;
     walking = false;
     velocityX = velocityZ = motion = 0;
+    phase = 0.25;
+    jumpQueued = false;
+    jump = null;
+    landing = 0;
+    rideMode = transport === "walk" ? null : transport;
+    rideBlend = rideMode ? 1 : 0;
+    if (!rideMode) rideDistance = 0;
+    rideLean = 0;
     targetYaw = avatarYaw;
     last = 0;
     $("#walk-stick").style.transform = "";
+  }
+  function setTransport(mode) {
+    if (mode === transport) return true;
+    if (!transports.has(mode)) return false;
+    if (jump || jumpQueued) {
+      notify?.("落地后再切换载具");
+      return false;
+    }
+    transport = mode;
+    if (mode !== "walk") rideMode = mode;
+    schedule();
+    return true;
   }
   function arrivalCamera(view) {
     distance = clamp(view?.distance ?? 4.6, 3.2, 6);
@@ -227,6 +262,7 @@ export function startWalking({
     arrivalCamera(view);
     if (cameraMode === "iso") bearing += 0.53;
     stop();
+    rideDistance = 0;
     nextMini = 0;
     schedule();
   }
@@ -294,7 +330,7 @@ export function startWalking({
     return true;
   }
   function key(e, down) {
-    const k = e.key.toLowerCase();
+    const k = e.code === "Space" ? " " : e.key.toLowerCase();
     if (
       ![
         "w",
@@ -309,22 +345,30 @@ export function startWalking({
         "q",
         "e",
         "v",
+        " ",
       ].includes(k)
     )
       return false;
+    if (!down && !keys.has(k)) return false;
     if (down) {
-      keys.add(k);
-      if (!e.repeat) {
+      if (!e.repeat && !keys.has(k)) {
         if (k === "v") cameraView();
+        if (k === " " && !jump && transport === "walk") jumpQueued = true;
       }
+      keys.add(k);
     } else keys.delete(k);
     e.preventDefault();
     schedule();
     return true;
   }
   function tick(time) {
-    let dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
+    const dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
     last = time;
+    if (jumpQueued) {
+      jump = { floor, time: 0 };
+      landing = 0;
+    }
+    jumpQueued = false;
     const rotation = Number(keys.has("e")) - Number(keys.has("q"));
     if (rotation) trackHeading = false;
     bearing += rotation * dt * 1.7;
@@ -341,9 +385,11 @@ export function startWalking({
     const input = Math.hypot(front, side);
     const movingManually = input > 0.015;
     const stickAmount = thumb ? Math.hypot(thumb.x, thumb.y) : 0;
-    const speed = keys.has("shift")
-      ? 5.8
-      : 2.65 + 3.15 * clamp((stickAmount - 0.78) / 0.22, 0, 1);
+    const rideSpeed = transport === "walk" ? null : transports.get(transport).speed;
+    const footSpeed = keys.has("shift")
+      ? runSpeed
+      : walkSpeed + (runSpeed - walkSpeed) * clamp((stickAmount - 0.78) / 0.22, 0, 1);
+    const speed = rideSpeed ?? footSpeed;
     if (movingManually || (!path.length && (velocityX || velocityZ))) {
       if (movingManually) {
         path = [];
@@ -355,7 +401,9 @@ export function startWalking({
       const targetZ =
         ((-side * Math.sin(bearing) - front * Math.cos(bearing)) * speed) /
         norm;
-      const blend = 1 - Math.exp(-(movingManually ? 14 : 26) * dt);
+      // Keep takeoff momentum with no input and give steering less bite in the air.
+      const steering = jump ? (movingManually ? 5 : 0) : (movingManually ? 14 : 26);
+      const blend = 1 - Math.exp(-steering * dt);
       velocityX += (targetX - velocityX) * blend;
       velocityZ += (targetZ - velocityZ) * blend;
       if (!movingManually && Math.hypot(velocityX, velocityZ) < 0.025)
@@ -369,7 +417,7 @@ export function startWalking({
         path.shift();
         if (!path.length) finishArrival();
       } else {
-        const d = Math.min(len, 4.0 * dt);
+        const d = Math.min(len, (rideSpeed ?? 4) * dt);
         dx = ((a - x) * d) / len;
         dz = ((b - z) * d) / len;
       }
@@ -389,14 +437,32 @@ export function startWalking({
       }
     }
     const travelled = Math.hypot(x - before[0], z - before[1]);
+    landing = Math.max(0, landing - dt / landingTime);
+    let jumpHeight = 0;
+    if (jump) {
+      jump.time += dt;
+      jumpHeight = jump.floor + jumpSpeed * jump.time - 0.5 * gravity * jump.time ** 2 - floor;
+      if (jump.time > 0 && jumpHeight <= 0) {
+        jumpHeight = 0;
+        jump = null;
+        landing = 1;
+      }
+    }
     walking = travelled > 0.0001;
     const speedOnGround = dt > 0 ? travelled / dt : 0;
-    const amplitude = clamp(speedOnGround / 4.5, 0, 1);
+    const amplitude = clamp(speedOnGround / walkSpeed, 0, 1) +
+      clamp((speedOnGround - walkSpeed) / (runSpeed - walkSpeed), 0, 1);
     motion += (amplitude - motion) * (1 - Math.exp(-16 * dt));
-    if (!walking && motion < 0.006) motion = 0;
+    if (!walking && motion < 0.006) {
+      motion = 0;
+      if (!jump) phase = 0.25;
+    }
+    // Metres per full left/right cycle. The renderer uses the same length for
+    // the planted foot's backwards travel relative to the moving avatar.
+    const stride = 1.10 * Math.min(motion, 1) + 0.94 * Math.max(0, motion - 1);
     if (walking) {
       targetYaw = Math.atan2(before[0] - x, before[1] - z);
-      phase += travelled * (3.9 - 1.12 * amplitude);
+      if (!jump) phase = (phase + travelled / Math.max(0.42, stride)) % 1;
       if (trackHeading && path.length && cameraMode !== "iso") {
         const turn = targetYaw - bearing;
         bearing +=
@@ -408,6 +474,15 @@ export function startWalking({
       Math.cos(targetYaw - avatarYaw),
     );
     avatarYaw += turn * (1 - Math.exp(-16 * dt));
+    rideBlend = clamp(rideBlend + (rideSpeed ? dt / 0.28 : -dt / 0.24), 0, 1);
+    if (rideBlend > 0) {
+      rideDistance += travelled;
+      const lean = clamp(turn * 0.9, -0.21, 0.21) * clamp(speedOnGround / 4, 0, 1);
+      rideLean += (lean - rideLean) * (1 - Math.exp(-12 * dt));
+    } else if (!rideSpeed) {
+      rideMode = null;
+      rideDistance = rideLean = 0;
+    }
     if (time >= nextMini || !lastZone) {
       mini(x, z, bearing, path, floor);
       const cancel = $("#walk-cancel");
@@ -439,7 +514,7 @@ export function startWalking({
       lastZone = nearest[0].name;
       const station = tdStationAt(x, z);
       $("#walk-location").textContent = station
-        ? "TD走廊 · " + station.name
+                  ? "TD走廊 · " + station.name
         : floor < -1.9
           ? "地下一层 · " +
             (nearest[0].id === "north-dorm-b1"
@@ -451,11 +526,15 @@ export function startWalking({
     const live = Boolean(
       walking ||
         motion ||
+        jump ||
+        landing ||
         velocityX ||
         velocityZ ||
         Math.abs(turn) > 0.005 ||
         rotation ||
         movingManually ||
+        (rideSpeed ? rideBlend < 1 : rideBlend > 0) ||
+        Math.abs(rideLean) > 0.002 ||
         path.length,
     );
     if (!live) {
@@ -472,7 +551,15 @@ export function startWalking({
       floor,
       phase,
       motion,
-      clock: motion ? time / 1000 : 0,
+      stride,
+      rideMode,
+      rideBlend,
+      rideDistance,
+      rideLean,
+      jumpHeight,
+      jumpProgress: jump ? clamp(jump.time / airtime, 0, 1) : null,
+      landing,
+      clock: motion || jump || landing ? time / 1000 : 0,
       walking,
       eye: cameraMode === "eye",
       iso: cameraMode === "iso",
@@ -518,7 +605,8 @@ export function startWalking({
       active() &&
       !document.querySelector("dialog[open]") &&
       !["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) &&
-      !(e.target.tagName === "BUTTON" && e.key === " ")
+      !e.target.isContentEditable &&
+      !(e.target.tagName === "BUTTON" && (e.code === "Space" || e.key === " "))
     )
       key(e, true);
   });
@@ -531,6 +619,7 @@ export function startWalking({
   });
   return {
     go,
+    setTransport,
     walkTrail(points, view) {
       path = points.slice(1);
       arrival = { id: view.id, view };

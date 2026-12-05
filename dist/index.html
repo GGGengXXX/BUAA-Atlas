@@ -32,7 +32,7 @@
         <canvas
           id="map"
           tabindex="0"
-          aria-label="校园漫步。方向键移动，拖动环视，按 M 打开传送地图。"
+          aria-label="校园漫步。方向键移动，空格跳跃，拖动环视，按 M 打开传送地图。"
         ></canvas>
         <div class="walk-hud">
           <button
@@ -53,6 +53,21 @@
             <span class="eyebrow">学院路校区</span>
             <h2 id="walk-title">教学主楼</h2>
             <span id="walk-progress"></span>
+          </div>
+        </div>
+        <div class="ride-select">
+          <button class="ride-toggle" type="button" aria-expanded="false" aria-controls="ride-panel">
+            <span class="ride-current"></span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </button>
+          <div class="ride-panel" id="ride-panel" role="group" aria-labelledby="ride-heading" hidden>
+            <div class="ride-heading">
+              <h2 id="ride-heading">移动方式</h2>
+              <span>巡航速度 · km/h</span>
+            </div>
+            <div class="ride-choices"></div>
           </div>
         </div>
         <div class="walk-actions">
@@ -118,6 +133,7 @@
         rel="noopener noreferrer"
         >© OpenStreetMap contributors · 素材署名</a
       >
+      <span id="walk-keys"><kbd>空格</kbd> 跳跃</span>
     </footer>
     <dialog id="modal" class="travel-dialog" aria-labelledby="modal-title">
       <div class="modal-head">
