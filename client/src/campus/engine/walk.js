@@ -429,7 +429,8 @@ export function startWalking({
       landing = 0;
     }
     jumpQueued = false;
-    const rotation = Number(keys.has("e")) - Number(keys.has("q"));
+    // 朝向角增大时向左转。
+    const rotation = Number(keys.has("q")) - Number(keys.has("e"));
     if (rotation) trackHeading = false;
     if (rest) rest.orbitYaw = clamp(rest.orbitYaw + rotation * dt * 1.7, -1, 1);
     else bearing += rotation * dt * 1.7;
