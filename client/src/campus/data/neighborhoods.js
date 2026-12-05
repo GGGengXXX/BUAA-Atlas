@@ -1,3 +1,4 @@
+import {shopViews} from "../places/drinks.js";
 import { rackStop } from "../../basketball/ball-rack.ts";
 import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
@@ -33,6 +34,7 @@ const bakeryPoint = [565.4, 532.8];
 const [marketEntryX, marketEntryZ] = fiveNorthMarketEntrance.outside;
 
 export const neighborhoodViews = [
+  ...shopViews,
   {
     id: "741501052",
     name: "五号楼",
@@ -332,6 +334,8 @@ export const neighborhoodViews = [
     id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
   },
   {
+    id:"dorm13-entry-left",name:"学生13公寓 · 进门左侧",category:"新北区 · 公共空间",point:[479.9,187.15],heading:-1.07,pitch:.06,explicitCamera:"eye",detail:"一楼东厅直接通向双电梯，穿过候梯厅可到楼梯间。"
+  },{
     id:"dorm13-stair",name:"学生13公寓 · 东厅楼梯",category:"新北区 · 公共空间",point:[488.4,189.55],heading:0,pitch:.05,explicitCamera:"eye",detail:"从电梯厅右侧进入楼梯间，上到平台后向右折返。"
   },{
     id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.07,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
