@@ -9,6 +9,7 @@
 | 本地照片与立面贴图 | 原作者和许可因图片而异。复用时按[主照片索引](client/src/campus/data/references.js)、[补充照片索引](client/src/campus/data/additional-views.js)和[贴图加工说明](GEOGRAPHY.md)保留原作链接、作者、许可与修改说明。新主楼与博物馆的衍生贴图分别沿用 CC BY-SA 3.0 与 4.0。 |
 | 屋顶题字与校徽 | `client/public/art/main-roof-name.png` 从 rainoo 的东门照片取字并重新排列，沿用 CC BY 2.0。`client/public/art/foyer-seal.png` 来源于北航官网，标识权利归相应权利人，项目 MIT 许可不涵盖该图。详见[资料说明](GEOGRAPHY.md)。 |
 | 在线实景与参考网站 | [教学区实景索引](client/src/campus/data/teaching-photos.js)指向发布方照片；720 云全景使用原站播放器。HiBUAA 用作游览体验参考。这些原站资源的再分发取决于各自授权。 |
+| 逐栋建筑对照 | [对照来源及机位](client/src/campus/data/building-comparisons.js)记录北航《漫校园》、校方或摄影者原图。`art-source/campus-comparison/references/720yun-*.jpg` 是为本地校核保留的 4:3 全景取景，原作者 360教育在线，来源为[北航《漫校园》／720 云](https://www.720yun.com/vr/b9ejzgwnvv6)。其中游泳馆 `15110338` 由公开播放器的画面投影为固定视角。截图权利归原权利人，参考图目录仅供本地查阅，未打包进发布站点。顶视影像由 [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) 按固定范围在线提供。模型取景由 Atlas 生成。 |
 
 ## 提交新照片或资料
 
@@ -19,3 +20,11 @@
 ### 学生13公寓外观
 
 [总务部新北区建设实录](https://zwb.buaa.edu.cn/info/1308/3500.htm)用于核对铝板、窗列和门洞，[HiBUAA](https://hibuaa.com/)用于核对整体比例。图片和模型权利归原作者，未取得再分发许可，仓库未收录这些素材。外观由代码绘制，门洞尺寸与分格为估算。
+
+### 学生 13 公寓公共空间（#49）
+
+依据贡献者提供的东厅照片和一至三层现场示意图建模。原图仅作参照，未随项目发布。航空墙采用原创民航线稿，公告和报修牌为示意。一至三层连通关系按图，尺寸、楼梯形状、西厅装饰及未确认的门位为估算。仅供虚拟漫游，不作现实通行或疏散指引。
+
+东厅电梯按现场反馈设置在进门左手侧，梯门朝南，与寝室门朝向相反，双梯并列参照楼层图。门饰和候梯厅尺寸为估算，电梯和楼梯通达一至七层。四至七层暂用三层公共空间布局，待现场核对。
+
+双梯的轿厢、门扇、楼显和运行时间为漫游示意。门外呼梯，开门后走入轿厢再选层，关门运行，到站开门。

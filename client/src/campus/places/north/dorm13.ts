@@ -96,18 +96,33 @@ export function dress13(
     for (const [a, b, base] of sections) {
       const n = Math.max(1, Math.round((b - a) / 3.65)),
         bay = (b - a) / n;
+      // 庭院侧两个大厅入口贯通。保留上部窗列和门楣。
+      const gate = i === 5 && !base ? (a === 0 ? 479 : 416) : null;
+      const mid = gate === null ? 0 : (gate - e.x) / e.ux;
+      if (gate !== null) {
+        for (const [l, r] of [
+          [a, mid - 1.38],
+          [mid + 1.38, b],
+        ])
+          wall(e, (l + r) / 2, -0.07, 1.49, r - l, 2.98, 0.14, "#b9bfc4");
+        for (const s of [-1, 1])
+          wall(e, mid + s * 1.38, 0.08, 1.5, 0.09, 3, 0.2, "#465665");
+        wall(e, mid, 0.08, 3, 2.85, 0.13, 0.2, "#465665");
+      }
+      const bottom = gate === null ? base : 2.98;
       wall(
         e,
         (a + b) / 2,
         -0.07,
-        (height + base) / 2,
+        (height + bottom) / 2,
         b - a,
-        height - base,
+        height - bottom,
         0.14,
         "#b9bfc4",
       );
-      if (!base) wall(e, (a + b) / 2, 0.02, 0.24, b - a, 0.48, 0.07, "#747d86");
-      for (let f = base ? 2 : 0; f < 7; f++)
+      if (!base && gate === null)
+        wall(e, (a + b) / 2, 0.02, 0.24, b - a, 0.48, 0.07, "#747d86");
+      for (let f = base ? 2 : gate !== null ? 1 : 0; f < 7; f++)
         wall(
           e,
           (a + b) / 2,
@@ -122,8 +137,17 @@ export function dress13(
         const t = a + (j + 0.5) * bay,
           h = height - base;
         const blind = j % 2 === 1 && i !== 0 && i !== 2;
-        wall(e, t - bay / 2, 0.01, base + h / 2, 0.028, h, 0.018, "#727b80");
-        if (blind) {
+        wall(
+          e,
+          t - bay / 2,
+          0.01,
+          (height + bottom) / 2,
+          0.028,
+          height - bottom,
+          0.018,
+          "#727b80",
+        );
+        if (blind && (gate === null || Math.abs(t - bay / 2 - mid) > 1.8)) {
           wall(
             e,
             t - bay / 2,
@@ -149,6 +173,7 @@ export function dress13(
         // 两侧山墙留较大的实墙面。
         if ((i === 0 || i === 2) && j !== 1 && j !== n - 2) continue;
         for (let f = base ? 2 : 0; f < 7; f++) {
+          if (!f && gate !== null && Math.abs(t - mid) < 2.6) continue;
           if (!f && entries.some((d) => Math.abs(d - t) < 2.45)) continue;
           const y = f * step + 1.73,
             w = Math.min(2.04, bay - 0.85);
@@ -195,8 +220,24 @@ export function dress13(
   box(448.9, 0.018, z, width, 0.036, depth, yaw, "#b3b1a8");
   for (const side of [-1, 1]) {
     const x = 448.9 + side * (width / 2 + 0.05);
-    box(x, clear / 2, z, 0.13, clear, depth, yaw, "#929ba2");
-    for (let k = 1; k < 7; k++)
+    for (const [lo, hi, y, h] of [
+      [-depth / 2, -1.2, 0, clear],
+      [1.2, depth / 2, 0, clear],
+      [-1.2, 1.2, 2.7, clear - 2.7],
+    ]) {
+      const t = (lo + hi) / 2;
+      box(
+        x + t * Math.sin(yaw),
+        y + h / 2,
+        z + t * Math.cos(yaw),
+        0.13,
+        h,
+        hi - lo,
+        yaw,
+        "#929ba2",
+      );
+    }
+    for (let k = 4; k < 7; k++)
       box(x - side * 0.075, k * 0.9, z, 0.025, 0.035, depth, yaw, "#656e75");
   }
   for (let k = -2; k <= 2; k++) {

@@ -3,6 +3,7 @@ import { areas, roads } from "../data/geography.js";
 import { inside } from "../engine/terrain.js";
 import { makeNearbyTrees } from "./axis/axis-scene.js";
 import { paving, pavingTexture } from "../kit/paving.js";
+import { librarySouth, libraryWorldPoint } from "./library-geometry.ts";
 
 // The shoreline and paths are the surveyed polygons/ways used by the walk
 // network. Planting density, seat positions and seasonal colour are illustrative.
@@ -375,37 +376,46 @@ function boulder() {
   return g;
 }
 function libraryStone(parent, rockTexture) {
-  // The name boulder is visible immediately south of the central entrance
-  // in the alumni office photograph: https://xyh.buaa.edu.cn/info/1194/3319.htm
-  const x = 680.3,
-    z = 350.0;
+  // 题名石的位置由校友网照片与 720 云两个机位共同约束。
+  const stone = librarySouth.stone;
+  const [x, z] = libraryWorldPoint(stone.u, stone.v);
   const bed = new T.Mesh(
-    new T.BoxGeometry(7.8, 0.12, 3.05),
+    new T.BoxGeometry(8.6, 0.12, 3.05),
     solid({ color: "#84965f" }),
   );
   bed.position.set(x, 0.07, z);
-  bed.rotation.y = 0.03;
+  bed.rotation.y = librarySouth.rotation;
   parent.add(bed);
   const rock = boulder();
   const p = rock.attributes.position;
+  const colors = rock.attributes.color;
   for (let i = 0; i < p.count; i++) {
     const px = p.getX(i),
       py = p.getY(i),
       pz = p.getZ(i);
+    const crest = T.MathUtils.smoothstep(py, 0.0, 0.64);
+    const cleft = 0.23 * Math.exp(-34 * (px + 0.41) ** 2 - 14 * (py + 0.46) ** 2);
+    const variation = Math.sin(9.2 * px + 7.4 * py - 4.7 * pz);
     p.setXYZ(
       i,
-      px + py * 0.045,
-      Math.max(-0.63, py + px * 0.06),
-      Math.min(0.68, pz),
+      px * (1 + 0.18 * crest) + py * 0.045 + 0.035 * variation,
+      T.MathUtils.clamp(py - px * 0.13 + 0.06 * variation, -0.63, 0.84),
+      Math.min(0.68, pz) - (pz > 0 ? cleft : 0),
     );
+    if (pz > 0) {
+      const tint = 1.02 + 0.14 * variation - cleft;
+      colors.setXYZ(i, colors.getX(i) * tint, colors.getY(i) * tint, colors.getZ(i) * tint);
+    }
   }
   rock.computeVertexNormals();
   const m = new T.Mesh(
     rock,
-    solid({ map: rockTexture, color: "#d8d7cf", vertexColors: true }),
+    solid({ map: rockTexture, color: "#e6ded0", vertexColors: true }),
   );
-  m.position.set(x, 0.91, z);
-  m.scale.set(3.3, 1.46, 1.25);
+  const verticalScale = stone.topY / (0.84 + 0.63);
+  m.position.set(x, verticalScale * 0.63, z);
+  m.rotation.y = librarySouth.rotation;
+  m.scale.set(stone.halfWidth, verticalScale, 1.25);
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
   const letters = canvasMap(512, 130, (g, w, h) => {
@@ -416,14 +426,16 @@ function libraryStone(parent, rockTexture) {
     g.fillText("图 书 馆", w / 2, h * 0.52, w * 0.94);
   });
   const label = new T.Mesh(
-    new T.PlaneGeometry(3.23, 0.84),
+    new T.PlaneGeometry(4.0, 0.84),
     new T.MeshLambertMaterial({
       map: letters,
       alphaTest: 0.3,
       transparent: true,
     }),
   );
-  label.position.set(x, 1.16, z + 0.858);
+  const [labelX, labelZ] = libraryWorldPoint(stone.u, stone.v + 0.858);
+  label.position.set(labelX, 1.36, labelZ);
+  label.rotation.y = librarySouth.rotation;
   parent.add(label);
 }
 function shoreAndSeats(parent) {

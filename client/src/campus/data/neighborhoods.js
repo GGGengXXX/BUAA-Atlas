@@ -1,3 +1,5 @@
+import { rackStop } from "../../basketball/ball-rack.ts";
+import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
 import { firstHallViews } from "../places/teaching/first-hall.js";
 import { teachingPairViews } from "../places/teaching/teaching-pair.js";
@@ -165,6 +167,7 @@ export const neighborhoodViews = [
       "会议中心上方是露天广场。沿花池之间的步道可以走到连桥，再沿北侧大台阶下楼。",
     source: "https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=11",
   },
+  rackStop,
   {
     id: "court-north",
     name: "篮球场北门",
@@ -326,6 +329,21 @@ export const neighborhoodViews = [
     heading: 0.46,
   },
   {
+    id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
+  },
+  {
+    id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.22,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
+  },
+  {
+    id: "dorm13-hall", name:"学生13公寓 · 东厅", category:"新北区 · 公共空间",point:[479,182.35],heading:Math.PI,pitch:.51,explicitCamera:"eye",detail:"东厅挑空与航空主题墙。依据现场参考示意建模，尺寸待核对。"
+  },
+  {
+    id:"dorm13-gallery",name:"学生13公寓 · 二层东廊",category:"新北区 · 公共空间",point:[480,191],floor:3.3,heading:Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"二层分东西两翼，宿舍房门暂不开放。"
+  },
+  {
+    id:"dorm13-link",name:"学生13公寓 · 三层连廊",category:"新北区 · 公共空间",point:[449,191],floor:6.6,heading:-Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"三层走廊跨过门洞连接两翼。布局为示意。"
+  },
+  {
     id: "dorm13-south",
     name: "学生13公寓 · 南立面",
     category: "新北区 · 学生宿舍",
@@ -417,6 +435,8 @@ export const neighborhoodViews = [
     aliases: "学五 学生5公寓 五公寓 北门",
     category: "生活区 · 宿舍",
     point: fiveLobbyOutside,
+    // 图钉居中，避开正对北门的烘焙坊标签。
+    labelPoint: [584.65, 553.87],
     heading: fiveLobbyHeading,
     distance: 5.8,
     pitch: 0.15,
@@ -424,6 +444,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-lobby",
+    mapMarker: false,
     name: "5公寓 · 一楼走廊",
     category: "生活区 · 可参观室内",
     point: fiveLobbyInside,
@@ -435,6 +456,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-elevator",
+    mapMarker: false,
     name: "5公寓 · 电梯",
     category: "生活区 · 宿舍",
     point: fiveElevatorPoint,
@@ -446,6 +468,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-room",
+    mapMarker: false,
     name: "5公寓 · 四人宿舍",
     category: "生活区 · 宿舍",
     point: fiveRoomPoint,
@@ -469,6 +492,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-market-hall",
+    mapMarker: false,
     name: "学五地下商业走廊",
     category: "生活区 · 商业街",
     point: fiveMarketHallView,
@@ -491,6 +515,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-market-aisle",
+    mapMarker: false,
     name: "学五物美 · 半地下层",
     category: "生活区 · 超市",
     point: fiveAisle,
@@ -561,6 +586,9 @@ export const neighborhoodViews = [
     detail: "杨为民半身像，底座正面有姓名及生卒年。",
   },
 ];
+
+// 室内观察点仍可通过原有链接到达，大地图优先标注实际入口。
+export const neighborhoodMapViews = neighborhoodViews.filter((view) => view.mapMarker !== false);
 
 const toiletAcross518 = fiveFacilities.find(({ id }) => id === "toilet-518");
 const washroom = fiveFacilities.find(({ id }) => id === "inner-wash");

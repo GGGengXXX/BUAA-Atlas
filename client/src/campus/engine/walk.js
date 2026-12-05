@@ -1,3 +1,5 @@
+import {cars,cabinAt,liftDoors,liftWall} from "../places/north/dorm13-lift.ts";
+import { inside13,H } from "../places/north/dorm13-plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";
@@ -13,6 +15,9 @@ import { neighborhoodViews } from "../data/neighborhoods.js";
 import { stops, areas } from "../data/geography.js";
 import { canWalkSegment, routeBetween, slideMove } from "./walk-network.js";
 import { transports } from "../../avatar/transports.js";
+import {
+  NEW_MAIN_CONCOURSE_LINKS, newMainConcourseContains, newMainConcourseFloorAtHeight,
+} from "../places/newmain/newmain-concourse.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const walkSpeed = transports.get("walk").speed;
@@ -36,7 +41,7 @@ const viewpoints = {
   gate: { point: [1063.8, 262.6], heading: Math.PI / 2 },
   square: { point: [658.6, 417.2], heading: -0.352, pitch: 0.32 },
   garden: { point: [585.4, 305.2], heading: 0.9914, pitch: 0.25 },
-  gym: { point: [819.25, 680.99], heading: 1.49, pitch: 0.34 },
+  gym: { point: [748.1, 612.8], heading: Math.PI, pitch: 0.22 },
   stadium: { point: [491.2, 715.3], heading: 1.46, pitch: 0.31 },
   hall: { point: [932, 574.5], heading: 0.04, pitch: 0.19 },
 };
@@ -109,6 +114,17 @@ function setupMiniMap() {
     b.drawImage(staticLayer.canvas, Math.round(w / 2 + (staticLayer.x0 - x) * k), Math.round(h / 2 + (staticLayer.z0 - z) * k));
     b.setTransform(k, 0, 0, k, w / 2 - x * k, h / 2 - z * k);
     if (floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
+    const level = newMainConcourseFloorAtHeight(floor);
+    if (level && newMainConcourseContains(x, z, level)) {
+      b.beginPath();
+      for (const { start, end } of NEW_MAIN_CONCOURSE_LINKS) {
+        b.moveTo(...start);
+        b.lineTo(...end);
+      }
+      b.strokeStyle = "#526b51";
+      b.lineWidth = 2.5 / k;
+      b.stroke();
+    }
     if (path.length) {
       b.beginPath();
       b.moveTo(x, z);
@@ -129,6 +145,7 @@ function setupMiniMap() {
       ctx.fillStyle = "#4c5049";
       const occupied = [];
       for (const p of walkingPlaces) {
+        if (p.mapMarker === false) continue;
         const anchor = p.labelPoint || p.point;
         const px = w / 2 + (anchor[0] - x) * k,
           py = h / 2 + (anchor[1] - z) * k;
@@ -221,10 +238,12 @@ export function startWalking({
     currentCustom = null,
     destinationName = "",
     arrival = null,
-    trackHeading = true;
+    trackHeading = true,
+    shotCamera = null;
   const $ = (s) => document.querySelector(s),
     mini = setupMiniMap();
   function stop() {
+    shotCamera = null;
     keys.clear();
     arrival = null;
     path = [];
@@ -289,7 +308,26 @@ export function startWalking({
         (view?.overviewDistance ? "iso" : "follow"),
     );
   }
+  let riding=-1;
+  const occupied=cars.map(()=>false);
+  function liftAction(i,action,level){
+    if(riding>=0)return;
+    const car=cars[i];
+    if(action==="enter"||action==="exit"){
+      setTransport("walk");
+      return navigate([liftDoors[i],liftWall+(action==="enter"?-1.36:2.2)],action==="enter"?"轿厢":"候梯厅",null,floor);
+    }
+    if(!car.call(level,action==="ride"))return;
+    stop();
+    if(action==="ride"){
+      riding=i;
+      bearing=avatarYaw=targetYaw=Math.PI;
+      pitch=.26;
+    }
+    schedule();
+  }
   function go(id, custom) {
+    riding=-1;
     const s = stations[id];
     const view = custom || viewpoints[id];
     const pos = view?.point || s?.approach;
@@ -311,6 +349,7 @@ export function startWalking({
     schedule();
   }
   function look(dx, dy) {
+    shotCamera = null;
     trackHeading = false;
     if (rest) {
       rest.orbitYaw = clamp(rest.orbitYaw - dx * 0.006, -1, 1);
@@ -424,14 +463,46 @@ export function startWalking({
   function tick(time) {
     const dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
     last = time;
-    if (jumpQueued) {
+    for(const [i,car] of cars.entries()){
+      // 离开门槛后再关门，人在轿厢或门口时保持开启。
+      const nearby=Math.abs(floor-car.y)<.2 && Math.abs(x-liftDoors[i])<3.7 && z<liftWall+4.1;
+      if(cabinAt(x,z,floor)===i)occupied[i]=true;
+      if(car.phase==="open" && (!nearby || (occupied[i] && z>liftWall+.65))){
+        occupied[i]=false;
+        car.close();
+      }
+      car.tick(dt);
+    }
+    if(riding>=0){
+      const car=cars[riding];
+      floor=car.y;
+      keys.clear();thumb=null;path=[];jumpQueued=false;
+      nextMini=0;
+      if(!car.passenger){
+        riding=-1;
+        history.replaceState(null,"","#walk=dorm13-lift&floor="+car.level);
+        notify("已到 "+car.level+" 层，可以走出电梯");
+      }
+    }
+    if (jumpQueued && cabinAt(x,z,floor)<0) {
       jump = { floor, time: 0 };
       landing = 0;
     }
     jumpQueued = false;
     // 朝向角增大时向左转。
     const rotation = Number(keys.has("q")) - Number(keys.has("e"));
-    if (rotation) trackHeading = false;
+    if (rotation) {
+      trackHeading = false;
+      shotCamera = null;
+    }
+    if (shotCamera) {
+      const delta = shotCamera.bearing - bearing;
+      const angle = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const blend = 1 - Math.exp(-12 * dt);
+      bearing += angle * blend;
+      pitch += (shotCamera.pitch - pitch) * blend;
+      if (Math.abs(angle) < 0.008 && Math.abs(shotCamera.pitch - pitch) < 0.008) shotCamera = null;
+    }
     if (rest) rest.orbitYaw = clamp(rest.orbitYaw + rotation * dt * 1.7, -1, 1);
     else bearing += rotation * dt * 1.7;
     let front =
@@ -578,7 +649,13 @@ export function startWalking({
       const residence = fiveResidenceLevel(floor);
       const onStairs = !residence && fiveWalkStorey(floor) && inFiveStairwell(x, z);
       const shop = marketPlace(x, z, floor);
-      $("#walk-location").textContent = onStairs
+      const mainLevel = newMainConcourseFloorAtHeight(floor);
+      const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
+      $("#walk-location").textContent = inConcourse
+        ? `新主楼 · ${mainLevel} 层连廊`
+        : (riding >= 0 || inside13(x, z, floor))
+          ? `学生13公寓 · ${Math.round(floor / H) + 1}F`
+          : onStairs
         ? `5公寓 · ${fiveRoomLabel(x, z, 0)}`
         : residence && insideFiveResidence(x, z, residence)
         ? `5公寓 · ${residence}F · ${fiveRoomLabel(x, z, residence)}`
@@ -592,10 +669,11 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
-      document.querySelector("#walk-title").textContent = lastZone;
+      document.querySelector("#walk-title").textContent = inConcourse ?
+        `新主楼 · ${mainLevel} 层连廊` : lastZone;
     }
     const live = Boolean(
-      walking ||
+      shotCamera || cars.some(car=>car.live) || walking ||
         motion ||
         jump ||
         landing ||
@@ -619,8 +697,12 @@ export function startWalking({
       z,
       bearing,
       avatarYaw,
+      vx: dt > 0 ? (x - before[0]) / dt : 0,
+      vz: dt > 0 ? (z - before[1]) / dt : 0,
       floor,
       rest,
+      inLift:riding>=0||cabinAt(x,z,floor)>=0,
+      riding,
       canRest: !rest && !jump && transport === "walk" && Boolean(fiveFurnitureAt(x, z, floor)),
       phase,
       motion,
@@ -693,6 +775,17 @@ export function startWalking({
   });
   return {
     go,
+    frameTarget(point) {
+      if (rest) return;
+      const d = Math.hypot(x - point.x, z - point.z);
+      trackHeading = false;
+      shotCamera = {
+        bearing: Math.atan2(x - point.x, z - point.z),
+        pitch: cameraMode === "eye" ? Math.min(0.82, 0.28 + (point.y - floor - 1.55) * 0.78 / Math.max(1, d)) : 0.36,
+      };
+      schedule();
+    },
+    liftAction,
     setTransport,
     useFurniture,
     walkTrail(points, view) {

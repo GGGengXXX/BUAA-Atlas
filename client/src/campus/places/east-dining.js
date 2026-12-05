@@ -1,10 +1,11 @@
 import * as T from "three";
 import { buildings } from "../data/geography.js";
 
-// Sources for the three occupied floors, the façade above the bakery and its lane:
-// https://www.buaa.edu.cn/info/1065/1757.htm and https://www.buaa.edu.cn/info/1065/1756.htm
-// Entrances on https://www.openstreetmap.org/way/190427995 are measured points.
-// The count and arrangement of individual windows away from the photographed corner are estimated.
+// 北航餐饮指南实拍烘焙坊南立面，招牌上方可见竖瓷砖、宽窄窗及管线：
+// https://www.buaa.edu.cn/info/1065/1756.htm
+// 迎新照片中的通高银框窗与蓝玻璃门斗按靠北入口推定为东立面：
+// https://www.sohu.com/a/337933978_773872
+// 窗格尺寸由实拍估算，入口和外墙轮廓沿用 OSM way 190427995。
 const hall = buildings.find((b) => b.id === "190427995");
 const [nw, sw, se, ne] = hall.points;
 const faces = [
@@ -14,6 +15,12 @@ const faces = [
   { key: "west", a: nw, b: sw, bays: 6 },
 ];
 const berry = "#876553";
+// 烘焙坊雨篷上方从西至东为宽窗、窄窗、宽窗。
+const bakeryUpperWindows = [
+  { x: 3.43, w: 2.64 },
+  { x: 6.76, w: 1.02 },
+  { x: 11.0, w: 2.62 },
+];
 
 function texture(canvas) {
   const t = new T.CanvasTexture(canvas);
@@ -71,10 +78,23 @@ function bakeWall(face, length, height, paneList) {
     rect(x - 0.1, y - 0.11, w + 0.2, h + 0.22, "#b2b0a6");
     rect(x - 0.045, y - 0.037, w + 0.09, h + 0.08, "#545a58");
     const glass = c.createLinearGradient(0, height - y - h, 0, height - y);
-    glass.addColorStop(0, p.door ? "#455a5e" : "#8596a2");
-    glass.addColorStop(0.47, p.door ? "#71827e" : "#aeb8bd");
-    glass.addColorStop(1, p.door ? "#505648" : "#7a817a");
+    glass.addColorStop(0, p.door ? "#455a5e" : p.grid ? "#849bb6" : "#8596a2");
+    glass.addColorStop(0.47, p.door ? "#71827e" : p.grid ? "#688097" : "#aeb8bd");
+    glass.addColorStop(1, p.door ? "#505648" : p.grid ? "#344451" : "#7a817a");
     rect(x, y, w, h, glass);
+    if (p.grid) {
+      // 东窗的竖框较细，紧密的横框把通高反光分成许多窄玻璃格。
+      const rowHeight = h / 12;
+      for (let row = 0; row < 12; row++) {
+        const z = y + row * rowHeight;
+        rect(x, z, w, rowHeight, row % 3 === 1 ? "rgba(17,30,54,.23)" : "rgba(204,218,232,.11)");
+        rect(x, z, w, 0.048, "#a9b4bb");
+        rect(x, z + 0.046, w, 0.027, "#56626d");
+      }
+      for (let col = 0; col <= 3; col++)
+        rect(x + w * col / 3 - 0.018, y, 0.049, h, "#aeb6b7");
+      continue;
+    }
     c.save();
     c.beginPath();
     c.rect(x, height - y - h, w, h);
@@ -210,27 +230,39 @@ export function addEastDining(scene) {
     const [x, z] = f.at(s, off);
     box(x, y, z, w, h, d, col, f.angle);
   }
+  function eastEntrance(f, midpoint) {
+    const width = 3.65;
+    const depth = 0.92;
+    const silver = "#a6aaab";
+    const blue = "#4b627f";
+    const plinth = "#858787";
+    for (const s of [-1, 1]) {
+      const edge = midpoint + s * width / 2;
+      faceBox(f, edge, 1.72, depth / 2, 0.045, 3.44, depth, blue);
+      faceBox(f, edge, 0.43, depth / 2, 0.09, 0.63, depth, plinth);
+      for (const y of [0.76, 1.57, 2.4, 3.38])
+        faceBox(f, edge, y, depth / 2, 0.056, 0.041, depth, silver);
+      faceBox(f, edge, 1.72, depth, 0.074, 3.44, 0.074, silver);
+      faceBox(f, midpoint + s * 1.4, 1.98, depth, 0.8, 2.72, 0.049, blue);
+      faceBox(f, midpoint + s * 1.4, 0.44, depth, 0.8, 0.64, 0.054, plinth);
+      for (const y of [0.77, 1.56, 2.4])
+        faceBox(f, midpoint + s * 1.4, y, depth + 0.03, 0.85, 0.047, 0.043, silver);
+      faceBox(f, midpoint + s * 0.98, 1.72, depth, 0.065, 3.44, 0.08, silver);
+    }
+    faceBox(f, midpoint, 3.073, depth, 2.0, 0.66, 0.055, blue);
+    faceBox(f, midpoint, 2.745, depth + 0.03, width, 0.049, 0.041, silver);
+    faceBox(f, midpoint, 3.51, depth / 2, width + 0.4, 0.17, depth + 0.22, "#bfbfb7");
+    faceBox(f, midpoint, 0.036, 1.24, width + 0.26, 0.072, 0.34, "#a8a79e");
+  }
   for (const face of faces) {
     const f = frame(face),
       length = f.length,
       h = hall.height,
       panes = [],
       pitch = length / face.bays;
-    for (let level = 0; level < 3; level++)
-      for (let bay = 0; bay < face.bays; bay++) {
-        const x = pitch * (bay + 0.5);
-        if (
-          !level &&
-          ((face.key === "south" && x < 15.6) ||
-            (face.key === "west" && x > length - 3.5))
-        )
-          continue;
-        if (!level && face.entrance && Math.abs(x - face.entrance) < 3.3)
-          continue;
-        const w = bay % 4 === 3 ? 1.55 : Math.min(pitch - 0.92, 3.1),
-          y = [0.93, 5.43, 9.64][level],
-          ph = [2.12, 2.36, 2.35][level];
-        panes.push({ x, y, w, h: ph });
+    function framedPane(pane) {
+      const { x, y, w, h: ph } = pane;
+      panes.push(pane);
         faceBox(f, x, y - 0.05, 0.12, w + 0.17, 0.095, 0.25, "#c6c5b9");
         faceBox(f, x, y + ph + 0.075, 0.076, w + 0.16, 0.13, 0.14, "#c8c7bc");
         for (const k of [-1, 1])
@@ -244,7 +276,31 @@ export function addEastDining(scene) {
             0.15,
             "#c2c2b7",
           );
+    }
+    if (face.key === "east") {
+      for (let bay = 0; bay < 5; bay++)
+        framedPane({ x: 2.48 + bay * 3.15, y: 0.94, w: 2.43, h: 9.95, grid: true });
+      for (const [y, depth] of [[13.37, 0.37], [13.66, 0.59], [13.94, 0.81]])
+        faceBox(f, length / 2, y, depth / 2, length + depth, 0.22, depth, "#cfcbc0");
+      eastEntrance(f, face.entrance);
+    } else {
+      for (let level = 0; level < 3; level++) {
+        for (let bay = 0; bay < face.bays; bay++) {
+          const x = pitch * (bay + 0.5);
+          if (face.key === "south" && x < 15.6 && level < 2) continue;
+          if (!level && face.key === "west" && x > length - 3.5) continue;
+          if (!level && face.entrance && Math.abs(x - face.entrance) < 3.3) continue;
+          framedPane({
+            x,
+            w: bay % 4 === 3 ? 1.55 : Math.min(pitch - 0.92, 3.1),
+            y: [0.93, 5.43, 9.64][level],
+            h: [2.12, 2.36, 2.35][level],
+          });
+        }
       }
+      if (face.key === "south")
+        for (const pane of bakeryUpperWindows) framedPane({ ...pane, y: 5.43, h: 2.36 });
+    }
     // Sills and coping stop precisely at the bakery threshold.
     const lo = face.key === "south" ? 14.83 : 0,
       hi = face.key === "west" ? length - 2.06 : length;

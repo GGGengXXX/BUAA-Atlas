@@ -1,3 +1,5 @@
+import { buildDorm13 } from "../places/north/dorm13-hall.ts";
+import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
 import {
@@ -59,20 +61,27 @@ import {
 import { addStreetLife } from "../places/street-life.js";
 import { addStreetSurfaces } from "../places/street-surfaces.js";
 import { addVenueDetail } from "../places/venue-detail.js";
-import { addSportsDetail } from "../places/sports-detail.js";
+import { museumWestFrontage } from "../places/museum-access.js";
+import { addSportsDetail, dedicatedSportsBuildingIds } from "../places/sports-detail.js";
 import { addGardenDetail, replacesGardenTree } from "../places/garden-detail.js";
 import { canWalkSegment, isWalkable } from "./walk-network.js";
-import { addLandmarkDetails } from "../places/landmark-detail.js";
+import { addLandmarkDetails, alumniHouseVolumes } from "../places/landmark-detail.js";
 import { addAxisScene, makeNearbyTrees } from "../places/axis/axis-scene.js";
 import { createStudent } from "../../avatar/student.js";
 import { chunkInstancedMesh, chunkStaticInstances } from "./instancing.js";
 import { allZones, facadeOpeningsFor, zoneAt } from "./zones.js";
+import { replacesTeachingPairTree } from "../places/teaching/teaching-pair.js";
 import { quality } from "../../core/quality.ts";
 import * as T from "three";
 import { buildings, trees as recordedTrees } from "../data/geography.js";
 import { extent } from "./terrain.js";
 import { newMainTowerVolumes, newMainWindowCanvas } from "../places/newmain/newmain-shell.js";
-import { podiumParts, northBridge } from "../places/newmain/podium.js";
+import { addNewMainRoofDetails } from "../places/newmain/newmain-roofs.js";
+import {
+  NEW_MAIN_CONCOURSE_FLOORS, buildNewMainConcourse, newMainConcourseContains,
+  newMainConcourseFacadeCuts, newMainConcourseFloorAtHeight,
+} from "../places/newmain/newmain-concourse.js";
+import { podiumParts, northBridge, northPortalSupports } from "../places/newmain/podium.js";
 
 function texture(canvas, renderer, repeat = false) {
   const t = new T.CanvasTexture(canvas);
@@ -92,6 +101,10 @@ const palette = {
   hall: ["#d2d0c4", "#4f6f80", "#95a7aa"],
   utility: ["#c6c4ba", "#697982", "#9c9e98"],
 };
+const newMainLowerRows = NEW_MAIN_CONCOURSE_FLOORS.map(({ height }) => height);
+// 24 米裙房顶部和 37 米北侧桁架是楼层组的建模基准。
+// 上部塔楼层间高度按这两处控制线和 48 米檐高估算。
+const newMainUpperRows = [28.4, 32.7, northBridge.baseHeight, 42.4];
 function wallTexture(kind, renderer) {
   const colors = palette[kind] || palette.academic;
   const c = document.createElement("canvas");
@@ -210,6 +223,8 @@ function meshBucket(group, material) {
   mesh.receiveShadow = true;
   return mesh;
 }
+const isNewMainWindowWall = (style) => style === "newMainGlass" || style === "newMainBlueGlass";
+
 function volumeData(walls, roofs, b) {
   const ring = b.points,
     holes = b.holes || [],
@@ -231,7 +246,7 @@ function volumeData(walls, roofs, b) {
   if (id === dorm13) roof.set("#747d87");
   if (id === "190427809") roof.set("#8292ab");
   const all = [ring, ...holes];
-  const shape = all.map((r) => r.map(([x, y]) => new T.Vector2(x, y)));
+  const shape = [...all, ...(b.roofHoles || [])].map((r) => r.map(([x, y]) => new T.Vector2(x, y)));
   // ShapeUtils removes duplicate closing vertices in place. Flatten afterwards to preserve indices.
   const triangles = T.ShapeUtils.triangulateShape(shape[0], shape.slice(1)),
     flat = shape.flat();
@@ -240,7 +255,7 @@ function volumeData(walls, roofs, b) {
       const p = flat[k];
       vertex(roofs, p.x, h, p.y, p.x / 12, p.y / 12, roof);
     }
-  if (b.baseHeight) {
+  if (b.baseHeight && !b.skipUnderside) {
     const under = new T.Color("#939991");
     for (const tri of triangles)
       for (const k of tri) {
@@ -251,18 +266,26 @@ function volumeData(walls, roofs, b) {
   // 十三公寓保留屋顶，带过街门洞的外墙由街区实例批次绘制。
   if (id === dorm13) return;
   const floorH = kind === "modern" ? 4.3 : kind === "main" ? 4.1 : 3.5;
+  const baseHeight = b.baseHeight || 0;
+  const rowStart = b.wallRowStart || 0;
+  const windowWall = isNewMainWindowWall(b.style);
+  const storyBreaks = !windowWall ? [] :
+    rowStart === 0 ? newMainLowerRows : rowStart === 6 ? newMainUpperRows : [42.4];
+  const elevations = [baseHeight, ...storyBreaks, h];
   for (const points of all)
     for (let i = 0; i < points.length; i++) {
       const [x, z] = points[i],
         [a, d] = points[(i + 1) % points.length],
         len = Math.hypot(a - x, d - z);
       if (len < 0.04 || (b.openEast && i === 3 && points === ring)) continue;
+      // 两馆的照片立面自行生成窗洞和门廊，三面轮廓及屋面仍由地图生成。
+      if (points === ring && i === 1 && (id === "190444424" || id === "190444425")) continue;
       const u = Math.max(
           0.15,
           Math.round(
             len /
-              (b.style === "newMainGlass"
-                ? 5.1
+              (windowWall
+                ? (b.bayWidth || 4.65)
                 : kind === "main"
                   ? 4.45
                   : 3.65),
@@ -271,18 +294,22 @@ function volumeData(walls, roofs, b) {
         v =
           b.id === "190444424"
             ? 5
-            : b.wallFloors ||
+            : b.wallRows || b.wallFloors ||
               (neighborhoodStyle(b) && Number(b.levels)) ||
               Math.max(1, Math.round((h - (b.baseHeight || 0)) / floorH));
       const pts = [
-        [x, b.baseHeight || 0, z, 0, 0],
-        [a, b.baseHeight || 0, d, u, 0],
-        [a, h, d, u, v],
-        [x, h, z, 0, v],
+        [x, baseHeight, z, 0, rowStart],
+        [a, baseHeight, d, u, rowStart],
+        [a, h, d, u, rowStart + v],
+        [x, h, z, 0, rowStart + v],
       ];
       // Cut walk-through portals and full balcony openings while retaining the
       // wall texture's UVs over the solid sections between them.
       const openings = [];
+      if (points === ring && i === 0 && id === "190444425")
+        openings.push([len - museumWestFrontage, len, baseHeight, h]);
+      if (points === ring && windowWall && baseHeight === 0)
+        openings.push(...newMainConcourseFacadeCuts([x, z], [a, d], baseHeight, h));
       if (points === ring && i === 1) {
         if (id === "190427995") openings.push([0, 14.8, 0, 4.7]);
         if (id === "190427809") {
@@ -309,15 +336,21 @@ function volumeData(walls, roofs, b) {
           Math.min(len, Math.max(...zoneCuts.map((o) => o[1])) + 1.2),
           Math.max(Math.max(...zoneCuts.map((o) => o[3])) + 0.3, h / v)]
         : null;
-      if (openings.length) {
+      if (openings.length || storyBreaks.length) {
         const cuts = [...new Set([0, len, ...openings.flatMap(([left, right]) => [left, right]),
           ...(plain ? plain.slice(0, 2) : [])])]
           .sort((p, q) => p - q);
         const quad = (left, right, bottom, top, flat) => {
-          for (const j of [0, 2, 1, 0, 3, 2]) {
-            const t = (j === 1 || j === 2 ? right : left) / len;
-            const y = j > 1 ? top : bottom;
-            vertex(walls, x + (a - x) * t, y, z + (d - z) * t, flat ? 0.03 : u * t, flat ? 0.97 : (v * y) / h, base);
+          for (let k = 1; k < elevations.length; k++) {
+            const from = elevations[k - 1], to = elevations[k];
+            const lo = Math.max(bottom, from), hi = Math.min(top, to);
+            if (hi <= lo) continue;
+            for (const j of [0, 2, 1, 0, 3, 2]) {
+              const t = (j === 1 || j === 2 ? right : left) / len;
+              const y = j > 1 ? hi : lo;
+              const row = rowStart + (v / (elevations.length - 1)) * (k - 1 + (y - from) / (to - from));
+              vertex(walls, x + (a - x) * t, y, z + (d - z) * t, flat ? 0.03 : u * t, flat ? 0.97 : row, base);
+            }
           }
         };
         const emit = (left, right, bottom, top) => {
@@ -332,18 +365,16 @@ function volumeData(walls, roofs, b) {
           const left = cuts[k - 1], right = cuts[k], center = (left + right) / 2;
           const gaps = openings.filter(([lo, hi]) => lo < center && center < hi)
             .sort((p, q) => p[2] - q[2]);
-          let bottom = 0;
+          let bottom = baseHeight;
           for (const [, , from, to] of gaps) {
             emit(left, right, bottom, from);
             bottom = Math.max(bottom, to);
           }
           emit(left, right, bottom, h);
         }
-      } else if (b.style === "newMainGlass" && points !== ring) {
-        const recess = new T.Color("#385477");
-        for (const j of [0, 2, 1, 0, 3, 2]) vertex(roofs, ...pts[j], recess);
       } else for (const j of [0, 2, 1, 0, 3, 2]) vertex(walls, ...pts[j], base);
-      const lip = new T.Color(kind === "main" ? "#e1d9bf" : "#c9c9bb");
+      const lip = new T.Color(b.style?.startsWith("newMain") ? "#c2ac94" :
+        kind === "main" ? "#e1d9bf" : "#c9c9bb");
       for (const j of [0, 2, 1, 0, 3, 2]) {
         const [xx, , zz] = pts[j];
         vertex(roofs, xx, j > 1 ? h + 0.45 : h - 0.6, zz, 0, 0, lip);
@@ -364,7 +395,7 @@ function architecture(scene, renderer, skins) {
     volumeData(chunks.get(style), b.style ? shellRoofs : roofs, b);
   }
   for (const b of buildings) {
-    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id) || dedicatedSportsBuildingIds.has(b.id)) continue;
     const passage = mainPassages.find((p) => p.buildingId === b.id);
     if (passage) {
       addVolume(passage.upper);
@@ -388,10 +419,31 @@ function architecture(scene, renderer, skins) {
       mainVolumes(b).forEach(addVolume);
       continue;
     }
+    if (b.id === "190427034") {
+      // 院方介绍主体两层，2026 年校方通知确认北侧有第三层。
+      const [nw, sw, , , , , , , , , se, ne] = b.points;
+      addVolume({ ...b, roofColor: "#a7a49a" });
+      addVolume({
+        ...b, points: [nw, sw, se, ne], baseHeight: b.height,
+        height: b.height + 3.45, wallFloors: 1, skipUnderside: true,
+        roofColor: "#a7a49a",
+      });
+      continue;
+    }
+    if (b.id === "265003797") {
+      alumniHouseVolumes(b).forEach(addVolume);
+      continue;
+    }
+    if (b.id === "190444295") {
+      addVolume({ ...b, roofColor: "#a4a69e", wallFloors: 5 });
+      continue;
+    }
     if (b.id === "r7940925-p1") {
-      const skin = { style: "newMainGlass", roofColor: "#e5ded0" };
-      for (const part of podiumParts) addVolume({ ...b, ...part, ...skin });
-      addVolume({ ...b, ...northBridge, holes: [], ...skin, wallFloors: 2 });
+      const skin = { style: "newMainGlass", roofColor: "#b8ae9f" };
+      for (const part of podiumParts) addVolume({ ...b, ...part, ...skin, wallRows: 6 });
+      for (const part of northPortalSupports) addVolume({ ...b, ...part, ...skin, holes: [], style: "newMainStone" });
+      addVolume({ ...b, ...northBridge, holes: [], ...skin, style: "newMainBlueGlass",
+        bayWidth: 4.4, wallRowStart: 9, wallFloors: 2 });
       continue;
     }
     if (b.complexId === "r7940925" && b.height === 48) {
@@ -475,17 +527,18 @@ function architecture(scene, renderer, skins) {
       map:
         kind === "studentFive"
           ? null
-          : kind === "newMainGlass"
-          ? texture(newMainWindowCanvas(), renderer, true)
+          : isNewMainWindowWall(kind)
+          ? texture(newMainWindowCanvas(kind === "newMainBlueGlass"), renderer, true)
           : kind === "newMainStone"
             ? null
             : skins[kind]
               ? texture(skins[kind], renderer, true)
               : districtTexture(kind, renderer) || wallTexture(kind, renderer),
-      color: kind === "newMainStone" ? "#e8dfce" : kind === "studentFive" ? "#aeb9c5" : 0xffffff,
+      color: kind === "newMainStone" ? "#d2bca5" : kind === "studentFive" ? "#aeb9c5" : 0xffffff,
       vertexColors: true,
       side: T.DoubleSide,
     });
+    if (isNewMainWindowWall(kind)) mat.map.repeat.set(0.25, 1 / 16);
     if (kind === "modern" && skins.modern) mat.map.repeat.set(1 / 8, 1 / 6);
     (kind.startsWith("newMain") ? shell : scene).add(meshBucket(group, mat));
   }
@@ -553,7 +606,7 @@ function architecture(scene, renderer, skins) {
     for (const p of [a, b, c, a, c, d]) vertex(roofPanels, ...p, 0, 0, color);
   }
   for (const b of buildings) {
-    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id) || dedicatedSportsBuildingIds.has(b.id)) continue;
     const xs = b.points.map((p) => p[0]),
       zs = b.points.map((p) => p[1]),
       x0 = Math.min(...xs),
@@ -615,6 +668,7 @@ function architecture(scene, renderer, skins) {
       !pitchedHousing &&
       b.id !== "265004775" &&
       b.id !== "190427809" &&
+      b.id !== "190444424" &&
       b.complexId !== "r7940925" &&
       b.kind !== "gym" &&
       b.kind !== "library" &&
@@ -691,9 +745,9 @@ function vegetation(positions) {
   const leafGeom = new T.IcosahedronGeometry(1, 1);
   const posAttr = leafGeom.getAttribute("position");
   const vColors = new Float32Array(posAttr.count * 3);
-  const topTint = new T.Color("#e4f29a"),
-    midTint = new T.Color("#8ec484"),
-    botTint = new T.Color("#4a7c82"),
+  const topTint = new T.Color("#c8d69a"),
+    midTint = new T.Color("#83a86d"),
+    botTint = new T.Color("#536959"),
     tmpCol = new T.Color();
   for (let i = 0; i < posAttr.count; i++) {
     const vx = posAttr.getX(i),
@@ -718,12 +772,12 @@ function vegetation(positions) {
     n * 3,
   );
   const greens = [
-    "#7fb96f",
-    "#92c775",
-    "#73b278",
-    "#9ece72",
-    "#7ebf76",
-    "#68a773",
+    "#a2b67f",
+    "#b7bb81",
+    "#92ab7d",
+    "#c1c182",
+    "#9ab47c",
+    "#86a47b",
   ];
   const color = new T.Color();
   positions.forEach(([x, z, r, v], i) => {
@@ -825,6 +879,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   floor.receiveShadow = true;
   scene.add(floor);
   const { shell, rim } = architecture(scene, r, skins);
+  addNewMainRoofDetails(shell);
+  const concourse = new T.Group();
+  concourse.name = "新主楼公共连廊";
+  buildNewMainConcourse(concourse);
+  shell.add(concourse);
   addStreetSurfaces(scene, r);
   addBakeryDetail(scene);
   addEastDining(scene);
@@ -884,7 +943,9 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     );
     return { zone, group, cx, cz, reach: 140 + Math.hypot(zone.layout.cols, zone.layout.rows) * zone.layout.tile };
   });
+  const hall13=buildDorm13();scene.add(hall13);
   function showZones(x, z) {
+    hall13.visible=x!==null&&Math.hypot(x-449,z-190)<130;
     for (const g of zoneGroups) g.group.visible = x !== null && Math.hypot(g.cx - x, g.cz - z) < g.reach;
   }
   addVenueDetail(scene, refresh);
@@ -925,6 +986,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       !replacesNewMainTree(x, z) &&
       !replacesNorthPlazaTree(x, z) &&
       !replacesGardenTree(x, z) &&
+      !replacesTeachingPairTree(x, z) &&
       !(
         x > 914 &&
         x < 1048 &&
@@ -1015,20 +1077,28 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const skyMap = texture(skyCanvas, r);
   skyMap.mapping = T.EquirectangularReflectionMapping;
   const mapSky = new T.Color("#d6e4f2");
-  let shading = "overview",
+  const overcastSky = new T.Color("#f0eff3");
+  const overcastHaze = new T.FogExp2("#e7e7e9", 0.0024);
+  const daylight = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(),
+    ambient: hemi.intensity, sun: sun.intensity };
+  const defaultSunOffset = [540, 690, -425];
+  let direction = defaultSunOffset,
+    shading = "overview",
     shadowX = 0,
     shadowZ = 0;
-  function lightView(x, z, walk) {
+  function lightView(x, z, walk, offset = defaultSunOffset) {
     if (
+      offset === direction &&
       shading === (walk ? "walk" : "overview") &&
       (!walk || Math.hypot(x - shadowX, z - shadowZ) < 12)
     )
       return;
     shading = walk ? "walk" : "overview";
+    direction = offset;
     shadowX = x;
     shadowZ = z;
     const reach = walk ? 93 : 790;
-    sun.position.set(x + 540, 690, z - 425);
+    sun.position.set(x + offset[0], offset[1], z + offset[2]);
     sun.target.position.set(x, 0, z);
     Object.assign(sun.shadow.camera, {
       left: -reach,
@@ -1058,6 +1128,9 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   }
 
   let lastPlayer = [0, 0];
+  const referenceCamera = new T.PerspectiveCamera(54, 1, 0.16, 620);
+  const referenceTop = new T.OrthographicCamera(-1, 1, 1, -1, 0.16, 620);
+  referenceTop.up.set(0, 0, -1);
   return {
     /** 校园场景（远端玩家等需要往场景里加物体的模块使用）。 */
     scene,
@@ -1065,6 +1138,58 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     debug: { scene, renderer: r },
     resize(w, h) {
       r.setSize(w, h, false);
+    },
+    // 固定机位的画面和漫游使用同一份场景，不受玩家、路线和上一个机位影响。
+    renderReference(view, width, height) {
+      const { eye, aim, fov, span, trees = true, range = 620, sunOffset, roll = 0,
+        verticalShift = 0, stairArtwork = true, overcast, lightLevels } = view;
+      const aspect = width / height;
+      const camera = span ? referenceTop : referenceCamera;
+      if (span) {
+        Object.assign(camera, { left: -span * aspect / 2, right: span * aspect / 2,
+          top: span / 2, bottom: -span / 2 });
+      } else {
+        Object.assign(camera, { aspect, fov });
+        // 模拟原片的移轴校正。正值把地物在画面中下移相应的画幅高度比例。
+        if (verticalShift) camera.setViewOffset(width, height, 0, -height * verticalShift, width, height);
+        else camera.clearViewOffset();
+      }
+      camera.far = range;
+      camera.position.set(...eye);
+      camera.lookAt(...aim);
+      if (roll) camera.rotateZ(T.MathUtils.degToRad(roll));
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      avatar.group.visible = false;
+      breadcrumbs.visible = false;
+      paintedRisers.visible = stairArtwork;
+      cutaway(false);
+      residence.show(1);
+      showZones(eye[0], eye[2]);
+      foliage(trees);
+      updateTrees(eye[0], eye[2], trees && eye[1] < 18);
+      lightView(aim[0], aim[2], true, sunOffset);
+      scene.background = overcast ? overcastSky : skyMap;
+      scene.fog = span ? null : overcast ? overcastHaze : haze;
+      if (overcast) {
+        hemi.color.set("#f3edf2");
+        hemi.groundColor.set("#b7aeb1");
+        hemi.intensity = 1.57;
+        sun.intensity = 0.53;
+      } else if (lightLevels) {
+        [hemi.intensity, sun.intensity] = lightLevels;
+      }
+      try {
+        r.render(scene, camera);
+      } finally {
+        if (overcast || lightLevels) {
+          hemi.color.copy(daylight.sky);
+          hemi.groundColor.copy(daylight.ground);
+          hemi.intensity = daylight.ambient;
+          sun.intensity = daylight.sun;
+        }
+      }
+      return { ...r.info.render };
     },
     render(v, w, h) {
       showZones(null, null);
@@ -1103,14 +1228,18 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       lastPlayer = [s.x, s.z];
       const surfaceY = s.floor ?? floorAt(s.x, s.z, 0);
       const floor = fiveResidenceLevel(surfaceY) || (inFiveStairwell(s.x, s.z) && fiveWalkStorey(surfaceY));
+      const newMainLevel = newMainConcourseFloorAtHeight(surfaceY);
+      const inConcourse = newMainLevel && newMainConcourseContains(s.x, s.z, newMainLevel);
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence.show(1);
-      const indoors = residenceLevel || (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) ||
-        Boolean(zoneAt(s.x, s.z, surfaceY));
+      const inDorm13 = s.inLift || inside13(s.x, s.z, surfaceY);
+      const indoors = inDorm13 || inConcourse || residenceLevel ||
+        (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones(s.x, s.z);
+      if(hall13.visible)hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (s.eye || (s.iso && indoors));
+        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (s.iso && indoors));
       cutaway(iso && insideNewMainCourt(s.x, s.z));
       paintedRisers.visible = !iso || s.distance < 26;
       avatar.pose(s, surfaceY, floorAt);
@@ -1219,6 +1348,22 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       );
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;
+      if(playerFloor>=-.45 && Math.hypot(cam.x-449,cam.z-190)<95) for(const y of [...levels].sort((a,b)=>Math.abs(a-playerFloor)-Math.abs(b-playerFloor))){
+        plane.constant=-y;
+        const hit=ray.ray.intersectPlane(plane,vector);
+        if(hit&&inside13(hit.x,hit.z,y)&&(inside13(...lastPlayer,playerFloor)||y===0))return {point:[hit.x,hit.z],floor:y};
+      }
+      const level = newMainConcourseFloorAtHeight(playerFloor);
+      const inConcourse = level && newMainConcourseContains(...lastPlayer, level);
+      const onNewMainDeck = level === 2 && newMainFloor(...lastPlayer, playerFloor) === newMainRoofHeight;
+      if (inConcourse || onNewMainDeck) {
+        plane.constant = -playerFloor;
+        const hit = ray.ray.intersectPlane(plane, vector);
+        if (hit && (newMainConcourseContains(hit.x, hit.z, level) ||
+            (level === 2 && newMainFloor(hit.x, hit.z, playerFloor) === playerFloor && isWalkable([hit.x, hit.z], playerFloor))))
+          return { point: [hit.x, hit.z], floor: playerFloor };
+        if (inConcourse) return null;
+      }
       const room = zoneAt(cam.x, cam.z, playerFloor) || zoneAt(...lastPlayer, playerFloor);
       if (room) {
         plane.constant = -room.y;

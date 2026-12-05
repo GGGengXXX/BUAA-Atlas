@@ -72,7 +72,9 @@
         </div>
         <div class="walk-actions">
           <button id="walk-cancel" hidden>停止寻路</button>
+          <button id="dorm13-exit" type="button" hidden>走出电梯</button>
           <button id="five-lift-open" type="button" hidden>选择楼层 <kbd>F</kbd></button>
+          <button id="newmain-levels-open" type="button" hidden>新主楼楼层</button>
           <button id="five-chair" class="five-furniture-action" type="button" aria-keyshortcuts="F" hidden>坐下 <kbd>F</kbd></button>
           <button id="five-bed" class="five-furniture-action" type="button" aria-keyshortcuts="R" hidden>上床睡觉 <kbd>R</kbd></button>
           <button id="five-rise" class="five-furniture-action" type="button" aria-keyshortcuts="F Escape" hidden><span>起身</span> <kbd>F</kbd></button>
@@ -144,7 +146,7 @@
         <h2 id="modal-title">校园地图</h2>
         <button class="close" aria-label="关闭地图">×</button>
       </div>
-      <p class="map-instruction">点击地点或路面传送</p>
+      <p class="map-instruction">点击地点或路面传送 · <a href="./comparison.html" target="_blank" rel="noopener">逐栋实景对照 ↗</a> · <button id="newmain-levels-map" type="button">新主楼连廊</button></p>
       <div id="travel-map"></div>
       <span id="map-message" role="status"></span>
     </dialog>
@@ -161,6 +163,23 @@
         <span id="five-lift-status" role="status">选择楼层</span>
       </div>
       <div id="five-lift-floors" aria-label="楼层按钮"></div>
+    </dialog>
+    <dialog id="newmain-levels" aria-labelledby="newmain-levels-title">
+      <form method="dialog">
+        <header class="five-lift-head">
+          <h2 id="newmain-levels-title">新主楼连廊</h2>
+          <button class="newmain-levels-close" type="submit" value="cancel" aria-label="关闭楼层面板">×</button>
+        </header>
+        <p>二至六层沿 A–G 座连通。楼层入口可直接取景，廊内可步行。</p>
+        <div class="newmain-levels-fields">
+          <label>楼层<select id="newmain-level"></select></label>
+          <label>楼座<select id="newmain-wing"></select></label>
+        </div>
+        <div class="newmain-levels-actions">
+          <button id="newmain-plaza-exit" type="button">二层广场</button>
+          <button id="newmain-levels-go" type="submit" value="visit">前往连廊</button>
+        </div>
+      </form>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

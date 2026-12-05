@@ -1,5 +1,6 @@
 import { dorm13, dress13 } from "./north/dorm13.ts";
 import { dedicatedTeachingIds } from "./teaching/teaching-blocks.js";
+import { dedicatedSportsBuildingIds } from "./sports-detail.js";
 import { mappedDoors } from "../data/entrances.js";
 import * as T from "three";
 import { buildings } from "../data/geography.js";
@@ -9,11 +10,11 @@ import { zoneDoorAt } from "../engine/zones.js";
 
 const finishes = {
   northDorm: {
-    wall: "#c7bdad",
-    glass: "#374452",
-    trim: "#847c77",
-    width: 0.53,
-    height: 0.71,
+    wall: "#bdc1c0",
+    glass: "#536f82",
+    trim: "#9ca2a0",
+    width: 0.46,
+    height: 0.61,
     panels: true,
   },
   dining: {
@@ -32,11 +33,11 @@ const finishes = {
     height: 0.62,
   },
   yifu: {
-    wall: "#964d3d",
-    glass: "#50616b",
-    trim: "#744239",
-    width: 0.51,
-    height: 0.45,
+    wall: "#9c473b",
+    glass: "#317a9b",
+    trim: "#63493c",
+    width: 0.54,
+    height: 0.43,
     panels: true,
   },
   residence: {
@@ -60,8 +61,32 @@ const finishes = {
     width: 0.71,
     height: 0.63,
   },
+  six: {
+    wall: "#8f9394", glass: "#657f8c", trim: "#c4c3b9",
+    width: 0.63, height: 0.66, panels: true,
+  },
+  alumni: {
+    wall: "#d6c7ae", glass: "#5d747d", trim: "#ac9279",
+    width: 0.65, height: 0.56, panels: true,
+  },
+  clinic: {
+    wall: "#c4c4b9", glass: "#657c81", trim: "#b2b3aa",
+    width: 0.67, height: 0.61,
+  },
+  housingTower: {
+    wall: "#beb5a5", glass: "#647984", trim: "#a5a297",
+    width: 0.62, height: 0.66,
+  },
+};
+const buildingFinishes = {
+  190444295: "six",
+  265003797: "alumni",
+  190427034: "clinic",
+  1105978634: "housingTower",
+  1105978636: "housingTower",
 };
 export function neighborhoodStyle(b) {
+  if (buildingFinishes[b.id]) return buildingFinishes[b.id];
   if (b.id === "190427809") return "studentFive";
   if (["949452369", "1105974776"].includes(b.id)) return "northDorm";
   if (b.id === "1105974658") return "dining";
@@ -139,9 +164,14 @@ export function districtTexture(style, renderer) {
       const x = Math.round(ox + (unit - w) / 2),
         y = oy + Math.round((unit - h) * 0.47);
       if (style === "northDorm") {
-        fill(x - 5, oy, w + 10, unit, "#84756b");
-        fill(x - 2, oy, w + 4, unit, "#8c9394");
-        fill(x + w + 4, oy, 3, unit, "#9d794d");
+        fill(x - 5, oy, w + 10, unit, "#888f91");
+        fill(x - 2, oy, w + 4, unit, "#a2a9aa");
+        fill(x + w + 4, oy, 3, unit, "#6a7478");
+      }
+      if (style === "alumni") {
+        fill(ox + 4, oy, 15, unit, "#94584e");
+        for (let course = 3; course < unit; course += 7)
+          fill(ox + 4, oy + course, 15, 1, "#936d61");
       }
       fill(x - 4, y - 3, w + 8, h + 9, finish.trim);
       fill(x - 1, y - 1, w + 3, h + 3, "#323939");
@@ -165,7 +195,8 @@ export function districtTexture(style, renderer) {
       }
       if (rng() < 0.27)
         fill(x + 2, y + 2, w - 4, h * (0.12 + rng() * 0.35), "#a3a498");
-      const frame = style === "oldSchool" ? "#5d5850" : "#687373";
+      const frame = style === "six" ? "#dfded3" : style === "alumni" ? "#744d45" :
+        style === "oldSchool" ? "#5d5850" : "#687373";
       const panes = style === "dining" || style === "teaching" ? 3 : 2;
       for (let p = 1; p < panes; p++) {
         fill(x + (w * p) / panes - 1, y, 3, h, frame);
@@ -264,9 +295,9 @@ export function addNeighborhoodDetails(scene) {
   // and finishes represent their building class; specialist facades own their doors.
   const dedicated = new Set([
     ...zhixingIds,
+    ...dedicatedSportsBuildingIds,
     "265003801",
     "88777864",
-    "190426330",
     "190444423",
     "190444424",
     "190444425",
@@ -277,6 +308,8 @@ export function addNeighborhoodDetails(scene) {
     "190427810",
     "190427801",
     "190427809",
+    "190444295",
+    "265003797",
     "1368385731",
     "1368385730",
     "1368385740",
@@ -347,6 +380,7 @@ export function addNeighborhoodDetails(scene) {
       [
         "1105974658",
         "190427995",
+        "190444424",
         "1390953496",
         "1390953493",
         "190427810",
@@ -358,12 +392,9 @@ export function addNeighborhoodDetails(scene) {
     )
       continue;
     const style = neighborhoodStyle(b);
-    if (!style || ["579096423", "190444423"].includes(b.id)) continue;
+    if (!style || ["579096423", "190444423", "190444295", "265003797"].includes(b.id)) continue;
     const h = b.height,
-      floors =
-        style === "yifu"
-          ? 5
-          : Number(b.levels) || Math.max(2, Math.round(h / 3.5)),
+      floors = Number(b.levels) || Math.max(2, Math.round(h / 3.5)),
       edges = perimeter(b);
     if (b.id === dorm13) {
       dress13(edges, h, wall, box, mappedDoors[b.id]);
@@ -384,7 +415,7 @@ export function addNeighborhoodDetails(scene) {
           e.l,
           0.84,
           0.22,
-          old ? "#a89b85" : style === "yifu" ? "#784337" : "#9c9889",
+          old ? "#a89b85" : "#9c9889",
         );
       wall(
         e,
@@ -394,7 +425,7 @@ export function addNeighborhoodDetails(scene) {
         e.l + 0.12,
         0.3,
         0.34,
-        style === "yifu" ? "#864334" : "#b4b4a8",
+        "#b4b4a8",
       );
       if (e.l < 12) continue;
       if (old) {
@@ -417,7 +448,7 @@ export function addNeighborhoodDetails(scene) {
             0.38,
             h,
             0.46,
-            north ? "#b4a384" : "#9d9889",
+            north ? "#aeb5b7" : "#9d9889",
           );
       }
       if (res && Math.abs(e.nz) > 0.68 && e.l > 22) {
@@ -482,8 +513,8 @@ export function addNeighborhoodDetails(scene) {
       })[0];
     if (!edge) continue;
     const t = edge.l / 2,
-      width = style === "yifu" ? 15 : north ? 8.4 : 7.4,
-      top = style === "yifu" ? h * 0.39 : 4.1;
+      width = north ? 8.4 : 7.4,
+      top = 4.1;
     wall(edge, t, 0.13, top / 2, width, top, 0.24, "#384c51");
     for (let j = 0; j <= 6; j++)
       wall(
@@ -532,24 +563,6 @@ export function addNeighborhoodDetails(scene) {
         "#b4b1a4",
       );
     plaque(edge, t, top + 0.9, station.name.split(" · ")[0]);
-    if (style === "yifu") {
-      const cx = 791.4,
-        cz = 514.7,
-        rot = 0.044;
-      box(cx, h + 0.5, cz, 14, 0.86, 15, rot, "#a5a39d");
-      box(cx, h + 1.03, cz, 13.4, 0.32, 14.4, rot, "#819fa9");
-      for (let k = -3; k <= 3; k++)
-        box(
-          cx + k * 1.8,
-          h + 1.23,
-          cz - k * 0.08,
-          0.1,
-          0.08,
-          14.5,
-          rot,
-          "#c0c6bf",
-        );
-    }
   }
   const mesh = new T.InstancedMesh(
     geometry,

@@ -51,6 +51,31 @@ function campusControls(t) {
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+test("walking reports court velocity and lets a manual turn interrupt shot framing", (t) => {
+  const { walker, tick, key } = campusControls(t);
+  walker.go("basketball-rack");
+  const start = tick();
+  assert.equal(Math.hypot(start.vx, start.vz), 0);
+  key("keydown", "w");
+  const moving = tick();
+  assert.ok(moving.vz > 0);
+  assert.ok(Math.abs(moving.vz - (moving.z - start.z) / 0.016) < 1e-8);
+  walker.go("basketball-rack");
+  const reset = tick();
+  assert.equal(Math.hypot(reset.vx, reset.vz), 0);
+  const hoop = { x: reset.x, z: reset.z - 6, y: 3.05 };
+  walker.frameTarget(hoop);
+  const turning = tick();
+  assert.ok(turning.bearing > 0 && turning.bearing < reset.bearing);
+  const framed = Array.from({ length: 40 }, tick).at(-1);
+  assert.ok(Math.abs(framed.bearing) < 0.01);
+  walker.frameTarget({ ...hoop, x: reset.x + 4 });
+  tick();
+  walker.look(12, 0);
+  const manual = tick().bearing;
+  assert.equal(Array.from({ length: 40 }, tick).at(-1).bearing, manual);
+});
+
 test("Q turns left and E turns right in all walking views", (t) => {
   const { walker, tick, key } = campusControls(t);
   walker.go("main");

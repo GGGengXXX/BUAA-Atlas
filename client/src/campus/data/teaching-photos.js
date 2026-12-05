@@ -2,7 +2,7 @@
 // The photographs are requested from the publisher when the comparison opens.
 const works = "https://zwb.buaa.edu.cn/__local/";
 const campus = "https://imgpai.thepaper.cn/pphimage/20261025/";
-const photos = {
+export const teachingPhotos = {
   265004782: [
     campus + "5e7004a9-0b96-4d10-8c12-b7c318916f92.jpg",
     "一号楼北立面",
@@ -14,14 +14,14 @@ const photos = {
     "北京航空航天大学官方澎湃号",
   ],
   265003803: [
-    works + "2/9E/6E/3DB7C49168A6E4BCC11FDB84684_71D3BB96_84109.png",
+    campus + "1e8f9b46-2a20-4adb-8e97-435cfd5732fe.jpg",
     "三号楼南立面",
-    "北航总务部",
+    "北京航空航天大学官方澎湃号",
   ],
   265003801: [
-    works + "4/24/28/A70D127D2E596494A199FFE7EDB_4B7A1E9F_2EEC7.jpeg",
+    campus + "032edb01-1115-4aba-8907-59462b9e158e.jpg",
     "四号楼南立面",
-    "北航总务部",
+    "北京航空航天大学官方澎湃号",
   ],
   741501052: [
     works + "2/1A/20/D66D7AB42749291A36529014CC0_D33AC0B5_B20D7.png",
@@ -64,7 +64,7 @@ function figure(src, caption, external = false) {
 }
 
 export function attachPhotoComparison(place, anchor, capture) {
-  const photo = photos[place.id];
+  const photo = teachingPhotos[place.id];
   if (!photo) return;
   const details = document.createElement("details"),
     summary = document.createElement("summary"),
