@@ -217,3 +217,36 @@ test("双梯独立呼叫，门全开才能步入，关门后升降，到站后�
     }
   }
 });
+
+test("东厅折返梯经半层平台往返，各层不能横穿扶手", () => {
+  for (let i = 0; i < 6; i++) {
+    const low = levels[i],
+      high = levels[i + 1],
+      mid = (low + high) / 2;
+    const path = [
+      [488.4, 188.9, low],
+      [488.4, 184.5, mid],
+      [490, 184.5, mid],
+      [490, 188.9, high],
+    ];
+    for (const points of [path, [...path].reverse()])
+      for (let j = 1; j < points.length; j++) {
+        const [x, z, y] = points[j - 1],
+          [a, b, h] = points[j];
+        assert.ok(canWalkSegment([x, z], [a, b], y));
+        let height = y;
+        for (let k = 1; k <= 48; k++) {
+          const next = walkingHeight(
+            x + ((a - x) * k) / 48,
+            z + ((b - z) * k) / 48,
+            height,
+          );
+          assert.ok(Math.abs(next - height) < 0.08);
+          height = next;
+        }
+        assert.ok(Math.abs(height - h) < 0.001);
+      }
+    assert.equal(inside13(489.2, 186, mid), false);
+    assert.ok(canWalkSegment(liftPoint, [488.4, 188.9], low));
+  }
+});

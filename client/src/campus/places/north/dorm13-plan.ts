@@ -37,9 +37,9 @@ export const rooms: Rect[][] = levels.map((_, f) => {
     );
     if (f === 0) r.push([h - 3, h + 3, i ? 181.6 : 182.8, 191]);
     if (f === 1) r.push([h - 3, h + 3, 187.8, 191]);
-    if (f > 0) r.push([x - 5, x + 5, 182.8, 185.1]);
+    if (f > 0) r.push([i ? 491 : x - 5, x + 5, 182.8, 185.1]);
   }
-  r.push([482, 487.6, liftWall, 191]);
+  r.push([482, 487.6, liftWall, 191], [487.6, 490.8, 188, 189.8]);
   return r;
 });
 export const stairs = spines.flatMap((x) =>
@@ -66,9 +66,28 @@ export function flat(x: number, z: number, f: number) {
 }
 export function surface(x: number, z: number, y: number): number | null {
   if (y < -0.45 || x < 392 || x > 506 || z < 165 || z > 194) return null;
+  if (
+    x >= 486.66 &&
+    x <= 487.72 &&
+    z >= 187.9 &&
+    z <= 189.9 &&
+    Math.abs(z - 188.9) > 0.76
+  )
+    return null;
   if (cabinFloor(x, z, y)) return y;
   if (z >= liftWall && z < liftWall + 0.18 && x >= 482 && x <= 487.6)
     return null;
+  // 东厅折返梯。中间栏杆只在半层平台断开，不能从两个梯段之间横穿。
+  if (x > 487.68 && x < 490.72 && z >= 183.8 && z < 188) {
+    if (z > 185.2 && Math.abs(x - 489.2) < 0.11) return null;
+    const t = Math.min(1, (188 - z) / 2.8);
+    const offset = ((x < 489.2 ? t : 2 - t) * H) / 2;
+    const base = Math.round((y - offset) / H);
+    const h = base * H + offset;
+    return base >= 0 && base < levels.length - 1 && Math.abs(h - y) < 0.55
+      ? h
+      : null;
+  }
   for (const s of stairs)
     if (Math.abs(x - s.x) < 0.86 && z > 185.1 && z < 189.8) {
       const h = H * (s.f + riseAt(z));
@@ -99,6 +118,10 @@ for (const [f, y] of levels.entries()) {
   for (const x of spines)
     for (const z of [177, 184, 191]) if (flat(x, z, f)) nodes.push([[x, z], y]);
   for (const x of liftDoors) nodes.push([[x, liftWall + 0.55], y]);
+  for (const x of [488.4, 490]) {
+    nodes.push([[x, 188.9], y]);
+    if (f < levels.length - 1) nodes.push([[x, 184.55], y + H / 2]);
+  }
   nodes.push([liftPoint, y], [[liftPoint[0], 191], y]);
   for (const x of halls) nodes.push([[x, 191], y]);
 }
