@@ -4,7 +4,7 @@
 
 ## 数据与授权
 
-[校园矢量数据](dist/geography.js) 使用 © OpenStreetMap contributors 的开放地理数据，地图数据库及其本地坐标、分类、轮廓派生数据以 ODbL 1.0 提供。可直接下载站点的 `geography.js` 获取本版本用于绘图的全部矢量数据。 [OpenStreetMap 版权与署名](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+[校园矢量数据](client/src/campus/data/geography.js) 使用 © OpenStreetMap contributors 的开放地理数据，地图数据库及其本地坐标、分类、轮廓派生数据以 ODbL 1.0 提供。可直接下载站点的 `geography.js` 获取本版本用于绘图的全部矢量数据。 [OpenStreetMap 版权与署名](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 
 从 OSM 公共地图 API 提取学院路校区及邻近街区，再按学院路校区 multipolygon 的外环裁切道路、选取面中心位于校界内的建筑与场地。此范围覆盖主要教学、生活、运动区，未包含单独位于大运村的公寓群。道路线保留公共节点以支持寻路。 [原始地图请求](https://www.openstreetmap.org/api/0.6/map?bbox=116.3320,39.9750,116.3500,39.9878) · [校园边界关系 18849853](https://www.openstreetmap.org/relation/18849853)
 
@@ -30,18 +30,18 @@
 
 游戏外观参考 [HiBUAA 学院路校区](https://hibuaa.com/) 的新主楼传送点、北侧道路和中央广场。七座塔楼的地面轮廓沿用 OSM，屋面方井、架空框架、蓝色窗格和两列绿地按游戏画面估算。斜俯视进入前庭后淡出外围塔楼，保留建筑轮廓，便于找到楼梯和连桥。局部位置与色彩属于视觉复原。
 
-新主楼北立面的 A、G 座之间有一座高位双层钢桁架连桥。从校园南路看过去，可以透过桥下看见内院。[裙房和连桥模型](dist/podium.js) 从裙房平面挖出这段通廊，切除七个塔楼与中央庭院，拆为八个无孔、互不重叠的面。施工记录给出的桁架投影为 56.7 × 32.4 米；OSM 所绘两塔可见外壁间距约 72 米。模型保留实际地图平面中的塔楼间距，并以约 32 米进深绘制含两端衔接段的整座连桥。采用约 37 米桁架标高和 48 米檐口表达其比例。 [校方工程说明](https://mba.buaa.edu.cn/info/1071/2490.htm) · [施工团队技术总结](https://max.book118.com/html/2018/0117/149248972.shtm) · [校方一层平面](https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=10)
+新主楼北立面的 A、G 座之间有一座高位双层钢桁架连桥。从校园南路看过去，可以透过桥下看见内院。[裙房和连桥模型](client/src/campus/places/newmain/podium.js) 从裙房平面挖出这段通廊，切除七个塔楼与中央庭院，拆为八个无孔、互不重叠的面。施工记录给出的桁架投影为 56.7 × 32.4 米；OSM 所绘两塔可见外壁间距约 72 米。模型保留实际地图平面中的塔楼间距，并以约 32 米进深绘制含两端衔接段的整座连桥。采用约 37 米桁架标高和 48 米檐口表达其比例。 [校方工程说明](https://mba.buaa.edu.cn/info/1071/2490.htm) · [施工团队技术总结](https://max.book118.com/html/2018/0117/149248972.shtm) · [校方一层平面](https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=10)
 
 博物馆与图书馆的漫游接近点取自各自南立面门点到相邻开放道路的垂足，分别为本地坐标 (849.6, 557.5) 和 (686.3, 335.6)。[博物馆主门](https://www.openstreetmap.org/node/6813608235) · [图书馆门点](https://www.openstreetmap.org/node/12672763750) · [校方实景照片](https://ev.buaa.edu.cn/Impression_of_Beihang.htm)
 
-[校外参照道路](dist/context-roads.js) 来自同一份 OSM 原始数据，包含学院路、知春路、北四环中路与西路、大运村路等九条周边道路的 34 段中心线，按本地坐标裁切至邻近区域。道路宽度取标记车道数的估计值，缺少标注时按道路等级绘制。
+[校外参照道路](client/src/campus/data/context-roads.js) 来自同一份 OSM 原始数据，包含学院路、知春路、北四环中路与西路、大运村路等九条周边道路的 34 段中心线，按本地坐标裁切至邻近区域。道路宽度取标记车道数的估计值，缺少标注时按道路等级绘制。
 
 
 ## 立面及影像参照
 
 立面、屋面材质和局部体量参照校方照片、Wikimedia Commons 历史照片及在线卫星影像。示意细节包括图书馆上部体量、体育馆折面屋顶、西区住宅屋脊和树冠。卫星影像用于视觉核对，发布包内只分发开放地理数据、获许可的照片及自绘资产。 [北航校园照片](https://ev.buaa.edu.cn/Impression_of_Beihang.htm) · [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)
 
-主楼的部分窗格纹理来自 brianchenming 的实拍，依 CC BY 2.0 使用。新主楼的石材窗墙采用 Nmnm77 的 [D 座立面原照](https://commons.wikimedia.org/wiki/File:SuiteDNewMainBuildingBUAA.JPG) 局部，经透视校正与裁切，衍生贴图沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。博物馆正立面由 Shujianyang 的实拍透视校正并裁切，衍生贴图沿用 CC BY-SA 4.0。原作、拍摄日期、作者及许可链接见 [照片资料](dist/references.js)。三维窗格重复间距为建模近似。
+主楼的部分窗格纹理来自 brianchenming 的实拍，依 CC BY 2.0 使用。新主楼的石材窗墙采用 Nmnm77 的 [D 座立面原照](https://commons.wikimedia.org/wiki/File:SuiteDNewMainBuildingBUAA.JPG) 局部，经透视校正与裁切，衍生贴图沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。博物馆正立面由 Shujianyang 的实拍透视校正并裁切，衍生贴图沿用 CC BY-SA 4.0。原作、拍摄日期、作者及许可链接见 [照片资料](client/src/campus/data/references.js)。三维窗格重复间距为建模近似。
 
 ## 步行视角与实景校对
 
@@ -51,7 +51,7 @@
 
 通用道路的深灰沥青、灰色方砖、路缘和车道标线参考 HiBUAA 的公开画面。求是广场的分格石材、老东门的黄色网格及体育区入口的红砖采用原创程序纹理和已有校园地图坐标。砖缝、标线间距和局部铺装范围为视觉估计。主楼东侧花岗岩布局另据校方景观工程照片核对。[HiBUAA 学院路校区](https://hibuaa.com/) · [主楼室外景观工程](https://zwb.buaa.edu.cn/info/1368/3986.htm)
 
-本版在轮廓原始属性上叠加 9 栋建筑的[校方高度或层数](dist/height-evidence.js)。有米数时使用原值，仅有层数时以每层 3.3 米换算。四号楼按中央主体层数表达；校友之家采用原北配楼屋面资料。页面的还原说明按应用上述依据后的建筑数据计算数量。
+本版在轮廓原始属性上叠加 9 栋建筑的[校方高度或层数](client/src/campus/data/height-evidence.js)。有米数时使用原值，仅有层数时以每层 3.3 米换算。四号楼按中央主体层数表达；校友之家采用原北配楼屋面资料。页面的还原说明按应用上述依据后的建筑数据计算数量。
 
 实拍全景使用[北航招生网](https://zs.buaa.edu.cn/)提供的[学院路校区《漫校园》](https://www.720yun.com/vr/b9ejzgwnvv6?s=15110324)原站播放器，作者 360教育在线，来源 720云。八处独立入口覆盖东门、主楼、图书馆、绿园、新主楼、博物馆、体育馆、体育场。拍摄时段各异。在线播放器保留原作链接和署名，本项目不重新分发全景素材。
 
@@ -68,7 +68,7 @@
 
 ## 主楼群过街通道与学二食堂
 
-校园北路、校园中路与主楼群连廊交叉的原始道路标记为 `tunnel=building_passage`。补入的廊下道路、校正后的新主楼庭院环路由 [main-passages.js](dist/main-passages.js) 统一供路面、位置图和寻路使用；两层体量分别用于上层窗廊和地面桥墩。拱券、桥墩间距和细部尺寸依据校方照片估算。[主楼群连廊实景](https://www.thepaper.cn/newsDetail_forward_34327133) · [四号楼改造](https://zwb.buaa.edu.cn/info/1538/5263.htm)。新主楼北部双层桁架的位置依据[北京市建设志第 73 页](https://zjw.beijing.gov.cn/bjjs/gcjs/sznj/zjcg/sz/10934391/2021020215490162055.pdf#page=73)修订为 37 米。
+校园北路、校园中路与主楼群连廊交叉的原始道路标记为 `tunnel=building_passage`。补入的廊下道路、校正后的新主楼庭院环路由 [main-passages.js](client/src/campus/places/main/main-passages.js) 统一供路面、位置图和寻路使用；两层体量分别用于上层窗廊和地面桥墩。拱券、桥墩间距和细部尺寸依据校方照片估算。[主楼群连廊实景](https://www.thepaper.cn/newsDetail_forward_34327133) · [四号楼改造](https://zwb.buaa.edu.cn/info/1538/5263.htm)。新主楼北部双层桁架的位置依据[北京市建设志第 73 页](https://zjw.beijing.gov.cn/bjjs/gcjs/sznj/zjcg/sz/10934391/2021020215490162055.pdf#page=73)修订为 37 米。
 
 航味星语建在东区食堂原建筑的一层西南角，店面、玻璃门窗、展柜、面包篮及吊顶均由本项目按实拍重建。窗格数、尺寸及陈列位置是近似值。食堂外围采用原始地图中的东、南、北门点位。[北航餐饮资料和内外景照片](https://www.buaa.edu.cn/info/1065/1756.htm) · [校方后勤改造记录](https://bhhq.buaa.edu.cn/info/1015/3350.htm) · [东区食堂地图](https://www.openstreetmap.org/way/190427995)。
 
