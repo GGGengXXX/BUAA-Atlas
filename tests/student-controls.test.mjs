@@ -51,6 +51,27 @@ function campusControls(t) {
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+test("Q turns left and E turns right in all walking views", (t) => {
+  const { walker, tick, key } = campusControls(t);
+  walker.go("main");
+  for (const view of ["follow", "iso", "eye"]) {
+    const before = tick();
+    assert.equal(before.iso, view === "iso");
+    assert.equal(before.eye, view === "eye");
+
+    key("keydown", "q");
+    const left = tick();
+    key("keyup", "q");
+    assert.ok(left.bearing > before.bearing, `Q should turn left in ${view} view`);
+
+    key("keydown", "e");
+    const right = tick();
+    key("keyup", "e");
+    assert.ok(right.bearing < left.bearing, `E should turn right in ${view} view`);
+    walker.cameraView();
+  }
+});
+
 test("campus movement eases into a turn, brakes, and clears held inputs on teleport", (t) => {
   const { walker, pad, tick, key } = campusControls(t);
   walker.go("main");
@@ -224,8 +245,12 @@ test("dragging and zooming while resting move only the rest camera", (t) => {
     assert.equal(after.bearing, before.bearing);
     assert.equal(distance(before, after), 0);
     assert.equal(after.floor, before.floor);
+    key("keydown", "q");
+    const leftOrbit = tick().rest.orbitYaw;
+    key("keyup", "q");
+    assert.ok(leftOrbit > 0.18);
     key("keydown", "e");
-    assert.ok(tick().rest.orbitYaw > 0.18);
+    assert.ok(tick().rest.orbitYaw < leftOrbit);
     key("keyup", "e");
     assert.ok(walker.useFurniture("stand"));
     const standing = tick();
