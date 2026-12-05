@@ -1,4 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
+import { paving, pavingTexture } from "./paving.js";
 
 // Academy Road, New Main Building. North is the foot of the ascent. Three
 // consecutive OSM ways 739533800–802 are explicitly steps and incline=up.
@@ -69,19 +70,37 @@ const onBridge = (u, v) =>
 const beds = [];
 for (const side of [-1, 1])
   for (const row of [0, 1, 2, 3])
-    for (const column of [0, 1]) {
-      const u = side * (10.25 + column * 10.2),
-        v = [68.4, 84.7, 97.2, 109.6][row];
-      beds.push({
-        u,
-        v,
-        w: 8.66,
-        d: 8.8,
-        glass: column === 1 && (side === 1 || row === 3),
-        tree: column === 0 && row % 2 === 1,
-      });
-    }
-export const newMainObstaclePoints = beds.map(({ u, v, w, d }) =>
+    beds.push({
+      u: side * 15.3,
+      v: [68.4, 84.7, 97.2, 109.6][row],
+      w: 18.7,
+      d: 8.8,
+    });
+const courtTrees = [-1, 1].flatMap((side) => [
+  { u: side * 19, v: 27, w: 1.15, d: 1.15 },
+  { u: side * 27, v: 27, w: 1.15, d: 1.15 },
+  { u: side * 43, v: 65, w: 1.15, d: 1.15 },
+  { u: side * 43, v: 103, w: 1.15, d: 1.15 },
+]);
+// The two tree rows leave the crossings and the central entrance axis clear.
+const streetTrees = [
+  -102, -89, -76, -62, -49, -36, -24, -9, 17, 31, 45, 58, 78, 91, 104,
+].flatMap((u) => [-30.65, -19.1].map((v) => ({ u, v, w: 0.84, d: 0.84 })));
+const forecourtSeats = [18, 24.5, 31].map((u) => ({
+  u,
+  v: 0.8,
+  w: 4.7,
+  d: 1.05,
+}));
+const obstacles = [...beds, ...courtTrees, ...streetTrees, ...forecourtSeats];
+export function replacesNewMainTree(x, z) {
+  const [u, v] = local(x, z);
+  return (
+    (Math.abs(u) < 110 && v > -35 && v < 3) ||
+    (Math.abs(u) < 57 && v >= 3 && v < 125)
+  );
+}
+export const newMainObstaclePoints = obstacles.map(({ u, v, w, d }) =>
   [
     [u - w / 2, v - d / 2],
     [u + w / 2, v - d / 2],
@@ -89,11 +108,18 @@ export const newMainObstaclePoints = beds.map(({ u, v, w, d }) =>
     [u - w / 2, v + d / 2],
   ].map((p) => world(...p)),
 );
+export function insideNewMainCourt(x, z) {
+  const [u, v] = local(x, z);
+  return (
+    (Math.abs(u) < 34 && v >= 5 && v < 51) ||
+    (u > -66 && u < 60 && v >= 51 && v < 151)
+  );
+}
 function near(x, z) {
   return x > 866 && x < 1011 && z > 593 && z < 757;
 }
 function inBed(u, v) {
-  return beds.some(
+  return obstacles.some(
     (b) =>
       Math.abs(u - b.u) < b.w / 2 + 0.02 && Math.abs(v - b.v) < b.d / 2 + 0.02,
   );
@@ -151,7 +177,7 @@ export function drawNewMainPlan(ctx) {
         [b.u + b.w / 2, b.v + b.d / 2],
         [b.u - b.w / 2, b.v + b.d / 2],
       ],
-      b.glass ? "#96b6bb" : "#97ac80",
+      "#97ac80",
     );
   for (const f of flights) {
     outline(
@@ -364,11 +390,11 @@ export function addNewMainStairs(scene) {
       rr.z,
     );
   }
-  function tiled(points, y) {
+  function tiled(points, y, positions = topPos, uv = topUV, repeat = 2.8) {
     for (const i of [0, 2, 1, 0, 3, 2]) {
       const [x, z] = points[i];
-      topPos.push(x, y, z);
-      topUV.push(x / 2.8, z / 2.8);
+      positions.push(x, y, z);
+      uv.push(x / repeat, z / repeat);
     }
   }
   function patch(x1, x2, z1, z2, y) {
@@ -382,6 +408,25 @@ export function addNewMainStairs(scene) {
       y,
     );
   }
+  const plazaPaving = new T.MeshLambertMaterial({
+    map: pavingTexture("terrace"),
+    side: T.DoubleSide,
+  });
+  const groundP = [],
+    groundUV = [];
+  function gridPatch(x0, x1, z0, z1, y) {
+    const corners = [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ];
+    tiled(corners, y, groundP, groundUV, paving.terrace.repeat);
+  }
+  gridPatch(-34, 34, -3, 0, 0.043);
+  gridPatch(-34, -12, 0, 43, 0.043);
+  gridPatch(12, 34, 0, 43, 0.043);
+  gridPatch(-halfWidth, halfWidth, flights[0].end, firstApronEnd, low + 0.021);
   const artPos = [],
     artUV = [];
   for (const f of flights) {
@@ -563,7 +608,8 @@ export function addNewMainStairs(scene) {
       galleryRail(b.x2, b.z1, b.x2, b.z2);
     }
   }
-  tiled(edgePoints, deckTop + 0.017);
+  tiled(edgePoints, deckTop + 0.017, groundP, groundUV, paving.terrace.repeat);
+  surface(groundP, groundUV, plazaPaving, "北入口与二层广场方格铺地");
   function parapet(a, b) {
     const dx = b[0] - a[0],
       dz = b[1] - a[1],
@@ -621,72 +667,97 @@ export function addNewMainStairs(scene) {
     ])
       parapet([edge(z1), z1], [edge(z2), z2]);
   }
+  // Both banks of the raised walk repeat the same sequence of lawn, low
+  // skylight and potted conifer. Leave the gaps aligned with the gallery doors.
   for (const b of beds) {
-    box(b.u, deckTop + 0.16, b.v, b.w, 0.28, b.d, "#bfbbac");
-    box(b.u, deckTop + 0.32, b.v, b.w - 0.21, 0.2, b.d - 0.21, "#7e965f");
-    if (b.glass) {
-      box(b.u, deckTop + 0.5, b.v, 5.13, 0.3, 4.63, "#a7ada4");
-      box(b.u, deckTop + 0.68, b.v, 4.78, 0.09, 4.28, "#718b90", metal);
-      for (const v of [-1, 0, 1])
-        box(
-          b.u + v * 1.52,
-          deckTop + 0.737,
-          b.v,
-          0.044,
-          0.022,
-          4.27,
-          "#b9c3bb",
-          metal,
-        );
-      box(b.u, deckTop + 0.738, b.v, 4.76, 0.024, 0.051, "#b9c3bb", metal);
-    } else if (b.tree) {
-      box(b.u, deckTop + 0.64, b.v, 1.82, 0.5, 1.77, "#956f61");
+    const side = Math.sign(b.u),
+      inner = b.u - side * (b.w / 2 - 1.1);
+    box(b.u, deckTop + 0.12, b.v, b.w, 0.24, b.d, "#a6ae99");
+    box(b.u, deckTop + 0.28, b.v, b.w - 0.24, 0.18, b.d - 0.24, "#a8c975");
+    box(
+      b.u,
+      deckTop + 0.53,
+      b.v + b.d * 0.36,
+      b.w - 1.2,
+      0.43,
+      0.68,
+      "#6ba364",
+    );
+    const skyX = b.u - side * 1.6;
+    box(skyX, deckTop + 0.45, b.v, 4.1, 0.24, 2.8, "#e0dfcd");
+    box(skyX, deckTop + 0.62, b.v, 3.8, 0.12, 2.48, "#87a6b3", metal);
+    box(inner, deckTop + 0.65, b.v, 1.15, 0.62, 1.15, "#956b4c");
+    for (let i = 0; i < 3; i++)
       place(
-        pole,
+        treeTop,
         standard,
-        "#665e4e",
-        b.u,
-        deckTop + 1.2,
+        ["#365e50", "#447563", "#54816b"][i],
+        inner,
+        deckTop + 1.48 + i * 0.65,
         b.v,
-        0.125,
-        0.9,
-        0.125,
+        1.08 - i * 0.24,
+        1.8 - i * 0.23,
+        1.08 - i * 0.24,
       );
-      for (let j = 0; j < 7; j++) {
-        const radius = 1.07 - j * 0.13,
-          cy = deckTop + 1.39 + j * 0.33;
-        place(
-          treeTop,
-          standard,
-          ["#506c50", "#557851", "#5a7a54"][j % 3],
-          b.u,
-          cy,
-          b.v,
-          radius,
-          0.95 - j * 0.055,
-          radius,
-          0,
-          j * 0.83,
-        );
-        for (let k = 0; k < 5; k++) {
-          const a = (k * PI * 2) / 5 + j * 0.83;
-          place(
-            treeTop,
-            standard,
-            "#587453",
-            b.u + Math.cos(a) * radius * 0.63,
-            cy - 0.06,
-            b.v + Math.sin(a) * radius * 0.63,
-            radius * 0.59,
-            0.46,
-            radius * 0.49,
-            0.24,
-            a,
-            0.13,
+  }
+  // Dark open frames sit over the corner of each end bed, clear of the aisle.
+  for (const side of [-1, 1])
+    for (const v of [68.4, 109.6]) {
+      const x = side * 22.4;
+      for (const dx of [-1.5, 1.5])
+        for (const dz of [-1.5, 1.5])
+          box(
+            x + dx,
+            deckTop + 1.85,
+            v + dz,
+            0.14,
+            3.35,
+            0.14,
+            "#344d60",
+            metal,
           );
-        }
+      for (const k of [-1.5, 1.5]) {
+        box(x + k, deckTop + 3.55, v, 0.16, 0.19, 3.16, "#344d60", metal);
+        box(x, deckTop + 3.55, v + k, 3.16, 0.19, 0.16, "#344d60", metal);
       }
     }
+  for (const z of [65, 72.9, 81.1, 89.1, 93.5, 101.6, 105.5, 114, 120])
+    box(0, deckTop + 0.031, z, 11.8, 0.018, 0.25, "#a7a899");
+  // The apron opens directly onto the road between the two planted verges.
+  box(0, 0.003, -12.1, 17, 0.028, 20, "#48525d");
+  for (const side of [-1, 1]) {
+    box(side * 60, 0.034, -8.7, 102, 0.08, 9.7, "#bcc5ab");
+    box(side * 60, 0.091, -8.7, 101.4, 0.045, 9.1, "#9fc674");
+    box(side * 60, 0.19, -5.3, 99.7, 0.19, 0.7, "#76a778");
+  }
+  for (const { u, v, w, d } of forecourtSeats) {
+    box(u, 0.47, v, w, 0.18, d, "#dddccc");
+    for (const side of [-1, 1])
+      box(u + side * w * 0.34, 0.21, v, 0.33, 0.4, d * 0.8, "#636d76");
+  }
+  const crown = new T.IcosahedronGeometry(1, 0);
+  for (const { u, v } of [...courtTrees, ...streetTrees]) {
+    box(u, 0.09, v, 2.35, 0.18, 2.35, "#babca9");
+    box(u, 2.47, v, 0.58, 4.66, 0.58, "#7a6654");
+    for (const [x, y, z, r, tint] of [
+      [0, 5.4, 0, 3.8, "#498b79"],
+      [-0.9, 6.65, 0.2, 3.05, "#a3c867"],
+      [1.25, 6.3, -0.4, 2.6, "#b4d46b"],
+    ])
+      place(
+        crown,
+        standard,
+        tint,
+        u + x,
+        y,
+        v + z,
+        r,
+        r * 0.86,
+        r,
+        0,
+        v * 0.31,
+        0,
+      );
   }
   for (const side of [-1, 1])
     for (const v of [72.5, 88.4, 101.3, 113.3]) {

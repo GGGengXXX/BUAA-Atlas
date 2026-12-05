@@ -3,6 +3,7 @@ import { mappedDoors } from "./entrances.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings } from "./geography.js";
 import { neighborhoodViews } from "./neighborhoods.js";
+import { zhixingIds } from "./zhixing-plan.js";
 
 const finishes = {
   northDorm: {
@@ -59,6 +60,7 @@ const finishes = {
   },
 };
 export function neighborhoodStyle(b) {
+  if (b.id === "190427809") return "studentFive";
   if (["949452369", "1105974776"].includes(b.id)) return "northDorm";
   if (b.id === "1105974658") return "dining";
   if (b.id === "190444424") return "yifu";
@@ -259,6 +261,7 @@ export function addNeighborhoodDetails(scene) {
   // Surveyed entrances on the ordinary teaching and residential blocks. Widths
   // and finishes represent their building class; specialist facades own their doors.
   const dedicated = new Set([
+    ...zhixingIds,
     "265003801",
     "88777864",
     "190426330",
@@ -271,6 +274,7 @@ export function addNeighborhoodDetails(scene) {
     "190427995",
     "190427810",
     "190427801",
+    "190427809",
     "1368385731",
     "1368385730",
     "1368385740",
@@ -290,7 +294,6 @@ export function addNeighborhoodDetails(scene) {
     const dorm = /公寓/.test(b.name),
       historic = /^[一二三四五]号楼/.test(b.name);
     for (const [i, [x, z, degrees]] of mappedDoors[b.id].entries()) {
-      if (b.id === "190427809" && z > 565) continue;
       const yaw = (degrees * Math.PI) / 180,
         nx = Math.sin(yaw),
         nz = Math.cos(yaw);
@@ -327,7 +330,7 @@ export function addNeighborhoodDetails(scene) {
     }
   }
   for (const b of buildings) {
-    if (dedicatedTeachingIds.has(b.id)) continue;
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
     if (
       [
         "1105974658",
@@ -353,9 +356,10 @@ export function addNeighborhoodDetails(scene) {
     const old = style === "oldSchool",
       north = style === "northDorm",
       res = style === "residence",
+      studentFive = style === "studentFive",
       dorm = style === "dormitory";
     for (const e of edges) {
-      if (!(b.id === "190427809" && e.nz > 0.9 && e.l > 50))
+      if (!(studentFive && Math.abs(e.nz) > 0.9 && e.l > 50))
         wall(
           e,
           e.l / 2,
@@ -434,6 +438,7 @@ export function addNeighborhoodDetails(scene) {
     const station = neighborhoodViews.find((s) => s.id === b.id);
     if (
       !station ||
+      studentFive ||
       ["190427801", "265003801"].includes(b.id) ||
       (mappedDoors[b.id] && !dedicated.has(b.id))
     )

@@ -2,10 +2,9 @@ import { campusWalkingRoads as roads } from "./main-passages.js";
 import * as T from "./vendor/three.module.min.js";
 import { isWalkable } from "./walk-network.js";
 
-// Representative movable objects, positioned around the mapped footways rather than through traffic.
+// Street furniture along mapped footways and around building entrances.
 export function addStreetLife(scene, treePoints) {
-  const white = "#c0c5be",
-    steel = "#717e7e",
+  const steel = "#717e7e",
     dark = "#3e4946",
     timber = "#997456";
   const buffers = new Map(),
@@ -14,8 +13,6 @@ export function addStreetLife(scene, treePoints) {
   const block = new T.BoxGeometry(),
     pole = new T.CylinderGeometry(1, 1, 1, 8),
     ball = new T.SphereGeometry(1, 10, 7);
-  const tyre = new T.TorusGeometry(1, 0.058, 5, 20),
-    band = new T.TorusGeometry(1, 0.028, 4, 20);
   function emit(geo, pos, size, quat, color) {
     if (!buffers.has(geo)) buffers.set(geo, []);
     dummy.position.copy(pos);
@@ -37,9 +34,6 @@ export function addStreetLife(scene, treePoints) {
       oval(u, y, v, w, h, d, color) {
         emit(ball, point([u, y, v]), [w, h, d], q, color);
       },
-      ring(u, y, v, r, geo, col) {
-        emit(geo, point([u, y, v]), [r, r, r], q, col);
-      },
       rod(a, b, r, col) {
         const pa = point(a),
           pb = point(b),
@@ -52,8 +46,6 @@ export function addStreetLife(scene, treePoints) {
           col,
         );
       },
-      point,
-      q,
     };
   }
   function bench(g, u = 0, v = 0) {
@@ -87,66 +79,6 @@ export function addStreetLife(scene, treePoints) {
       );
     }
   }
-  function bike(x, z, angle, index) {
-    const g = frame(x, z, angle),
-      r = 0.332,
-      body = ["#426e82", "#719aa4", "#b8813e", "#526369", "#7b958a", "#8c574c"][
-        index % 6
-      ];
-    for (const u of [-0.56, 0.56]) {
-      g.ring(u, 0.355, 0, r, tyre, "#313b3d");
-      g.ring(u, 0.355, 0, r * 0.91, band, "#adb7b3");
-      for (let s = 0; s < 6; s++) {
-        const t = (s * Math.PI) / 6,
-          dx = Math.cos(t) * r * 0.89,
-          dy = Math.sin(t) * r * 0.89;
-        g.rod(
-          [u - dx, 0.355 - dy, 0],
-          [u + dx, 0.355 + dy, 0],
-          0.0065,
-          "#9ea9a7",
-        );
-      }
-    }
-    const rear = [-0.56, 0.355, 0],
-      crank = [-0.02, 0.325, 0],
-      seat = [-0.18, 0.81, 0],
-      head = [0.39, 0.82, 0],
-      fork = [0.56, 0.355, 0];
-    for (const [a, b] of [
-      [rear, crank],
-      [crank, seat],
-      [seat, rear],
-      [crank, head],
-      [head, fork],
-    ])
-      g.rod(a, b, 0.026, body);
-    g.rod(seat, [0.02, 0.58, 0], 0.025, body);
-    g.rod([0.02, 0.58, 0], head, 0.03, body);
-    g.rod(seat, [-0.21, 0.94, 0], 0.021, steel);
-    g.oval(-0.22, 0.95, 0, 0.14, 0.037, 0.088, dark);
-    g.rod(head, [0.35, 1.03, 0], 0.025, steel);
-    g.rod([0.35, 1.03, -0.22], [0.35, 1.03, 0.22], 0.022, dark);
-    g.rod([-0.02, 0.325, -0.13], [-0.02, 0.325, 0.13], 0.019, steel);
-    if (index % 3 !== 2) {
-      g.box(0.59, 0.8, 0, 0.3, 0.035, 0.31, steel);
-      for (const v of [-0.145, 0.145]) {
-        g.rod([0.44, 0.82, v], [0.43, 0.995, v], 0.011, steel);
-        g.rod([0.74, 0.82, v], [0.77, 0.995, v], 0.011, steel);
-        g.rod([0.43, 0.995, v], [0.77, 0.995, v], 0.012, steel);
-        g.rod([0.43, 0.9, v], [0.75, 0.9, v], 0.008, steel);
-        for (let i = 0; i < 4; i++)
-          g.rod(
-            [0.46 + i * 0.075, 0.82, v],
-            [0.46 + i * 0.075, 0.986, v],
-            0.005,
-            steel,
-          );
-      }
-      for (const u of [0.43, 0.77])
-        g.rod([u, 0.995, -0.145], [u, 0.995, 0.145], 0.012, steel);
-    }
-  }
   function parking(x, z, n, angle) {
     const g = frame(x, z, angle),
       len = n * 0.8 + 1.2;
@@ -157,14 +89,6 @@ export function addStreetLife(scene, treePoints) {
       g.box(u, 0.023, 0, 0.065, 0.015, 2.42, "#dbd8bf");
     for (let j = 0; j < n; j++) {
       const u = (j - (n - 1) / 2) * 0.8;
-      const p = g.point([u, 0, 0.04 * Math.sin(j * 7)]);
-      if (j % 7 !== 3)
-        bike(
-          p.x,
-          p.z,
-          angle + 1.13 + 0.08 * Math.cos(j * 3),
-          j + Math.round(x),
-        );
       g.rod([u - 0.15, 0.03, -0.44], [u - 0.15, 0.53, -0.44], 0.023, steel);
       g.rod([u + 0.15, 0.03, -0.44], [u + 0.15, 0.53, -0.44], 0.023, steel);
       g.rod([u - 0.15, 0.53, -0.44], [u + 0.15, 0.53, -0.44], 0.023, steel);
@@ -184,7 +108,6 @@ export function addStreetLife(scene, treePoints) {
     [915, 549, 9, 0.03],
     [779, 553, 7, 0.04],
     [808, 696, 6, 1.6],
-    [496, 676, 6, 1.58],
     [585, 449, 6, 0.04],
   ])
     parking(...args);
@@ -302,69 +225,6 @@ export function addStreetLife(scene, treePoints) {
           g.box(s * 0.48, 0.069, (j - 2) * 0.2, 0.3, 0.025, 0.08, "#8b8f81");
     }
   }
-  function student(x, z, angle, index) {
-    const g = frame(x, z, angle),
-      skin = ["#cfa688", "#bb9178", "#d9b59a"][index % 3],
-      jacket = [
-        "#687f89",
-        "#b7b1a0",
-        "#9d746d",
-        "#5e7274",
-        "#aaa67e",
-        "#8f9ba4",
-      ][index % 6],
-      pants = ["#4a5458", "#706d64", "#616c78"][index % 3];
-    const stride = index % 3 === 0 ? 0.13 : 0.025;
-    for (const s of [-1, 1]) {
-      g.rod([s * 0.105, 0.83, 0], [s * 0.102, 0.14, s * stride], 0.078, pants);
-      g.oval(
-        s * 0.102,
-        0.074,
-        s * stride + 0.045,
-        0.086,
-        0.067,
-        0.145,
-        "#777c76",
-      );
-      g.rod([s * 0.2, 1.34, 0], [s * 0.255, 1.05, -s * stride], 0.071, jacket);
-      g.rod(
-        [s * 0.255, 1.05, -s * stride],
-        [s * 0.24, 0.87, 0.05 - s * stride],
-        0.047,
-        skin,
-      );
-    }
-    g.oval(0, 1.13, 0, 0.235, 0.34, 0.15, jacket);
-    g.oval(0, 1.57, 0, 0.122, 0.162, 0.115, skin);
-    g.oval(0, 1.66, -0.018, 0.131, 0.099, 0.122, "#443e39");
-    if (index % 3 === 1) g.oval(0, 1.28, -0.14, 0.155, 0.23, 0.08, "#6e6156");
-  }
-  const groups = [
-    [445, 206, 2],
-    [469, 205, 1],
-    [343, 169, 2],
-    [374, 465, 2],
-    [572, 456, 1],
-    [935, 188, 2],
-    [825, 556, 2],
-    [878, 556, 1],
-    [928, 555, 2],
-    [683, 350, 2],
-    [708, 399, 1],
-    [945, 274, 2],
-    [1005, 268, 1],
-    [808, 677, 2],
-    [482, 718, 1],
-    [451, 691, 2],
-    [557, 289, 1],
-    [783, 554, 2],
-    [947, 721, 2],
-  ];
-  groups.forEach(([x, z, n], i) => {
-    for (let j = 0; j < n; j++)
-      if (isWalkable([x + j, z]))
-        student(x + j * 0.93, z + j * 0.37, i * 1.6 + j * 2.8, i + j);
-  });
   for (const [geo, items] of buffers) {
     const mesh = new T.InstancedMesh(
         geo,

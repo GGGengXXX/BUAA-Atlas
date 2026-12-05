@@ -1,6 +1,7 @@
 import { planBuildings, markOverhead } from "./main-passages.js";
 import { neighborhoodViews } from "./neighborhoods.js";
 import { startWalking } from "./walk.js";
+import { mountTransportPicker } from "./transport-picker.js";
 import { bounds, buildings, stops, projection } from "./geography.js";
 import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
 import { makeModel } from "./model.js";
@@ -15,10 +16,10 @@ export function startMap({
   notify,
   status,
   skins,
-  openReal,
   openExtra,
   openTravel,
   onArrival,
+  onWalkPosition,
 }) {
   const canvas = document.querySelector("#map"),
     area = canvas.parentElement,
@@ -62,13 +63,13 @@ export function startMap({
   }
   const walker = startWalking({
     schedule,
-    interact: openReal,
     onArrival,
     notify,
     active: () => mode === "walk" && document.body.dataset.surface === "map",
     groundPoint: (x, y, floor) =>
       model?.groundPoint(x, y, width, height, floor),
   });
+  const closeTransportPicker = mountTransportPicker(area, canvas, walker.setTransport);
   let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
@@ -158,7 +159,6 @@ export function startMap({
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  let lastWalkState;
   function draw(time) {
     frame = 0;
     if (!width || !height || !visible) return;
@@ -173,7 +173,7 @@ export function startMap({
     canvas.style.opacity = mode === "plan" ? "0" : "1";
     if (mode === "walk") {
       const state = walker.tick(time);
-      lastWalkState = state;
+      onWalkPosition?.(state);
       model.renderWalk(state, width, height, v.trees);
       document.querySelector("#coords").textContent =
         (
@@ -204,7 +204,6 @@ export function startMap({
       };
     for (const sel of [
       ".map-title",
-      ".mode-switch",
       ".compass-wrap",
       ".map-buttons",
       ".map-bottom",
@@ -313,6 +312,7 @@ export function startMap({
     }
     if (newMode !== mode) {
       if (mode === "walk") {
+        closeTransportPicker();
         const [x, y] = walker.overview();
         v.x = x;
         v.y = y;
@@ -563,17 +563,14 @@ export function startMap({
     setTimeout(() => notify("此设备使用平面地图，可浏览全部地标。"), 500);
   return {
     setMode,
-    captureWalkView() {
-      if (mode !== "walk" || !model || !visible || !lastWalkState) return null;
-      model.renderWalk(lastWalkState, width, height, v.trees);
-      return canvas.toDataURL("image/jpeg", 0.84);
-    },
+    stopWalking: walker.stop,
+    useFurniture: walker.useFurniture,
     walkTrail: walker.walkTrail,
     playerPosition: walker.overview,
-    nearbyPlace: walker.nearbyPlace,
     setVisible(value) {
       visible = value;
       if (!visible) {
+        closeTransportPicker();
         walker.stop();
         motion = null;
       } else schedule();
@@ -586,7 +583,9 @@ export function startMap({
     walkTo(id, view) {
       if (!model) {
         setMode("plan");
+        walker.go(id, view);
         this.select(id, true);
+        if (view?.point) this.focus(...view.point);
         return;
       }
       setMode("walk");

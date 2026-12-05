@@ -1,0 +1,29 @@
+name: "我遇到了问题"
+description: "走不过去、掉到楼下、画面打不开，或按钮没反应，都选这里。"
+title: "[使用问题] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: "你做了什么，然后发生了什么？"
+      placeholder: "例如：从篮球场北门往里走，门看起来开着，但角色被挡住了。"
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: "在哪里遇到的？"
+      placeholder: "可以填地名、页面名称，或粘贴地址里 #walk= 开头的部分。"
+  - type: textarea
+    id: context
+    attributes:
+      label: "还有什么能帮我们重现？"
+      placeholder: "可附截图、设备或浏览器名称。如果绕另一条路能通过，也可以告诉我们。"
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: 认领意向
+      description: 想自己动手解决或整理资料，就勾选下面这项。只想告诉大家，可以留空。
+      options:
+        - label: 我来做
+          required: false

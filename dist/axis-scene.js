@@ -1,4 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
+import { paving, pavingTexture } from "./paving.js";
 
 // The two parallel footways in OSM ways 1368356844 and 265008344 define the
 // frame. Local +x travels east toward the gate; local +z is the south footway.
@@ -26,33 +27,6 @@ function makeTexture(size, draw, repeat = false) {
   texture.anisotropy = 4;
   if (repeat) texture.wrapS = texture.wrapT = T.RepeatWrapping;
   return texture;
-}
-
-function graniteTexture() {
-  const random = sequence(7541);
-  return makeTexture(
-    384,
-    (ctx, size) => {
-      ctx.fillStyle = "#9c9a91";
-      ctx.fillRect(0, 0, size, size);
-      for (let row = 0; row < 12; row++) {
-        for (let col = -1; col < 6; col++) {
-          const x = (col + (row % 2) * 0.5) * 64;
-          const y = row * 32;
-          const value = 167 + Math.floor(random() * 15);
-          ctx.fillStyle = `rgb(${value + 6},${value + 3},${value - 5})`;
-          ctx.fillRect(x + 0.6, y + 0.7, 63.1, 31.0);
-          ctx.fillStyle = "rgba(242,238,221,.3)";
-          ctx.fillRect(x + 1, y + 1, 62, 0.8);
-        }
-      }
-      for (let k = 0; k < 19500; k++) {
-        ctx.fillStyle = k % 3 ? "rgba(68,69,64,.13)" : "rgba(255,255,248,.42)";
-        ctx.fillRect(random() * size, random() * size, 0.45 + random(), 0.85);
-      }
-    },
-    true,
-  );
 }
 
 function lawnTexture() {
@@ -126,12 +100,12 @@ function leafTexture() {
   return makeTexture(128, (ctx) => {
     ctx.lineCap = "round";
     const colors = [
-      "#536e3c",
-      "#698347",
-      "#849851",
-      "#849e59",
-      "#6d8b4d",
-      "#a3b76a",
+      "#3f745d",
+      "#4e8668",
+      "#6e9d69",
+      "#78a56e",
+      "#4e9172",
+      "#a1ba71",
     ];
     function leaf(x, y, r, angle, color) {
       ctx.save();
@@ -201,7 +175,7 @@ function innerCanopyTexture() {
   return makeTexture(
     256,
     (ctx, size) => {
-      ctx.fillStyle = "#97a985";
+      ctx.fillStyle = "#8eb69b";
       ctx.fillRect(0, 0, size, size);
       // The underside of a canopy is visible from eye level. Small irregular
       // leaf masses and negative space keep it from reading as a smooth ball.
@@ -240,7 +214,7 @@ export function foliageMaps() {
 }
 
 function addPaving(group) {
-  const stone = new T.MeshLambertMaterial({ map: graniteTexture() });
+  const stone = new T.MeshLambertMaterial({ map: pavingTexture("granite") });
   const grass = new T.MeshLambertMaterial({ map: lawnTexture() });
   const borders = new T.MeshLambertMaterial({ color: "#a6a396" });
   const batches = new Map();
@@ -261,8 +235,10 @@ function addPaving(group) {
   }
   // A continuous apron reaches the existing stairs. Its eastern limit meets
   // the north/south road; the outer campus service road remains visible.
-  patch(-31.4, 0.25, -23, 23, 0.018, stone, 5.4);
-  patch(0.25, axisLength - 2.2, -14.0, 14.0, 0.02, stone, 5.4);
+  // The bottom riser spans x=-34.94 to -34.78 in axis coordinates.
+  // Tuck the paving under both ends despite the slight change in bearing.
+  patch(-35.1, 0.25, -23, 23, 0.018, stone, paving.granite.repeat);
+  patch(0.25, axisLength - 2.2, -14.0, 14.0, 0.02, stone, paving.granite.repeat);
   const beds = [
     [1.3, 45.4],
     [52.0, axisLength - 3.1],
@@ -615,14 +591,14 @@ export function makeNearbyTrees(treePoints) {
     dir = new T.Vector3(),
     tint = new T.Color();
   const greens = [
-    "#8ba179",
-    "#a9af78",
-    "#a0ae79",
-    "#94a779",
-    "#92a975",
-    "#9bad79",
+    "#72a891",
+    "#8ebc85",
+    "#83b58d",
+    "#76a891",
+    "#83b387",
+    "#91b784",
   ];
-  const litLeaves = ["#e6ead0", "#e1e9ba", "#f2f0cf", "#d4deb4"];
+  const litLeaves = ["#e0efc6", "#dcecb3", "#f1f2cb", "#cee6b8"];
   function emit(mesh, color) {
     obj.updateMatrix();
     mesh.setMatrixAt(mesh.count, obj.matrix);

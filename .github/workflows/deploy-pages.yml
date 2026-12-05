@@ -1,0 +1,72 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [deploy, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy BUAA-Atlas to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assemble Pages site
+        run: |
+          rm -rf _site
+          mkdir -p _site/campus _site/promo
+          # Copy 3D campus app to /campus/
+          cp -R dist/. _site/campus/
+          rm -rf _site/campus/promo
+          # Copy project homepage to root /
+          cp -R dist/promo/. _site/
+          # Point relative campus links from ../ to ./campus/
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("_site/index.html")
+          html = p.read_text(encoding="utf-8")
+          html = html.replace('href="../', 'href="./campus/')
+          p.write_text(html, encoding="utf-8")
+          PY
+          # Keep /promo/ redirecting cleanly to root homepage
+          cat > _site/promo/index.html <<'HTML'
+          <!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8">
+            <meta http-equiv="refresh" content="0; url=../">
+            <link rel="canonical" href="../">
+            <title>BUAA-Atlas</title>
+          </head>
+          <body><a href="../">BUAA-Atlas</a></body>
+          </html>
+          HTML
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6.0.0
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

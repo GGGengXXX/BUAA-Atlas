@@ -138,52 +138,10 @@ function mainWings(batch) {
       }
     }
   }
-
 }
 
 function skybridge(batch) {
   const p = northBridge.points;
-  // From the road as well as from the interior court the top floor reads as a
-  // series of paired windows, the floor below as one nearly continuous glass band.
-  for (const [a, b, side] of [
-    [p[0], p[1], -1],
-    [p[3], p[2], 1],
-  ]) {
-    const f = facade(a, b, side),
-      n = 24,
-      w = f.length / n;
-    batch.band(f, 42.6, 0.16, 10.65, 0.22, colors.pinkStone);
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) * w;
-      batch.put(
-        f,
-        u,
-        45.84,
-        0.32,
-        w * 0.75,
-        2.28,
-        0.2,
-        i % 3 === 0 ? "#708189" : "#677b83",
-        true,
-      );
-      batch.put(f, u, 45.84, 0.47, 0.1, 2.3, 0.12, colors.darkMetal);
-      batch.put(
-        f,
-        u,
-        42.34,
-        0.34,
-        w - 0.1,
-        2.74,
-        0.2,
-        i % 4 === 0 ? "#647982" : "#586d78",
-        true,
-      );
-      batch.put(f, u, 42.34, 0.49, 0.085, 2.76, 0.12, colors.steel);
-    }
-    batch.band(f, northBridge.baseHeight + 0.54, 0.45, 0.45, 0.58, "#96908b");
-    batch.band(f, 43.88, 0.41, 0.22, 0.53, "#acaaa4");
-    batch.band(f, 47.82, 0.38, 0.29, 0.55, colors.pinkStone);
-  }
   // Three narrow soffit profiles follow the actual span above the open passage.
   const gSide = facade(p[0], p[3], -1),
     aSide = facade(p[1], p[2], -1);
@@ -204,7 +162,7 @@ function skybridge(batch) {
   }
 }
 
-export function addLandmarkDetails(scene) {
+export function addLandmarkDetails(scene, newMainShell) {
   const box = new T.BoxGeometry(1, 1, 1);
   const solid = new T.MeshLambertMaterial({ color: 0xffffff });
   const glass = new T.MeshStandardMaterial({
@@ -238,7 +196,7 @@ export function addLandmarkDetails(scene) {
       mesh.computeBoundingSphere();
       mesh.castShadow = material === solid;
       mesh.receiveShadow = true;
-      scene.add(mesh);
+      (detail === skybridge ? newMainShell : scene).add(mesh);
     }
   }
 }
