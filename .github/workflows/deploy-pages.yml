@@ -27,15 +27,26 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
       - name: Assemble Pages site
         run: |
           rm -rf _site
           mkdir -p _site/campus _site/promo
           # Copy 3D campus app to /campus/
-          cp -R dist/. _site/campus/
+          cp -R client/dist/. _site/campus/
           rm -rf _site/campus/promo
           # Copy project homepage to root /
-          cp -R dist/promo/. _site/
+          cp -R client/dist/promo/. _site/
           # Point relative campus links from ../ to ./campus/
           python3 - <<'PY'
           from pathlib import Path

@@ -1,0 +1,736 @@
+import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
+import { axisBarriers } from "../places/axis/axis-refinements.js";
+import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
+import {
+  newMainObstaclePoints,
+  canTraverseNewMain,
+  newMainFloor,
+  bridgeToDeck,
+  newMainTopLanding,
+  newMainNorthFoot,
+} from "../places/newmain/newmain-stairs.js";
+import { courtPassageRoads, courtFenceObstacles } from "../places/court-fences.js";
+import {
+  tdCourseRoads,
+  tdFenceBarriers,
+  tdEquipmentBarriers,
+} from "../places/td-course.js";
+import { mainGroundShape, mainObstacleDetails } from "../places/main/main-front-plan.js";
+import {
+  fiveFloor,
+  fiveMarketObstacles,
+  fiveMarketStreetHoles,
+  fiveMarketWalkHoles,
+  marketEntranceFor,
+  marketPathToHall,
+  marketStairObstacles,
+} from "../places/student-five/student-five-market-plan.js";
+import { fiveLobbyLanding, fiveLobbyObstacles } from "../places/student-five/student-five-lobby.js";
+import {
+  fiveResidenceAreas,
+  fiveResidenceLevel,
+  fiveRoomObstacles,
+  fiveRouteToCorridor,
+  fiveStairHeight,
+  fiveVestibuleJunction,
+  fiveWalkStorey,
+  insideFiveResidence,
+  inFiveStairFlight,
+  inFiveStairwell,
+} from "../places/student-five/student-five-plan.js";
+import {
+  inDormBasement,
+  canTraverseNorthPlaza,
+  northPlazaRoute,
+} from "../places/north/north-plaza.js";
+import { campusWalkingRoads as roads, mainPassages } from "../places/main/main-passages.js";
+import { areas, buildings, campusOutline } from "../data/geography.js";
+import { podiumParts } from "../places/newmain/podium.js";
+import { zoneAt } from "./zones.js";
+
+// All positions are [east, south] in local campus metres.
+// routeBetween(stops[9].approach, stops[0].approach) walks from 东门 to 主楼.
+// slideMove(position, dx, dy) applies a continuous swept movement, with wall sliding.
+const EPS = 1e-7;
+const CELL = 42;
+const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const interpolate = (a, b, t) => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+];
+const valid = (p) =>
+  Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+
+function edges(ring) {
+  return ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return {
+      a,
+      b,
+      minX: Math.min(a[0], b[0]),
+      minY: Math.min(a[1], b[1]),
+      maxX: Math.max(a[0], b[0]),
+      maxY: Math.max(a[1], b[1]),
+    };
+  });
+}
+
+function makePolygon(shape) {
+  const points = shape.points;
+  return {
+    boundary: edges(points),
+    holes: (shape.holes || []).map(edges),
+    minX: Math.min(...points.map((p) => p[0])),
+    minY: Math.min(...points.map((p) => p[1])),
+    maxX: Math.max(...points.map((p) => p[0])),
+    maxY: Math.max(...points.map((p) => p[1])),
+  };
+}
+const campus = makePolygon({ points: campusOutline });
+const fiveBuilding = buildings.find((b) => b.id === "190427809");
+const fiveLayers = [
+  { layer: "street", holes: fiveMarketStreetHoles },
+  { layer: "market", holes: fiveMarketWalkHoles },
+  { layer: "first", holes: fiveResidenceAreas.first.map((a) => a.points) },
+  { layer: "upper", holes: fiveResidenceAreas.upper.map((a) => a.points) },
+].map(({ layer, holes }) => ({ ...makePolygon({ ...fiveBuilding, holes }), layer }));
+function layerFor(floor) {
+  const level = fiveWalkStorey(floor);
+  return level > 1 ? "upper" : level === 1 ? "first" : floor < 0 ? "market" : "street";
+}
+function applies(barrier, layer) {
+  return !barrier.layer || barrier.layer === layer ||
+    (barrier.layer === "residential" && (layer === "first" || layer === "upper"));
+}
+// The upper bridge has no ground collision. The validated ground-level podium
+// parts remove its northern opening, the seven towers and their inner courtyard.
+const barriers = [
+  ...buildings
+    .filter(
+      (b) =>
+        ![
+          "553445440",
+          "190427809",
+          "r7940925-p1",
+          "1368385740",
+          "1368385730",
+          "1368385731",
+        ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
+    )
+    .flatMap(teachingGroundShapes),
+  ...courtyardFixtures,
+  ...mainPassages.flatMap((p) => p.supports),
+  ...podiumParts,
+  ...axisBarriers,
+  ...zhixingObstacles,
+  ...tdFenceBarriers,
+  ...tdEquipmentBarriers,
+  ...courtFenceObstacles,
+  ...newMainObstaclePoints.map((points) => ({ points })),
+  ...mainObstacleDetails,
+  ...fiveLobbyObstacles,
+  ...marketStairObstacles,
+  ...areas.filter((a) => a.kind === "water"),
+].map((b) =>
+  makePolygon(b.id === "265004775" ? mainGroundShape(b) : b),
+);
+barriers.push(...fiveLayers, ...fiveRoomObstacles.map((b) => ({
+  ...makePolygon(b), layer: "residential",
+})), ...fiveMarketObstacles.map((b) => ({
+  ...makePolygon(b), layer: "market",
+})));
+
+const cellMap = new Map();
+const cellKey = (x, y) => x + "," + y;
+for (const b of barriers) {
+  for (let y = Math.floor(b.minY / CELL); y <= Math.floor(b.maxY / CELL); y++)
+    for (
+      let x = Math.floor(b.minX / CELL);
+      x <= Math.floor(b.maxX / CELL);
+      x++
+    ) {
+      const key = cellKey(x, y);
+      if (!cellMap.has(key)) cellMap.set(key, []);
+      cellMap.get(key).push(b);
+    }
+}
+
+// 1 inside, 0 on the outline, -1 outside. Boundary contact allows a character
+// to slide along a wall without entering the interior.
+function ringLocation(p, ring) {
+  const [x, y] = p;
+  let inside = false;
+  for (const { a, b, minX, minY, maxX, maxY } of ring) {
+    if (y < minY - EPS || y > maxY + EPS) continue;
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const cross = dx * (y - a[1]) - dy * (x - a[0]);
+    if (
+      x >= minX - EPS &&
+      x <= maxX + EPS &&
+      Math.abs(cross) <= EPS * Math.max(1, Math.abs(dx) + Math.abs(dy))
+    )
+      return 0;
+    if (a[1] > y !== b[1] > y && x < a[0] + (dx * (y - a[1])) / dy)
+      inside = !inside;
+  }
+  return inside ? 1 : -1;
+}
+
+function inObstacle(p, b) {
+  if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minY || p[1] > b.maxY)
+    return false;
+  return (
+    ringLocation(p, b.boundary) === 1 &&
+    b.holes.every((r) => ringLocation(p, r) < 0)
+  );
+}
+
+export function isWalkable(p, floor = 0) {
+  if (!valid(p)) return false;
+  const zone = zoneAt(p[0], p[1], floor);
+  if (zone) return zone.walkable(p[0], p[1]);
+  if (ringLocation(p, campus.boundary) < 0) return false;
+  if (fiveWalkStorey(floor) && inFiveStairwell(...p) && fiveStairHeight(...p, floor) === null)
+    return false;
+  if (floor < -1.9 && inDormBasement(...p)) return true;
+  const nearby =
+    cellMap.get(cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL))) ||
+    [];
+  const layer = layerFor(floor);
+  return !nearby.some((b) => applies(b, layer) && inObstacle(p, b));
+}
+
+function trace(a, b, floor = 0) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    len2 = dx * dx + dy * dy;
+  const x0 = Math.min(a[0], b[0]),
+    y0 = Math.min(a[1], b[1]);
+  const x1 = Math.max(a[0], b[0]),
+    y1 = Math.max(a[1], b[1]);
+  const events = [{ t: 0 }, { t: 1 }];
+  function event(t, edge) {
+    if (t >= -EPS && t <= 1 + EPS)
+      events.push({ t: Math.max(0, Math.min(1, t)), edge });
+  }
+  function cross(ring) {
+    for (const e of ring) {
+      if (
+        x0 > e.maxX + EPS ||
+        x1 < e.minX - EPS ||
+        y0 > e.maxY + EPS ||
+        y1 < e.minY - EPS
+      )
+        continue;
+      const ex = e.b[0] - e.a[0],
+        ey = e.b[1] - e.a[1];
+      const qx = e.a[0] - a[0],
+        qy = e.a[1] - a[1],
+        det = dx * ey - dy * ex;
+      if (Math.abs(det) < EPS) {
+        if (len2 > EPS && Math.abs(qx * dy - qy * dx) < EPS) {
+          event((qx * dx + qy * dy) / len2, e);
+          event(((qx + ex) * dx + (qy + ey) * dy) / len2, e);
+        }
+        continue;
+      }
+      const u = (qx * dy - qy * dx) / det;
+      if (u >= -EPS && u <= 1 + EPS) event((qx * ey - qy * ex) / det, e);
+    }
+  }
+  cross(campus.boundary);
+  // Testing boxes once is cheaper than enumerating all street-crossed grid
+  // cells, especially for long edge-to-edge route requests.
+  const layer = layerFor(floor);
+  for (const barrier of barriers) {
+    if (
+      !applies(barrier, layer) ||
+      x0 > barrier.maxX + EPS ||
+      x1 < barrier.minX - EPS ||
+      y0 > barrier.maxY + EPS ||
+      y1 < barrier.minY - EPS
+    )
+      continue;
+    cross(barrier.boundary);
+    for (const ring of barrier.holes) cross(ring);
+  }
+  events.sort((a, b) => a.t - b.t);
+  const cuts = [];
+  for (const e of events) {
+    const last = cuts[cuts.length - 1];
+    if (last && Math.abs(last.t - e.t) <= EPS) {
+      if (e.edge) last.edges.push(e.edge);
+    } else cuts.push({ t: e.t, edges: e.edge ? [e.edge] : [] });
+  }
+  const spans = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const start = cuts[i],
+      end = cuts[i + 1];
+    spans.push({
+      start: start.t,
+      end: end.t,
+      edges: start.edges,
+      open: isWalkable(interpolate(a, b, (start.t + end.t) / 2), floor),
+    });
+  }
+  return spans;
+}
+
+function levelPassage(a, b, floor) {
+  return canTraverseNewMain(a, b, floor) && canTraverseNorthPlaza(a, b, floor);
+}
+// 起点或终点在室内 zone 里：按 0.1 米步长逐点检查（zone 与校园的交界处也能平滑衔接）。
+function zoneSegment(from, to, floor) {
+  const steps = Math.max(1, Math.ceil(distance(from, to) / 0.1));
+  for (let i = 0; i <= steps; i++)
+    if (!isWalkable(interpolate(from, to, i / steps), floor)) return false;
+  return true;
+}
+const touchesZone = (from, to, floor) =>
+  valid(from) && valid(to) && (zoneAt(from[0], from[1], floor) || zoneAt(to[0], to[1], floor));
+
+export function canWalkSegment(from, to, floor = 0) {
+  if (touchesZone(from, to, floor)) return zoneSegment(from, to, floor);
+  if (valid(from) && valid(to) && !levelPassage(from, to, floor)) return false;
+  if (!isWalkable(from, floor) || !isWalkable(to, floor)) return false;
+  return (
+    distance(from, to) < EPS ||
+    trace(from, to, floor).every((span) => span.open)
+  );
+}
+
+export function slideMove(from, dx, dy, floor = 0) {
+  if (touchesZone(from, [from[0] + dx, from[1] + dy], floor)) {
+    for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
+      if (zoneSegment(from, to, floor)) return to;
+    return from;
+  }
+  if (!isWalkable(from, floor) || !Number.isFinite(dx) || !Number.isFinite(dy))
+    return from;
+  let length = Math.hypot(dx, dy);
+  if (length < EPS) return from;
+  // Let walkingHeight settle on the next tread before moving across another.
+  if (length > 0.24 && fiveWalkStorey(floor) &&
+      (inFiveStairFlight(...from) || inFiveStairFlight(from[0] + dx, from[1] + dy))) {
+    dx *= 0.24 / length;
+    dy *= 0.24 / length;
+    length = 0.24;
+  }
+  const to = [from[0] + dx, from[1] + dy];
+  if (!levelPassage(from, to, floor)) {
+    for (const side of [
+      [from[0] + dx, from[1]],
+      [from[0], from[1] + dy],
+    ])
+      if (distance(from, side) > EPS && canWalkSegment(from, side, floor))
+        return side;
+    return from;
+  }
+  const obstruction = trace(from, to, floor).find((s) => !s.open);
+  if (!obstruction) return isWalkable(to, floor) ? to : from;
+  const safe = interpolate(
+    from,
+    to,
+    Math.max(0, obstruction.start - 0.015 / length),
+  );
+  const rest = [to[0] - safe[0], to[1] - safe[1]];
+  let result = safe,
+    best = 0;
+  for (const e of obstruction.edges) {
+    const tx = e.b[0] - e.a[0],
+      ty = e.b[1] - e.a[1],
+      len = Math.hypot(tx, ty);
+    if (len < EPS) continue;
+    const ux = tx / len,
+      uy = ty / len,
+      travel = rest[0] * ux + rest[1] * uy;
+    const candidate = [safe[0] + ux * travel, safe[1] + uy * travel];
+    const next = trace(safe, candidate, floor).find((s) => !s.open);
+    const pos = next
+      ? interpolate(
+          safe,
+          candidate,
+          Math.max(0, next.start - 0.015 / Math.max(Math.abs(travel), EPS)),
+        )
+      : candidate;
+    const moved = distance(safe, pos);
+    if (
+      moved > best &&
+      isWalkable(pos, floor) &&
+      levelPassage(from, pos, floor)
+    ) {
+      best = moved;
+      result = pos;
+    }
+  }
+  return result;
+}
+
+let network;
+function getNetwork() {
+  if (network) return network;
+  const points = [],
+    links = [],
+    segments = [],
+    originalNodes = new Map();
+  function node(p, shared) {
+    const key = p[0] + "," + p[1];
+    if (shared && originalNodes.has(key)) return originalNodes.get(key);
+    const id = points.length;
+    points.push(p);
+    links.push([]);
+    if (shared) originalNodes.set(key, id);
+    return id;
+  }
+  for (const road of [...roads, ...tdCourseRoads, ...courtPassageRoads]) {
+    for (let j = 1; j < road.points.length; j++) {
+      const a = road.points[j - 1],
+        b = road.points[j];
+      if (distance(a, b) < EPS) continue;
+      // Only the source's shared vertices create junctions. A geometric crossing
+      // or a close endpoint on another road never creates an artificial link.
+      const intervals = [];
+      for (const span of trace(a, b))
+        if (span.open) {
+          const tail = intervals[intervals.length - 1];
+          if (tail && Math.abs(tail.end - span.start) < EPS)
+            tail.end = span.end;
+          else intervals.push({ start: span.start, end: span.end });
+        }
+      for (const { start, end } of intervals) {
+        const p = start === 0 ? a : interpolate(a, b, start),
+          q = end === 1 ? b : interpolate(a, b, end);
+        const len = distance(p, q);
+        if (
+          len < 0.025 ||
+          !canTraverseNewMain(p, q, 0) ||
+          !canTraverseNewMain(q, p, 0)
+        )
+          continue;
+        const u = node(p, start === 0),
+          v = node(q, end === 1);
+        links[u].push([v, len]);
+        links[v].push([u, len]);
+        segments.push({ a: p, b: q, u, v, len });
+      }
+    }
+  }
+  network = { points, links, segments };
+  return network;
+}
+
+function projection(p, edge) {
+  const { a, b, len } = edge;
+  const t = Math.max(
+    0,
+    Math.min(
+      1,
+      ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) /
+        (len * len),
+    ),
+  );
+  const point = t === 0 ? a : t === 1 ? b : interpolate(a, b, t);
+  return { edge, t, point, distance: distance(p, point) };
+}
+
+function nearest(p, visible) {
+  if (!valid(p)) return null;
+  const candidates = getNetwork().segments.map((e) => projection(p, e));
+  candidates.sort((a, b) => a.distance - b.distance);
+  return candidates.find((c) => !visible || canWalkSegment(p, c.point)) || null;
+}
+
+// A geometric projection for map picking; inputs inside a building or outside
+// the campus are valid here. Paths themselves require two walkable endpoints.
+export function nearestRoad(point) {
+  const snap = nearest(point, false);
+  return snap ? [...snap.point] : null;
+}
+
+function distinct(points) {
+  const out = [];
+  for (const p of points)
+    if (!out.length || distance(p, out[out.length - 1]) > EPS) out.push([...p]);
+  return out;
+}
+
+// A courtyard or junction can touch several independently surveyed road segments.
+// Include all nearby visible entrances in the route cost instead of committing to one.
+function streetEntries(point) {
+  const sorted = getNetwork()
+    .segments.map((edge) => projection(point, edge))
+    .sort((a, b) => a.distance - b.distance);
+  const near = [];
+  for (const c of sorted) {
+    if (near.length && c.distance > near[0].distance + 24) break;
+    if (canWalkSegment(point, c.point)) near.push(c);
+  }
+  return near;
+}
+function streetRoute(from, to) {
+  const starts = streetEntries(from),
+    ends = streetEntries(to);
+  if (!starts.length || !ends.length) return null;
+  const { links, points } = getNetwork(),
+    n = points.length;
+  const cost = new Float64Array(n).fill(Infinity),
+    prev = new Int32Array(n).fill(-1),
+    entry = new Array(n),
+    visited = new Uint8Array(n);
+  let best = Infinity,
+    tail = null,
+    exitNode = -1,
+    sameEdge = null;
+  const endsAt = new Map();
+  function sides(c) {
+    return [
+      [c.edge.u, c.t * c.edge.len],
+      [c.edge.v, (1 - c.t) * c.edge.len],
+    ];
+  }
+  for (const c of ends)
+    for (const [v, along] of sides(c)) {
+      const extra = c.distance + along;
+      if (extra < (endsAt.get(v)?.extra ?? Infinity))
+        endsAt.set(v, { extra, c });
+    }
+  for (const c of starts) {
+    for (const e of ends)
+      if (c.edge === e.edge) {
+        const len = c.distance + Math.abs(c.t - e.t) * c.edge.len + e.distance;
+        if (len < best) {
+          best = len;
+          sameEdge = [from, c.point, e.point, to];
+        }
+      }
+    for (const [v, along] of sides(c)) {
+      if (c.distance + along < cost[v]) {
+        cost[v] = c.distance + along;
+        entry[v] = c;
+      }
+    }
+  }
+  while (true) {
+    let here = -1,
+      cheapest = best;
+    for (let v = 0; v < n; v++)
+      if (!visited[v] && cost[v] < cheapest) {
+        here = v;
+        cheapest = cost[v];
+      }
+    if (here < 0) break;
+    visited[here] = 1;
+    const end = endsAt.get(here);
+    if (end && cheapest + end.extra < best) {
+      best = cheapest + end.extra;
+      tail = end.c;
+      exitNode = here;
+      sameEdge = null;
+    }
+    for (const [v, along] of links[here])
+      if (cheapest + along < cost[v]) {
+        cost[v] = cheapest + along;
+        prev[v] = here;
+        entry[v] = entry[here];
+      }
+  }
+  if (sameEdge) return distinct(sameEdge);
+  if (exitNode < 0) return null;
+  const chain = [];
+  for (let v = exitNode; v >= 0; v = prev[v]) chain.push(points[v]);
+  return distinct([
+    from,
+    entry[exitNode].point,
+    ...chain.reverse(),
+    tail.point,
+    to,
+  ]);
+}
+// An unmapped courtyard may need a turn around a wing before a street is visible.
+// Search visible corners of solid footprints; every candidate leg uses the same
+// continuous collision test as the keyboard controller.
+function courtyardRoute(from, to, margin) {
+  const minX = Math.min(from[0], to[0]) - margin,
+    maxX = Math.max(from[0], to[0]) + margin;
+  const minY = Math.min(from[1], to[1]) - margin,
+    maxY = Math.max(from[1], to[1]) + margin;
+  const nodes = [from, to];
+  for (const b of barriers) {
+    if (b.maxX < minX || b.minX > maxX || b.maxY < minY || b.minY > maxY)
+      continue;
+    for (const ring of [b.boundary, ...b.holes])
+      for (let i = 0; i < ring.length; i++) {
+        const { a, b: q } = ring[i],
+          p = ring[(i + ring.length - 1) % ring.length].a;
+        if (a[0] < minX || a[0] > maxX || a[1] < minY || a[1] > maxY) continue;
+        const left = distance(p, a),
+          right = distance(a, q);
+        if (!left || !right) continue;
+        const dx = (p[0] - a[0]) / left + (q[0] - a[0]) / right,
+          dy = (p[1] - a[1]) / left + (q[1] - a[1]) / right;
+        const length = Math.hypot(dx, dy);
+        if (length < 0.05) continue;
+        for (const s of [-0.19, 0.19]) {
+          const corner = [a[0] + (s * dx) / length, a[1] + (s * dy) / length];
+          if (isWalkable(corner)) nodes.push(corner);
+        }
+      }
+  }
+  const cost = new Float64Array(nodes.length).fill(Infinity),
+    prev = new Int32Array(nodes.length).fill(-1),
+    done = new Uint8Array(nodes.length);
+  cost[0] = 0;
+  while (true) {
+    let here = -1,
+      best = Infinity;
+    for (let i = 0; i < nodes.length; i++)
+      if (!done[i]) {
+        const estimate = cost[i] + distance(nodes[i], to);
+        if (estimate < best) {
+          best = estimate;
+          here = i;
+        }
+      }
+    if (here < 0) return null;
+    if (here === 1) {
+      const route = [];
+      for (let i = 1; i >= 0; i = prev[i]) route.push(nodes[i]);
+      return route.reverse();
+    }
+    done[here] = 1;
+    for (let i = 1; i < nodes.length; i++)
+      if (!done[i]) {
+        const next = cost[here] + distance(nodes[here], nodes[i]);
+        if (next < cost[i] && canWalkSegment(nodes[here], nodes[i])) {
+          cost[i] = next;
+          prev[i] = here;
+        }
+      }
+  }
+}
+function atGradeRoute(from, to) {
+  if (!isWalkable(from) || !isWalkable(to)) return null;
+  const len = distance(from, to);
+  if (len < EPS) return [[...from]];
+  if (len <= 48 && canWalkSegment(from, to)) return [from, to];
+  const street = streetRoute(from, to);
+  if (street) {
+    const walked = street.reduce(
+      (sum, p, i) => (i ? sum + distance(p, street[i - 1]) : 0),
+      0,
+    );
+    if (len <= 65 && walked > len * 1.75 + 8) {
+      const shortcut = courtyardRoute(from, to, 30);
+      if (
+        shortcut &&
+        shortcut.reduce(
+          (sum, p, i) => (i ? sum + distance(p, shortcut[i - 1]) : 0),
+          0,
+        ) < walked
+      )
+        return shortcut;
+    }
+    return street;
+  }
+  if (canWalkSegment(from, to)) return [from, to];
+  return courtyardRoute(from, to, 36) || courtyardRoute(from, to, 90);
+}
+
+export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
+  if (!isWalkable(from, startFloor) || !isWalkable(to, endFloor)) return null;
+  const zoneFrom = zoneAt(from[0], from[1], startFloor), zoneTo = zoneAt(to[0], to[1], endFloor);
+  if (zoneFrom || zoneTo) {
+    // 室内段交给 zone 寻路，经门外落脚点与校园路网相接。
+    if (zoneFrom && zoneFrom === zoneTo) return zoneFrom.route(from, to);
+    const route = [];
+    let start = from, floor = startFloor;
+    if (zoneFrom) {
+      const inside = zoneFrom.route(from, zoneFrom.doorOutside);
+      if (!inside) return null;
+      route.push(...inside);
+      start = zoneFrom.doorOutside;
+      floor = zoneFrom.y;
+    }
+    const end = zoneTo ? zoneTo.doorOutside : to;
+    const outside = routeBetween(start, end, floor, zoneTo ? zoneTo.y : endFloor);
+    if (!outside) return null;
+    route.push(...outside);
+    if (zoneTo) {
+      const inside = zoneTo.route(zoneTo.doorOutside, to);
+      if (!inside) return null;
+      route.push(...inside);
+    }
+    return distinct(route);
+  }
+  const fromLevel = fiveResidenceLevel(startFloor),
+    toLevel = fiveResidenceLevel(endFloor);
+  const fromDorm = fromLevel && insideFiveResidence(...from, fromLevel),
+    toDorm = toLevel && insideFiveResidence(...to, toLevel);
+  if (fromDorm && toDorm) {
+    if (fromLevel !== toLevel) return null;
+    if (canWalkSegment(from, to, startFloor)) return distinct([from, to]);
+    return distinct([...fiveRouteToCorridor(from), ...fiveRouteToCorridor(to).reverse()]);
+  }
+  if (fromDorm || toDorm) {
+    const level = fromDorm ? fromLevel : toLevel;
+    if (level !== 1) return null;
+    const interior = fromDorm ? from : to;
+    const exterior = fromDorm ? to : from;
+    const exteriorFloor = fromDorm ? endFloor : startFloor;
+    const outside = routeBetween(exterior, fiveLobbyLanding, exteriorFloor);
+    if (!outside) return null;
+    const entry = fiveRouteToCorridor(interior);
+    const route = distinct([...outside, fiveVestibuleJunction, ...entry.reverse()]);
+    return fromDorm ? route.reverse() : route;
+  }
+  const bridgeOut = bridgeToDeck(from, startFloor),
+    bridgeIn = bridgeToDeck(to, endFloor);
+  if (bridgeOut || bridgeIn) {
+    if (bridgeOut && bridgeIn && canWalkSegment(from, to, startFloor))
+      return distinct([from, to]);
+    const other = bridgeOut ? to : from,
+      otherFloor = bridgeOut ? endFloor : startFloor;
+    let middle = [];
+    if (!bridgeOut || !bridgeIn) {
+      const deckLevel = newMainFloor(...other, otherFloor);
+      if (deckLevel > 0) middle = atGradeRoute(newMainTopLanding, other);
+      else {
+        const ground = routeBetween(newMainNorthFoot, other, 0, otherFloor);
+        middle = ground && [newMainTopLanding, newMainNorthFoot, ...ground];
+      }
+      if (!middle) return null;
+    }
+    return distinct([
+      ...(bridgeOut || []),
+      ...(bridgeOut ? middle : middle.reverse()),
+      ...(bridgeIn?.reverse() || []),
+    ]);
+  }
+  const fromMarket = startFloor < 0 && fiveFloor(...from, startFloor) < 0;
+  const toMarket = endFloor < 0 && fiveFloor(...to, endFloor) < 0;
+  if (fromMarket && toMarket) {
+    if (canWalkSegment(from, to, startFloor)) return distinct([from, to]);
+    return distinct([...marketPathToHall(from), ...marketPathToHall(to).reverse()]);
+  }
+  if (fromMarket || toMarket) {
+    const interior = fromMarket ? from : to;
+    const exterior = fromMarket ? to : from;
+    const exteriorFloor = fromMarket ? endFloor : startFloor;
+    const entrance = marketEntranceFor(interior, exterior);
+    const outside = routeBetween(exterior, entrance.outside, exteriorFloor);
+    if (!outside) return null;
+    const route = distinct([
+      ...outside, entrance.first, entrance.hall, ...marketPathToHall(interior).reverse(),
+    ]);
+    return fromMarket ? route.reverse() : route;
+  }
+  if (
+    Math.max(from[0], to[0]) < 387 ||
+    Math.min(from[0], to[0]) > 506 ||
+    Math.max(from[1], to[1]) < 115 ||
+    Math.min(from[1], to[1]) > 203
+  )
+    return atGradeRoute(from, to);
+  return northPlazaRoute(from, to, startFloor, endFloor, atGradeRoute);
+}

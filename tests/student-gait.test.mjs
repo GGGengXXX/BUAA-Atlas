@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createStudent } from "../dist/student.js";
-import { bicycleCrank } from "../dist/ride-vehicles.js";
-import { Vector3 } from "../dist/vendor/three.module.min.js";
-import { fiveExampleRoom, fiveResidenceHeight } from "../dist/student-five-plan.js";
+import { createStudent } from "../client/src/avatar/student.js";
+import { bicycleCrank } from "../client/src/avatar/ride-vehicles.js";
+import { Vector3 } from "three";
+import { fiveExampleRoom, fiveResidenceHeight } from "../client/src/campus/places/student-five/student-five-plan.js";
 
 function studentWithCanvas(t) {
   const document = globalThis.document;

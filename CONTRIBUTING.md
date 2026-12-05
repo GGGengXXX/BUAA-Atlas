@@ -15,25 +15,26 @@
 
 ## 在本地复核
 
-在仓库根目录执行：
+在仓库根目录执行（需要 Node.js 24）：
 
 ```sh
-python -m http.server 4176 --bind 127.0.0.1 --directory dist
+npm ci
+npm run dev
 ```
 
-打开 <http://127.0.0.1:4176/>。分享机位时复制地址中 `#walk=…` 的部分，其他人可在本机网址后粘贴。按 M 打开地图，点地点名称可直达相应入口。请记下站位、朝向和实际走过的起终点。
+打开终端里显示的地址（默认 <http://127.0.0.1:5173/>）。分享机位时复制地址中 `#walk=…` 的部分，其他人可在本机网址后粘贴。按 M 打开地图，点地点名称可直达相应入口。请记下站位、朝向和实际走过的起终点。
 
 ## 提交代码
 
 按 [README 的分支规范](README.md#协作开发规范)从最新的上游 `dev` 签出独立分支，推到自己的 Fork，向本仓库 `dev` 发起 Pull Request。一个 PR 解决一个可验收的问题，说明中填 `Refs #任务号`，稳定版 PR 可用 `Closes #任务号`。建筑外观改动附同机位前后截图和实景依据；通行改动附路线、方向和预期能通过或应被阻挡的位置。
 
-建筑近景从 `dist/teaching-*.js` 等对应地标文件入手。地图与步行相关改动可查看 `dist/walk-network.js`、`dist/walking-height.js` 和 `tests/`。使用 Node.js 24 在仓库根目录运行与 CI 相同的检查：
+建筑近景在 `client/src/campus/places/<地点>/`，室内在 `client/src/interiors/rooms/<id>/`（新增室内的步骤见 [README 的开发规范](README.md#新增一个室内)）。地图与步行相关改动可查看 `client/src/campus/engine/walk-network.js`、`client/src/campus/engine/walking-height.js` 和 `tests/`。提交前在仓库根目录运行与 CI 相同的检查：
 
 ```sh
-node --test tests/*.test.mjs
+npm run check
 ```
 
-测试使用 Node 内置工具，无需安装 npm 依赖。修复堵路或错层时，给对应路线保留回归测试。提交原创代码即同意按项目 MIT 许可分发，第三方内容按[素材说明](ASSETS.md)记录授权。
+它依次执行类型检查、`tests/` 回归测试和打包。修复堵路或错层时，给对应路线保留回归测试。提交原创代码即同意按项目 MIT 许可分发，第三方内容按[素材说明](ASSETS.md)记录授权。
 
 ## 谁来合并
 
