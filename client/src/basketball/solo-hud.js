@@ -104,8 +104,7 @@ export function createSoloHUD(parent, actions) {
     } else if (phase === "flight") {
       text(hint, (actionLabels[game.shot?.kind] || "投篮") + "出手");
     } else if (phase === "loose") {
-      text(hint, use === "recover" ? "可在这里收回场上的球。" :
-        use === "pick" ? "球在脚边，捡起再投。" : "跟上落球，走近后捡球。");
+      text(hint, use === "recover" ? "可在这里收回场上的球。" : "走近篮球会自动捡起。");
     }
     meter.hidden = !preview;
     text(result, phase === "rack" ? "" : game.lastResult?.feedback ?? "");

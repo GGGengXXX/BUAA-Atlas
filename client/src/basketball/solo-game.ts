@@ -6,6 +6,7 @@ export { BASKETBALL_COURTS, SOLO_HOOPS, hoopAt } from "./court-layout.ts";
 
 export const METER_MS = 1400;
 const groundBallY = 0.078 + 0.12; // 场面高度加球半径
+const firstBounce = 0.5; // 过筐到球停稳这段轨迹中，第一次触地的位置。
 const rackReach = 2.15, ballReach = 1.65;
 type Kind = "layup" | "shot";
 type Phase = "rack" | "held" | "charging" | "flight" | "loose";
@@ -78,8 +79,8 @@ function flightBall(shot: SoloShot, now: number): XYZ {
     return arc(shot.from, rim, t, 0.55 + shot.distance * 0.135);
   }
   const t = Math.min(1, (elapsed - shot.rimMs) / (shot.duration - shot.rimMs));
-  const fall = Math.min(t / 0.5, 1), roll = Math.max(0, (t - 0.15) / 0.85);
-  const hop = t <= 0.5 ? 0 : t < 0.79 ? (t - 0.5) / 0.29 : (t - 0.79) / 0.21;
+  const fall = Math.min(t / firstBounce, 1), roll = Math.max(0, (t - 0.15) / 0.85);
+  const hop = t <= firstBounce ? 0 : t < 0.79 ? (t - firstBounce) / (0.79 - firstBounce) : (t - 0.79) / 0.21;
   const y = lerp(rim.y, groundBallY, fall * fall) + 4 * (t < 0.79 ? 0.48 : 0.12) * hop * (1 - hop);
   return { x: lerp(rim.x, shot.landing.x, roll), y, z: lerp(rim.z, shot.landing.z, roll) };
 }
@@ -160,9 +161,9 @@ export class SoloGame {
     this.phase = "flight";
     return true;
   }
-  tick(now: number): boolean {
-    if (this.phase !== "flight" || !this.shot) return false;
+  tick(now: number, player?: SoloPose): boolean {
     const shot = this.shot;
+    if (!shot) return false;
     let changed = false;
     if (!this.counted && now >= shot.at + shot.rimMs) {
       this.counted = true;
@@ -171,7 +172,19 @@ export class SoloGame {
       this.lastResult = { kind: shot.kind, made: shot.made, points: shot.points, feedback: shot.feedback };
       changed = true;
     }
-    if (now >= shot.at + shot.duration) { this.phase = "loose"; changed = true; }
+    if (this.phase === "flight" && now >= shot.at + shot.duration) {
+      this.phase = "loose";
+      changed = true;
+    }
+    const groundAt = shot.at + lerp(shot.rimMs, shot.duration, firstBounce);
+    if (player && Math.abs(player.floor ?? 0) <= 0.6 && now >= groundAt) {
+      const ball = this.phase === "loose" ? shot.landing : flightBall(shot, now);
+      if (distance(player, ball) <= ballReach) {
+        this.phase = "held";
+        this.shot = null;
+        return true;
+      }
+    }
     return changed;
   }
   ballPosition(now: number): XYZ | null {

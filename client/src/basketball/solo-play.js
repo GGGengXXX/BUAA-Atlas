@@ -27,7 +27,7 @@ export function startSoloBasketball(scene, parent, schedule, frameTarget) {
   return {
     update(state, time) {
       player = state;
-      game.tick(time);
+      game.tick(time, state);
       view.update(game, state, time);
       hud.update(game, state, time);
       return game.phase === "held" || game.phase === "charging" || game.phase === "flight";

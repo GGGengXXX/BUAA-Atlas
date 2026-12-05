@@ -143,6 +143,42 @@ test("蓄力提示与计分共用同一绿区，命中在过筐时只结算一�
   }
 });
 
+test("守在落点时，球首次触地就能自动续投，命中数只结算一次", () => {
+  const g = ready(), pose = position(first, 4);
+  const shot = shoot(g, pose, 680);
+  const bounce = shot.at + shot.rimMs + (shot.duration - shot.rimMs) / 2;
+  const feet = g.ballPosition(bounce);
+  g.tick(bounce - 1, feet);
+  assert.equal(g.phase, "flight");
+  g.tick(bounce, feet);
+  assert.equal(g.phase, "held");
+  assert.equal(g.shot, null);
+  g.tick(bounce + 5000, feet);
+  assert.deepEqual(g.stats, { attempts: 1, makes: 1, points: 2 });
+  assert.ok(g.begin(feet, bounce + 5100));
+});
+
+test("投失后从远处走近会自动捡球，其他楼层和器材车边不会自动收回", () => {
+  const g = new SoloGame();
+  g.tick(0, rackFront);
+  assert.equal(g.phase, "rack");
+  assert.ok(g.interact(rackFront));
+  const shot = shoot(g, position(first, 8), 60), end = shot.at + shot.duration;
+  g.tick(end, rackFront);
+  assert.equal(g.phase, "loose");
+  g.tick(end + 16, { ...shot.landing, floor: 3 });
+  assert.equal(g.phase, "loose");
+  g.tick(end + 32, { ...shot.landing, x: shot.landing.x + 1.7 });
+  assert.equal(g.phase, "loose");
+  g.tick(end + 48, { ...shot.landing, x: shot.landing.x + 1.6 });
+  assert.equal(g.phase, "held");
+  g.tick(end + 64, rackFront);
+  assert.equal(g.phase, "held");
+  assert.ok(g.interact(rackFront));
+  assert.equal(g.phase, "rack");
+  assert.deepEqual(g.stats, { attempts: 1, makes: 0, points: 0 });
+});
+
 test("需到箱边取还，到落点捡球或回箱补领；取消蓄力、切出球场不会凭空出手", () => {
   const g = new SoloGame(), p = position(first, 3.7);
   assert.equal(g.interact(p), false);
