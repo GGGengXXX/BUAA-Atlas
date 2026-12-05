@@ -1,3 +1,4 @@
+import { inside13,H } from "../places/north/dorm13-plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";
@@ -577,7 +578,7 @@ export function startWalking({
       const residence = fiveResidenceLevel(floor);
       const onStairs = !residence && fiveWalkStorey(floor) && inFiveStairwell(x, z);
       const shop = marketPlace(x, z, floor);
-      $("#walk-location").textContent = onStairs
+      $("#walk-location").textContent = inside13(x,z,floor) ? `学生13公寓 · ${Math.round(floor/H)+1}F` : onStairs
         ? `5公寓 · ${fiveRoomLabel(x, z, 0)}`
         : residence && insideFiveResidence(x, z, residence)
         ? `5公寓 · ${residence}F · ${fiveRoomLabel(x, z, residence)}`

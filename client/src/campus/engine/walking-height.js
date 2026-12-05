@@ -1,3 +1,4 @@
+import { surface } from "../places/north/dorm13-plan.ts";
 import { teachingFloor } from "../places/teaching/teaching-blocks.js";
 import { zhixingFloor } from "../places/zhixing/zhixing-plan.js";
 import { axisPlatformFloor } from "../places/axis/axis-refinements.js";
@@ -40,6 +41,8 @@ flight(null, [558.6, 523], Math.atan2(1, 45), [
 ]);
 
 export function walkingHeight(x, z, previousY = 0) {
+  const dorm = surface(x,z,previousY);
+  if(dorm!==null)return dorm;
   const zone = zoneAt(x, z, previousY);
   if (zone) return zone.floorAt(x, z);
   const stair = fiveStairHeight(x, z, previousY);

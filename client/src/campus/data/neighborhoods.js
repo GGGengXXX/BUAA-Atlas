@@ -326,6 +326,18 @@ export const neighborhoodViews = [
     heading: 0.46,
   },
   {
+    id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
+  },
+  {
+    id: "dorm13-hall", name:"学生13公寓 · 东厅", category:"新北区 · 公共空间",point:[479,182.35],heading:Math.PI,pitch:.51,explicitCamera:"eye",detail:"东厅挑空与航空主题墙。依据现场参考示意建模，尺寸待核对。"
+  },
+  {
+    id:"dorm13-gallery",name:"学生13公寓 · 二层东廊",category:"新北区 · 公共空间",point:[480,191],floor:3.3,heading:Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"二层分东西两翼，宿舍房门暂不开放。"
+  },
+  {
+    id:"dorm13-link",name:"学生13公寓 · 三层连廊",category:"新北区 · 公共空间",point:[449,191],floor:6.6,heading:-Math.PI/2,pitch:.27,explicitCamera:"eye",detail:"三层走廊跨过门洞连接两翼。布局为示意。"
+  },
+  {
     id: "dorm13-south",
     name: "学生13公寓 · 南立面",
     category: "新北区 · 学生宿舍",

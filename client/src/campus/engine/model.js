@@ -1,3 +1,5 @@
+import { buildDorm13 } from "../places/north/dorm13-hall.ts";
+import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
 import {
@@ -751,7 +753,9 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     );
     return { zone, group, cx, cz, reach: 140 + Math.hypot(zone.layout.cols, zone.layout.rows) * zone.layout.tile };
   });
+  const hall13=buildDorm13();scene.add(hall13);
   function showZones(x, z) {
+    hall13.visible=x!==null&&Math.hypot(x-449,z-190)<130;
     for (const g of zoneGroups) g.group.visible = x !== null && Math.hypot(g.cx - x, g.cz - z) < g.reach;
   }
   addVenueDetail(scene, refresh);
@@ -973,10 +977,10 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence.show(1);
       const indoors = residenceLevel || (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) ||
-        Boolean(zoneAt(s.x, s.z, surfaceY));
+        inside13(s.x,s.z,surfaceY)||Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones(s.x, s.z);
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (s.eye || (s.iso && indoors));
+        eye = !s.rest && (inside13(s.x,s.z,surfaceY)||s.eye || (s.iso && indoors));
       cutaway(iso && insideNewMainCourt(s.x, s.z));
       paintedRisers.visible = !iso || s.distance < 26;
       avatar.pose(s, surfaceY, floorAt);
@@ -1085,6 +1089,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       );
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;
+      if(playerFloor>=-.45 && Math.hypot(cam.x-449,cam.z-190)<95) for(const y of [...levels].sort((a,b)=>Math.abs(a-playerFloor)-Math.abs(b-playerFloor))){
+        plane.constant=-y;
+        const hit=ray.ray.intersectPlane(plane,vector);
+        if(hit&&inside13(hit.x,hit.z,y)&&(inside13(...lastPlayer,playerFloor)||y===0))return {point:[hit.x,hit.z],floor:y};
+      }
       const room = zoneAt(cam.x, cam.z, playerFloor) || zoneAt(...lastPlayer, playerFloor);
       if (room) {
         plane.constant = -room.y;

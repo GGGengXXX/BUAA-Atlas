@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import { walkingHeight } from "../client/src/campus/engine/walking-height.js";
+import {
+  inside13,
+  exits,
+} from "../client/src/campus/places/north/dorm13-plan.ts";
 import test from "node:test";
 import {
   canWalkSegment,
   isWalkable,
   routeBetween,
+  slideMove,
 } from "../client/src/campus/engine/walk-network.js";
 import { planBuildings } from "../client/src/campus/places/main/main-passages.js";
 import { buildings } from "../client/src/campus/data/geography.js";
@@ -21,7 +27,7 @@ test("十三公寓南侧道路和庭院双向通行，两翼和下沉庭院边�
     assert.deepEqual(routeBetween(a, b), [a, b]);
   }
   assert.equal(planBuildings.filter((b) => b.id === dorm13).length, 2);
-  for (const x of [439, 459]) assert.equal(isWalkable([x, 190]), false);
+  for (const x of [439, 459]) assert.equal(isWalkable([x, 188]), false);
   assert.equal(canWalkSegment(court, [448, 170]), false);
 });
 
@@ -59,4 +65,50 @@ test("十三公寓南墙和庭院墙均留出两层门洞，立面实例数量�
   );
   assert.equal(above.size, 2);
   assert.ok(count < 8500);
+});
+
+test("十三公寓仅三层横跨门洞，二层挑空，地下层不吸附到大厅", () => {
+  assert.equal(inside13(479, 184, 3.3), false);
+  assert.equal(inside13(479, 184, -3), false);
+  for (const y of [0, 3.3, 6.6])
+    assert.equal(canWalkSegment([439, 191], [459, 191], y), y === 6.6);
+  assert.equal(canWalkSegment([479, 205], [479, 179.5]), false);
+  for (const [door, out] of exits) {
+    assert.ok(canWalkSegment(door, out));
+    assert.ok(canWalkSegment(out, door));
+  }
+});
+test("从东厅经两翼楼梯和三层连廊往返西厅，逐步核对高度", () => {
+  for (const [a, b] of [
+    [
+      [479, 183],
+      [416, 184],
+    ],
+    [
+      [416, 184],
+      [479, 183],
+    ],
+  ]) {
+    let p = a,
+      y = 0,
+      peak = 0;
+    const route = routeBetween(a, b, 0);
+    assert.ok(route);
+    for (const q of route.slice(1)) {
+      assert.ok(canWalkSegment(p, q, y));
+      const dx = q[0] - p[0],
+        dz = q[1] - p[1],
+        n = Math.ceil(Math.hypot(dx, dz) / 0.18);
+      for (let i = 0; i < n; i++) {
+        p = slideMove(p, dx / n, dz / n, y);
+        const next = walkingHeight(...p, y);
+        assert.ok(Math.abs(next - y) < 0.16);
+        y = next;
+        peak = Math.max(y, peak);
+      }
+      assert.ok(Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.001);
+    }
+    assert.equal(peak, 6.6);
+    assert.equal(y, 0);
+  }
 });
