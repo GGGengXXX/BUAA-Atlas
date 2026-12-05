@@ -1,3 +1,4 @@
+import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
 import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
@@ -128,6 +129,7 @@ const barriers = [
   ...tdFenceBarriers,
   ...tdEquipmentBarriers,
   ...courtFenceObstacles,
+  rackObstacle,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
   ...fiveLobbyObstacles,
