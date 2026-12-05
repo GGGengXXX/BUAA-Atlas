@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./promo.css?v=academic-v2">
-  <script src="./promo.js?v=academic-v2" defer></script>
+  <link rel="stylesheet" href="./promo.css?v=academic-v3">
+  <script src="./promo.js?v=academic-v3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#content">跳到正文</a>
@@ -19,6 +19,7 @@
     <div class="container topbar-inner">
       <a class="mini-brand" href="#top">BUAA-Atlas</a>
       <nav aria-label="页面导航">
+        <a href="#video">视频</a>
         <a href="#landmarks">校园场景</a>
         <a href="#mobility">载具</a>
         <a href="#residence">公寓</a>
@@ -76,6 +77,36 @@
         </div>
         <figcaption class="figure-caption">
           <strong>Figure 1.</strong> 北航学院路校区三维交互漫游预览 — 东门主轴望向老主楼。
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="paper-section container" id="video" aria-labelledby="video-title">
+      <div class="section-head">
+        <h2 id="video-title">那年，在北航</h2>
+        <div class="video-controls-bar">
+          <label class="audio-select" hidden>
+            <span>音轨</span>
+            <select aria-label="视频音轨">
+              <option value="0">粤语 · 雲龍</option>
+              <option value="1">普通话 · 云健</option>
+            </select>
+          </label>
+          <a class="inline-cta" href="./media/buaa-atlas-story.mp4" download>下载 MP4</a>
+          <a class="inline-cta" href="./media/buaa-atlas-story-cmn.m4a" download>普通话音轨</a>
+        </div>
+      </div>
+
+      <figure class="showcase-card">
+        <div class="media-frame video-frame">
+          <video controls playsinline preload="metadata" width="1280" height="720"
+            src="./media/buaa-atlas-story.mp4" poster="./media/story-poster.webp"
+            aria-labelledby="video-title">
+            <a href="./media/buaa-atlas-story.mp4">打开视频</a>
+          </video>
+        </div>
+        <figcaption class="figure-caption">
+          <strong>Video 1.</strong> BUAA-Atlas 校园漫游短片（支持粤语 / 普通话音轨）。
         </figcaption>
       </figure>
     </section>

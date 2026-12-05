@@ -55,6 +55,31 @@ if (vehicleGallery) {
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+const storyVideo = document.querySelector("#video video");
+const audioControl = document.querySelector(".audio-select");
+if (storyVideo && audioControl) {
+  const audioMenu = audioControl.querySelector("select");
+  const audioTracks = storyVideo.audioTracks;
+
+  function syncFilmAudio() {
+    audioControl.hidden = !audioTracks || audioTracks.length !== audioMenu.options.length;
+    if (audioControl.hidden) return;
+    const enabled = Array.from(audioTracks).findIndex((track) => track.enabled);
+    if (enabled !== -1) audioMenu.value = String(enabled);
+  }
+
+  storyVideo.addEventListener("loadedmetadata", syncFilmAudio);
+  audioTracks?.addEventListener("change", syncFilmAudio);
+  audioMenu.addEventListener("change", () => {
+    if (audioControl.hidden) return;
+    const selection = Number(audioMenu.value);
+    for (const [index, track] of Array.from(audioTracks).entries()) {
+      if (index !== selection) track.enabled = false;
+    }
+    audioTracks[selection].enabled = true;
+  });
+}
 const motionFrames = new Map();
 const motionThreshold = 0.35;
 const motionObserver = new IntersectionObserver((entries) => {
