@@ -4,7 +4,7 @@
 
 ## 从哪里开始
 
-1. 在[待认领任务](https://github.com/GGGengXXX/beihang-campus-atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86)中选一个地点，或先搜索[现有 Issue](https://github.com/GGGengXXX/beihang-campus-atlas/issues)再[报问题、提建议或分享资料](https://github.com/GGGengXXX/beihang-campus-atlas/issues/new/choose)。
+1. 在[待认领任务](https://github.com/GGGengXXX/BUAA-Atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86)中选一个地点，或先搜索[现有 Issue](https://github.com/GGGengXXX/BUAA-Atlas/issues)再[报问题、提建议或分享资料](https://github.com/GGGengXXX/BUAA-Atlas/issues/new/choose)。
 2. **认领已有任务**：看一下负责人和最近留言。空闲时，单独发一条 `我来做` 即可开始。多人同时认领，以最早的有效留言为准。GitHub 自动登记负责人，并把「待认领」换为「进行中」。
 3. **自己提、自己修**：发现新问题时填写 Issue，勾选「我来做」后就可以从 `dev` 签出分支。用空白 Issue 的人也可以在创建后留言 `我来做`。只想报问题时，留空认领框，其他人可以接手。
 4. **提交或交还**：在 PR 写 `Refs #任务号`，目标选本仓库 `dev`。资料也可以直接交在 Issue 里。中途想交还时，负责人单独留言 `交还任务`；任务空出后，下一位再留言认领。已提交的成果由维护者验收。

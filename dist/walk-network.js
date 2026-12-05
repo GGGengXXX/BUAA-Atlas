@@ -1,5 +1,6 @@
 import { courtyardFixtures, teachingGroundShapes } from "./teaching-blocks.js";
 import { axisBarriers } from "./axis-refinements.js";
+import { zhixingObstacles } from "./zhixing-plan.js";
 import {
   newMainObstaclePoints,
   canTraverseNewMain,
@@ -17,10 +18,26 @@ import {
 import { mainGroundShape, mainObstacleDetails } from "./main-front-plan.js";
 import {
   fiveFloor,
-  fiveOutside,
-  fivePathToEntrance,
-  fiveWalkInset,
-} from "./student-five.js";
+  fiveMarketObstacles,
+  fiveMarketStreetHoles,
+  fiveMarketWalkHoles,
+  marketEntranceFor,
+  marketPathToHall,
+  marketStairObstacles,
+} from "./student-five-market-plan.js";
+import { fiveLobbyLanding, fiveLobbyObstacles } from "./student-five-lobby.js";
+import {
+  fiveResidenceAreas,
+  fiveResidenceLevel,
+  fiveRoomObstacles,
+  fiveRouteToCorridor,
+  fiveStairHeight,
+  fiveVestibuleJunction,
+  fiveWalkStorey,
+  insideFiveResidence,
+  inFiveStairFlight,
+  inFiveStairwell,
+} from "./student-five-plan.js";
 import {
   inDormBasement,
   canTraverseNorthPlaza,
@@ -69,6 +86,21 @@ function makePolygon(shape) {
   };
 }
 const campus = makePolygon({ points: campusOutline });
+const fiveBuilding = buildings.find((b) => b.id === "190427809");
+const fiveLayers = [
+  { layer: "street", holes: fiveMarketStreetHoles },
+  { layer: "market", holes: fiveMarketWalkHoles },
+  { layer: "first", holes: fiveResidenceAreas.first.map((a) => a.points) },
+  { layer: "upper", holes: fiveResidenceAreas.upper.map((a) => a.points) },
+].map(({ layer, holes }) => ({ ...makePolygon({ ...fiveBuilding, holes }), layer }));
+function layerFor(floor) {
+  const level = fiveWalkStorey(floor);
+  return level > 1 ? "upper" : level === 1 ? "first" : floor < 0 ? "market" : "street";
+}
+function applies(barrier, layer) {
+  return !barrier.layer || barrier.layer === layer ||
+    (barrier.layer === "residential" && (layer === "first" || layer === "upper"));
+}
 // The upper bridge has no ground collision. The validated ground-level podium
 // parts remove its northern opening, the seven towers and their inner courtyard.
 const barriers = [
@@ -77,6 +109,7 @@ const barriers = [
       (b) =>
         ![
           "553445440",
+          "190427809",
           "r7940925-p1",
           "1368385740",
           "1368385730",
@@ -88,21 +121,23 @@ const barriers = [
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
   ...axisBarriers,
+  ...zhixingObstacles,
   ...tdFenceBarriers,
   ...tdEquipmentBarriers,
   ...courtFenceObstacles,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
+  ...fiveLobbyObstacles,
+  ...marketStairObstacles,
   ...areas.filter((a) => a.kind === "water"),
 ].map((b) =>
-  makePolygon(
-    b.id === "265004775"
-      ? mainGroundShape(b)
-      : b.id === "190427809"
-        ? { ...b, holes: [...(b.holes || []), fiveWalkInset] }
-        : b,
-  ),
+  makePolygon(b.id === "265004775" ? mainGroundShape(b) : b),
 );
+barriers.push(...fiveLayers, ...fiveRoomObstacles.map((b) => ({
+  ...makePolygon(b), layer: "residential",
+})), ...fiveMarketObstacles.map((b) => ({
+  ...makePolygon(b), layer: "market",
+})));
 
 const cellMap = new Map();
 const cellKey = (x, y) => x + "," + y;
@@ -152,11 +187,14 @@ function inObstacle(p, b) {
 
 export function isWalkable(p, floor = 0) {
   if (!valid(p) || ringLocation(p, campus.boundary) < 0) return false;
+  if (fiveWalkStorey(floor) && inFiveStairwell(...p) && fiveStairHeight(...p, floor) === null)
+    return false;
   if (floor < -1.9 && inDormBasement(...p)) return true;
   const nearby =
     cellMap.get(cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL))) ||
     [];
-  return !nearby.some((b) => inObstacle(p, b));
+  const layer = layerFor(floor);
+  return !nearby.some((b) => applies(b, layer) && inObstacle(p, b));
 }
 
 function trace(a, b, floor = 0) {
@@ -200,8 +238,10 @@ function trace(a, b, floor = 0) {
   cross(campus.boundary);
   // Testing boxes once is cheaper than enumerating all street-crossed grid
   // cells, especially for long edge-to-edge route requests.
+  const layer = layerFor(floor);
   for (const barrier of barriers) {
     if (
+      !applies(barrier, layer) ||
       x0 > barrier.maxX + EPS ||
       x1 < barrier.minX - EPS ||
       y0 > barrier.maxY + EPS ||
@@ -248,8 +288,15 @@ export function canWalkSegment(from, to, floor = 0) {
 export function slideMove(from, dx, dy, floor = 0) {
   if (!isWalkable(from, floor) || !Number.isFinite(dx) || !Number.isFinite(dy))
     return from;
-  const length = Math.hypot(dx, dy);
+  let length = Math.hypot(dx, dy);
   if (length < EPS) return from;
+  // Let walkingHeight settle on the next tread before moving across another.
+  if (length > 0.24 && fiveWalkStorey(floor) &&
+      (inFiveStairFlight(...from) || inFiveStairFlight(from[0] + dx, from[1] + dy))) {
+    dx *= 0.24 / length;
+    dy *= 0.24 / length;
+    length = 0.24;
+  }
   const to = [from[0] + dx, from[1] + dy];
   if (!levelPassage(from, to, floor)) {
     for (const side of [
@@ -572,6 +619,27 @@ function atGradeRoute(from, to) {
 
 export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
   if (!isWalkable(from, startFloor) || !isWalkable(to, endFloor)) return null;
+  const fromLevel = fiveResidenceLevel(startFloor),
+    toLevel = fiveResidenceLevel(endFloor);
+  const fromDorm = fromLevel && insideFiveResidence(...from, fromLevel),
+    toDorm = toLevel && insideFiveResidence(...to, toLevel);
+  if (fromDorm && toDorm) {
+    if (fromLevel !== toLevel) return null;
+    if (canWalkSegment(from, to, startFloor)) return distinct([from, to]);
+    return distinct([...fiveRouteToCorridor(from), ...fiveRouteToCorridor(to).reverse()]);
+  }
+  if (fromDorm || toDorm) {
+    const level = fromDorm ? fromLevel : toLevel;
+    if (level !== 1) return null;
+    const interior = fromDorm ? from : to;
+    const exterior = fromDorm ? to : from;
+    const exteriorFloor = fromDorm ? endFloor : startFloor;
+    const outside = routeBetween(exterior, fiveLobbyLanding, exteriorFloor);
+    if (!outside) return null;
+    const entry = fiveRouteToCorridor(interior);
+    const route = distinct([...outside, fiveVestibuleJunction, ...entry.reverse()]);
+    return fromDorm ? route.reverse() : route;
+  }
   const bridgeOut = bridgeToDeck(from, startFloor),
     bridgeIn = bridgeToDeck(to, endFloor);
   if (bridgeOut || bridgeIn) {
@@ -595,23 +663,23 @@ export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
       ...(bridgeIn?.reverse() || []),
     ]);
   }
-  const a = fiveFloor(...from) < 0,
-    b = fiveFloor(...to) < 0;
-  if (a && b && canWalkSegment(from, to)) return [from, to];
-  if (a || b) {
-    const out = a ? fivePathToEntrance(from) : [from];
-    const inward = b ? fivePathToEntrance(to).reverse() : [to];
-    const outside =
-      !a || !b
-        ? routeBetween(
-            a ? fiveOutside : from,
-            b ? fiveOutside : to,
-            a ? 0 : startFloor,
-            b ? 0 : endFloor,
-          )
-        : [fiveOutside];
+  const fromMarket = startFloor < 0 && fiveFloor(...from, startFloor) < 0;
+  const toMarket = endFloor < 0 && fiveFloor(...to, endFloor) < 0;
+  if (fromMarket && toMarket) {
+    if (canWalkSegment(from, to, startFloor)) return distinct([from, to]);
+    return distinct([...marketPathToHall(from), ...marketPathToHall(to).reverse()]);
+  }
+  if (fromMarket || toMarket) {
+    const interior = fromMarket ? from : to;
+    const exterior = fromMarket ? to : from;
+    const exteriorFloor = fromMarket ? endFloor : startFloor;
+    const entrance = marketEntranceFor(interior, exterior);
+    const outside = routeBetween(exterior, entrance.outside, exteriorFloor);
     if (!outside) return null;
-    return distinct([...out, ...outside, ...inward]);
+    const route = distinct([
+      ...outside, entrance.first, entrance.hall, ...marketPathToHall(interior).reverse(),
+    ]);
+    return fromMarket ? route.reverse() : route;
   }
   if (
     Math.max(from[0], to[0]) < 387 ||

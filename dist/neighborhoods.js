@@ -6,9 +6,30 @@ import { newMainRoofHeight } from "./newmain-stairs.js";
 import { tdCourse, tdStations } from "./td-course.js";
 import { mainFrontViews } from "./main-front-plan.js";
 import { libraryFrontViews } from "./library-frontage.js";
-import { fiveAisle } from "./student-five.js";
+import {
+  fiveAisle, fiveGradeHalfStorey, fiveMarketFloor,
+  fiveMarketHallView, fiveNorthMarketEntrance, marketYaw,
+} from "./student-five-market-plan.js";
+import { fiveLobbyHeading, fiveLobbyInside, fiveLobbyOutside } from "./student-five-lobby.js";
+import {
+  fiveElevatorHeading,
+  fiveElevatorPoint,
+  fiveFacilities,
+  fiveResidenceHeight,
+  fiveRoom518,
+  fiveRoom518View,
+  fiveRoomHeading,
+  fiveRoomPoint,
+  fiveWorld,
+  fiveYaw,
+} from "./student-five-plan.js";
 import { northPlazaViews, dormB1Views, northDormPoint } from "./north-plaza.js";
 import { heyiViews } from "./heyi-complex.js";
+import { zhixingDoorView, zhixingFloor, zhixingStreetView } from "./zhixing-plan.js";
+
+const bakeryPoint = [565.4, 532.8];
+const [marketEntryX, marketEntryZ] = fiveNorthMarketEntrance.outside;
+
 export const neighborhoodViews = [
   {
     id: "741501052",
@@ -105,6 +126,18 @@ export const neighborhoodViews = [
     source: "https://www.thepaper.cn/newsDetail_forward_9650942",
   },
   {
+    id: "newmain-north",
+    name: "新主楼北立面",
+    category: "教学 · 新主楼",
+    aliases: "新主楼外观 校园南路 连桥 A座 G座",
+    point: [938.9, 572.4],
+    heading: -3.03,
+    pitch: 0.26,
+    overviewDistance: 100,
+    detail: "从校园南路望向 A 座、G 座和高位连桥，向南可进入北侧前庭。",
+    source: "https://hibuaa.com/",
+  },
+  {
     id: "newmain-stairs",
     name: "新主楼北侧大台阶",
     aliases: "新主楼楼梯 新主楼大台阶 A座 G座",
@@ -121,6 +154,7 @@ export const neighborhoodViews = [
   {
     id: "newmain-plaza",
     name: "新主楼二层中央广场",
+    overviewDistance: 48,
     point: [943.3, 684],
     floor: newMainRoofHeight,
     heading: -2.87,
@@ -237,13 +271,13 @@ export const neighborhoodViews = [
     id: "bakery",
     name: "航味星语烘焙坊",
     category: "学二食堂 · 餐饮 · 面包蛋糕",
-    point: [565.4, 532.8],
+    point: bakeryPoint,
     labelPoint: [565.9, 522.8],
     heading: -0.015,
     distance: 4.6,
     pitch: 0.12,
     detail:
-      "位于学院路校区东区食堂一层西南角。面向墨绿色招牌，左侧橱窗能看到法棍篮和弧面展柜，右侧台阶通向玻璃门。",
+      "位于学院路校区东区食堂一层西南角。面向墨绿色招牌，左侧橱窗能看到法棍篮和弧面展柜，右侧台阶通向玻璃门。烘焙坊斜对面，5 公寓北门往西的下行楼梯通往学五地下商业街。",
     source: "https://www.buaa.edu.cn/info/1065/1756.htm",
   },
   {
@@ -334,9 +368,12 @@ export const neighborhoodViews = [
   {
     id: "265006591",
     name: "知行北楼 · 学生服务大厅",
-    category: "办事 · 可参观室内",
-    point: [585, 455.9],
-    heading: 0.48,
+    category: "办事 · 学生服务大厅",
+    ...zhixingStreetView,
+    labelPoint: [574, 429],
+    floor: zhixingFloor(...zhixingStreetView.point),
+    detail: "从校园东路可看见知行楼两翼的石材窗框、蓝色竖窗和前庭的架空格栅。学生服务大厅位于知行北楼一层。",
+    source: "https://xszx.buaa.edu.cn/info/1173/2234.htm",
   },
   ...heyiViews.map((view, i) => ({
     ...view,
@@ -363,29 +400,95 @@ export const neighborhoodViews = [
     source: "https://zwb.buaa.edu.cn/info/1538/5263.htm",
   },
   {
+    id: "190427809",
+    name: "5公寓",
+    aliases: "学五 学生5公寓 五公寓 北门",
+    category: "生活区 · 宿舍",
+    point: fiveLobbyOutside,
+    heading: fiveLobbyHeading,
+    distance: 5.8,
+    pitch: 0.15,
+    detail: "北门的宽台阶上到一楼宿舍走廊。面对入口右侧是售货机。",
+  },
+  {
+    id: "five-lobby",
+    name: "5公寓 · 一楼走廊",
+    category: "生活区 · 可参观室内",
+    point: fiveLobbyInside,
+    floor: fiveGradeHalfStorey,
+    explicitCamera: "eye",
+    heading: fiveLobbyHeading,
+    pitch: 0.27,
+    detail: "走廊两侧分列单号、双号宿舍。两端有楼梯间，进门后向右再向右折回可到电梯。",
+  },
+  {
+    id: "five-elevator",
+    name: "5公寓 · 电梯",
+    category: "生活区 · 宿舍",
+    point: fiveElevatorPoint,
+    floor: fiveGradeHalfStorey,
+    explicitCamera: "eye",
+    heading: fiveElevatorHeading,
+    pitch: 0.28,
+    detail: "走进电梯后，按 F 或点「选择楼层」可乘电梯到 1–7 层。",
+  },
+  {
+    id: "five-room",
+    name: "5公寓 · 四人宿舍",
+    category: "生活区 · 宿舍",
+    point: fiveRoomPoint,
+    floor: fiveGradeHalfStorey,
+    explicitCamera: "eye",
+    heading: fiveRoomHeading,
+    pitch: 0.28,
+    detail: "房间左右各有两组上床下桌，中间过道直通阳台。",
+  },
+  {
     id: "1368385731",
-    name: "物美超市（学五）",
-    category: "生活区 · 超市",
+    name: "学五地下商业街 · 东南出口",
+    category: "生活区 · 商业街",
     point: [604.84, 571.5],
     heading: 0.016,
     distance: 4,
     pitch: 0.17,
     detail:
-      "物美学五店在学五公寓地下一层。由南侧偏东的入口沿楼梯下到 B1，向西进入货架间的通道。",
+      "商业走廊东端右转上楼，即到南侧偏东的地面出口。这处楼梯也可下半层去物美。",
     source: "https://www.buaa.edu.cn/info/1065/1759.htm",
   },
   {
+    id: "five-market-hall",
+    name: "学五地下商业走廊",
+    category: "生活区 · 商业街",
+    point: fiveMarketHallView,
+    floor: fiveMarketFloor,
+    explicitCamera: "eye",
+    heading: marketYaw - Math.PI / 2,
+    pitch: 0.27,
+    detail: "向东依次经过右侧打印店、左侧洗衣房，右侧手机维修、左侧花店，右侧文具日用、左侧零食店。尽头左侧通往物美，右转上楼出地面。",
+  },
+  {
+    id: "five-market-north",
+    name: "学五地下商业街 · 航味星语侧入口",
+    category: "生活区 · 商业街",
+    aliases: "航味星语 打印店 洗衣房 西北入口",
+    point: fiveNorthMarketEntrance.outside,
+    heading: marketYaw + Math.PI,
+    explicitCamera: "eye",
+    pitch: 0.18,
+    detail: "从航味星语斜对面的下行楼梯下半层，左转进走廊。最先遇到的是右手边的打印店和左手边的洗衣房。",
+  },
+  {
     id: "five-market-aisle",
-    name: "学五物美 · 地下一层",
+    name: "学五物美 · 半地下层",
     category: "生活区 · 超市",
     point: fiveAisle,
-    floor: -3.15,
+    floor: fiveMarketFloor,
     camera: "eye",
     heading: 1.585,
     pitch: 0.28,
     distance: 2,
     detail:
-      "地下一层公共通道按地图中的东西向步行线绘制。可从东侧台阶原路回到宿舍楼南侧。货架陈列按场景估算。",
+      "店内地面低于街面约半层。超市门洞与双出口商业走廊相通。",
     source: "https://www.buaa.edu.cn/info/1065/1759.htm",
   },
   {
@@ -447,8 +550,28 @@ export const neighborhoodViews = [
   },
 ];
 
-// Standing points outside each threshold. Keep the camera on public walkable ground.
+const toiletAcross518 = fiveFacilities.find(({ id }) => id === "toilet-518");
+const washroom = fiveFacilities.find(({ id }) => id === "inner-wash");
+
+// Standing points use the same walkable surfaces as the in-scene controls.
 export const closeViews = {
+  265006591: [
+    { label: "校园东路 · 看知行楼前庭", point: [608.15, 447.7], heading: 1.46, pitch: 0.55 },
+    { label: "前庭 · 看北楼蓝色竖窗和架空格栅", point: [592.1, 449.05],
+      floor: zhixingFloor(592.1, 449.05), heading: 0.24, pitch: 0.69 },
+    { label: "北楼西侧 · 学生服务大厅门口", ...zhixingDoorView },
+  ],
+  "five-room": [
+    { label: "五楼 · 从 518 门口看对面厕所", point: fiveRoom518View,
+      floor: fiveResidenceHeight(5), heading: fiveYaw, pitch: 0.30 },
+    { label: "五楼 · 518 宿舍与阳台", point: fiveWorld(fiveRoom518.center, fiveRoom518.near + 0.24),
+      floor: fiveResidenceHeight(5), heading: fiveRoomHeading, pitch: 0.28 },
+    { label: "南侧 · 看各层阳台与室内", point: fiveWorld(15, 32), heading: fiveYaw, pitch: 0.58 },
+    { label: "五楼 · 518 对面厕所", point: fiveWorld(toiletAcross518.u + 0.08, toiletAcross518.area.far - 0.01),
+      floor: fiveResidenceHeight(5), heading: fiveYaw, pitch: 0.13 },
+    { label: "五楼 · 洗漱间", point: fiveWorld(washroom.area.right - 0.16, washroom.v),
+      floor: fiveResidenceHeight(5), heading: fiveYaw + Math.PI / 2, pitch: 0.20 },
+  ],
   741501052: [
     {
       label: "南面看四层主楼",
@@ -609,7 +732,7 @@ export const closeViews = {
   bakery: [
     {
       label: "街巷看门头",
-      point: [565.4, 532.8],
+      point: bakeryPoint,
       heading: -0.015,
       pitch: 0.39,
     },
@@ -619,6 +742,14 @@ export const closeViews = {
       point: [570.1, 527.3],
       heading: -0.03,
       pitch: 0.25,
+    },
+  ],
+  "five-market-north": [
+    {
+      label: "从航味星语看地下街入口",
+      point: bakeryPoint,
+      heading: Math.atan2(bakeryPoint[0] - marketEntryX, bakeryPoint[1] - marketEntryZ),
+      pitch: 0.17,
     },
   ],
   1368385730: [

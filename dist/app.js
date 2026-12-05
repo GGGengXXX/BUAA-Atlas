@@ -5,6 +5,7 @@ import { heightEvidence } from "./height-evidence.js";
 import { stops, buildings } from "./geography.js";
 import { isWalkable } from "./walk-network.js";
 import { startMap } from "./map.js";
+import { elevatorAt, fiveFloorCount, fiveResidenceHeight, fiveStairs, fiveYaw } from "./student-five-plan.js";
 // Use published heights first, then the model scaled to the documented storeys.
 for (const b of buildings) {
   const source = heightEvidence[b.id];
@@ -102,7 +103,7 @@ function visit(id, index) {
   if (!view && !stopsById.has(id) && building) view = buildingView(building);
   if (!view && !stopsById.has(id)) return false;
   const shot = closeViews[id]?.[index];
-  if (shot && view) view = { ...view, ...shot, shotCamera: "eye" };
+  if (shot && view) view = { ...view, ...shot, explicitCamera: "eye" };
   move(
     id,
     view,
@@ -124,6 +125,7 @@ function visitPoint(point) {
 }
 function openMap() {
   if (dialog.open) return;
+  explorer.stopWalking();
   $("#travel-map").replaceChildren();
   $("#map-message").textContent = "";
   dialog.showModal();
@@ -147,9 +149,100 @@ dialog.addEventListener("keydown", (e) => {
 $("#layers").onclick = () => {
   $("#layer-menu").hidden = !$("#layer-menu").hidden;
 };
+const lift = $("#five-lift"), liftOpen = $("#five-lift-open");
+const liftStatus = $("#five-lift-status"), liftDisplay = $("#five-lift-level");
+const liftClose = $("#five-lift-close");
+const chair = $("#five-chair"), bed = $("#five-bed"), rise = $("#five-rise");
+const riseLabel = rise.querySelector("span");
+let rideTimer = 0;
+
+function visitElevator(level) {
+  move("five-elevator", { ...viewsById.get("five-elevator"), floor: fiveResidenceHeight(level) },
+    "#walk=five-elevator" + (level === 1 ? "" : "&floor=" + level));
+}
+function visitStair(stair, level) {
+  move("five-stair", {
+    name: `5公寓 · ${stair.label}`, point: stair.point, floor: fiveResidenceHeight(level),
+    explicitCamera: "eye", heading: fiveYaw, pitch: 0.28,
+  }, `#walk=five-stair&stair=${stair.id}&floor=${level}`);
+}
+function updateLiftPanel(current) {
+  liftDisplay.textContent = current + "F";
+  for (const button of liftButtons) {
+    const here = Number(button.value) === current;
+    button.disabled = here || Boolean(rideTimer);
+    if (here) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
+}
+function openLift() {
+  if (explorer.mode !== "walk" || document.querySelector("dialog[open]")) return;
+  const current = elevatorAt(...explorer.playerPosition());
+  if (!current) return;
+  explorer.stopWalking();
+  liftStatus.textContent = "选择楼层";
+  updateLiftPanel(current);
+  lift.showModal();
+}
+const liftButtons = Array.from({ length: fiveFloorCount }, (_, i) => {
+  const level = i + 1, button = document.createElement("button");
+  button.type = "button";
+  button.textContent = level + "F";
+  button.value = level;
+  button.setAttribute("aria-label", level + " 层");
+  button.onclick = () => {
+    const current = elevatorAt(...explorer.playerPosition());
+    if (rideTimer || !current || current === level) return;
+    liftStatus.textContent = "前往 " + level + " 层";
+    lift.classList.add("is-riding");
+    liftClose.disabled = true;
+    rideTimer = setTimeout(() => {
+      finishLift();
+      visitElevator(level);
+      notify("已到 " + level + " 层");
+    }, 430 + Math.abs(level - current) * 110);
+    updateLiftPanel(current);
+  };
+  $("#five-lift-floors").append(button);
+  return button;
+});
+function finishLift() {
+  clearTimeout(rideTimer);
+  rideTimer = 0;
+  lift.classList.remove("is-riding");
+  liftClose.disabled = false;
+  if (lift.open) lift.close();
+}
+liftOpen.onclick = openLift;
+liftClose.onclick = () => lift.close();
+lift.addEventListener("cancel", (event) => {
+  if (rideTimer) event.preventDefault();
+});
+function useFurniture(kind) {
+  if (explorer.mode !== "walk" || document.querySelector("dialog[open]")) return;
+  if (explorer.useFurniture(kind)) $("#map").focus({ preventScroll: true });
+}
+chair.onclick = () => useFurniture("sit");
+bed.onclick = () => useFurniture("sleep");
+rise.onclick = () => useFurniture("stand");
+window.addEventListener("keydown", (event) => {
+  if (event.repeat || event.defaultPrevented || event.target.isContentEditable ||
+      ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
+  const key = event.key.toLowerCase();
+  if (key === "f" && !liftOpen.hidden) openLift();
+  else if ((key === "f" || key === "escape") && !rise.hidden) useFurniture("stand");
+  else if (key === "f" && !chair.hidden) useFurniture("sit");
+  else if (key === "r" && !bed.hidden) useFurniture("sleep");
+});
 const explorer = startMap({
   skins,
   openTravel: openMap,
+  onWalkPosition: ({ x, z, floor, rest, canRest }) => {
+    liftOpen.hidden = !elevatorAt(x, z, floor);
+    chair.hidden = bed.hidden = !canRest;
+    rise.hidden = !rest;
+    if (rest) riseLabel.textContent = rest.kind === "sleep" ? "起床" : "起身";
+  },
   openExtra: visit,
   select: visit,
   inspect: (b) => visit(b.id),
@@ -157,7 +250,22 @@ const explorer = startMap({
   status: (t) => ($("#state").textContent = t + " · 学院路校区"),
 });
 function visitLink() {
+  if (lift.open) finishLift();
   const params = new URLSearchParams(location.hash.slice(1));
+  const storey = Number(params.get("floor"));
+  if (Number.isInteger(storey) && storey >= 1 && storey <= fiveFloorCount) {
+    if (params.get("walk") === "five-elevator") {
+      visitElevator(storey);
+      return;
+    }
+    if (params.get("walk") === "five-stair") {
+      const stair = fiveStairs.find(({ id }) => id === params.get("stair"));
+      if (stair) {
+        visitStair(stair, storey);
+        return;
+      }
+    }
+  }
   const coords = params.get("point");
   if (
     coords &&

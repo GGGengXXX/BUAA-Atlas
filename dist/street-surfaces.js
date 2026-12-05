@@ -1,60 +1,62 @@
 import { northPlazaRoadIds } from "./north-plaza.js";
 import { trimGroundRibbons } from "./campus-floor.js";
+import { courtFenceGates } from "./court-fences.js";
 import { campusWalkingRoads as roads } from "./main-passages.js";
+import { paving, pavingTexture, roadEdgeWidth } from "./paving.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings } from "./geography.js";
 
-function surfaceTexture(kind, renderer) {
-  const canvas = document.createElement("canvas"),
-    size = 256;
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d"),
-    img = ctx.createImageData(size, size);
-  let seed = 9471;
-  const random = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const base =
-    kind === "asphalt"
-      ? [129, 131, 126]
-      : kind === "edge"
-        ? [174, 174, 162]
-        : [188, 182, 164];
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (random() - 0.5) * (kind === "asphalt" ? 32 : 18);
-    for (let j = 0; j < 3; j++) img.data[i + j] = base[j] + n;
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  if (kind !== "asphalt") {
-    const h = 32,
-      w = 64;
-    for (let j = 0; j <= Math.ceil(size / h); j++)
-      for (let i = -1; i <= size / w; i++) {
-        const x = i * w + ((j % 2) * w) / 2,
-          y = j * h;
-        ctx.fillStyle = "rgba(60,59,51," + (0.02 + random() * 0.055) + ")";
-        ctx.fillRect(x, y, w, 32);
-        ctx.fillStyle = "rgba(74,74,64,.30)";
-        ctx.fillRect(x, y, 1.4, 32);
-        ctx.fillRect(x, y, w, 1.4);
-        ctx.fillStyle = "rgba(234,231,211,.38)";
-        ctx.fillRect(x + 1.6, y + 1.6, w - 2, 1);
-      }
-  }
-  const t = new T.CanvasTexture(canvas);
-  t.colorSpace = T.SRGBColorSpace;
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  return t;
-}
-// Layers share world-aligned UVs at bends and intersections. Survey widths are in metres.
+const surfaces = {
+  apron: { type: "sidewalk", depth: 0 },
+  sidewalk: { type: "sidewalk", depth: -1 },
+  curb: { color: "#aaa597", depth: -2 },
+  path: { type: "path", depth: -2 },
+  asphalt: { type: "asphalt", depth: -3 },
+  stripe: { color: "#d6d4c6", depth: -4 },
+  brick: { type: "brick", depth: -2 },
+  gate: { type: "gate", depth: -5 },
+};
+const groundAngle = -0.033;
+const gateAngle = Math.PI / 4 - 0.036;
+
+// Layers share world-aligned UVs at bends and intersections. Road widths are in metres.
 export function addStreetSurfaces(scene, renderer) {
   const buckets = new Map();
+  const groundRoads = roads.filter((road) => !northPlazaRoadIds.has(road.id));
+  const junctions = new Map();
+  for (const road of groundRoads) {
+    if (road.kind === "path") continue;
+    for (let i = 1; i < road.points.length; i++) {
+      const a = road.points[i - 1], b = road.points[i];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      for (const point of [a, b]) {
+        const key = point.join(",");
+        if (!junctions.has(key)) junctions.set(key, []);
+        junctions.get(key).push({ x: dx / len, z: dz / len, width: road.width });
+      }
+    }
+  }
+  function clearance(point, dx, dz) {
+    let distance = 0;
+    for (const direction of junctions.get(point.join(",")) ?? []) {
+      const crossing = Math.abs(dx * direction.z - dz * direction.x);
+      if (crossing > 0.66) distance = Math.max(distance, direction.width / 2 + 1);
+    }
+    return distance;
+  }
   function vertex(key, x, y, z) {
-    if (!buckets.has(key)) buckets.set(key, { p: [], uv: [] });
+    if (!buckets.has(key)) {
+      const repeat = paving[surfaces[key].type]?.repeat ?? 1;
+      const angle = key === "gate" ? gateAngle : groundAngle;
+      buckets.set(key, {
+        p: [], uv: [], c: Math.cos(angle) / repeat, s: Math.sin(angle) / repeat,
+      });
+    }
     const b = buckets.get(key);
     b.p.push(x, y, z);
-    b.uv.push(x / 3.2, -z / 3.2);
+    b.uv.push(b.c * x + b.s * z, b.s * x - b.c * z);
   }
   function strip(key, a, b, width, y) {
     const dx = b[0] - a[0],
@@ -113,12 +115,19 @@ export function addStreetSurfaces(scene, renderer) {
     [[329, 161], [357, 160], 6],
   ])
     strip("apron", a, b, w, -0.05);
-  for (const r of roads) {
-    if (northPlazaRoadIds.has(r.id)) continue;
+  // Old East Gate apron. Keep it inside the existing road/entrance geometry.
+  strip("gate", [1056.1, 262.5], [1069.7, 262.01], 29.4, 0.006);
+  // Red-brick apron between the south-road sidewalk and the sports entrances.
+  strip("brick", [549, 609.9], [598, 608.1], 25, -0.018);
+  const northGate = courtFenceGates.find(({ id }) => id === "north");
+  const approach = northGate.point.map((edge, i) => edge + 2.6 * (northGate.outside[i] - edge));
+  strip("path", approach, northGate.point, northGate.width, -0.01);
+  for (const r of groundRoads) {
     const path = r.kind === "path",
       y = path ? -0.034 : -0.024;
-    ribbon("edge", r.points, r.width + (path ? 0.33 : 1.75), -0.045);
-    ribbon(path ? "paving" : "asphalt", r.points, r.width, y);
+    ribbon("sidewalk", r.points, r.width + roadEdgeWidth(r), -0.045);
+    if (!path) ribbon("curb", r.points, r.width + 0.3, -0.037);
+    ribbon(path ? "path" : "asphalt", r.points, r.width, y);
     if (r.kind !== "street" || r.width < 8) continue;
     let station = 0;
     for (let i = 1; i < r.points.length; i++) {
@@ -127,47 +136,53 @@ export function addStreetSurfaces(scene, renderer) {
         dx = b[0] - a[0],
         dz = b[1] - a[1],
         len = Math.hypot(dx, dz);
-      if (!len) continue;
+      if (len < 0.01) continue;
+      const nx = dx / len, nz = dz / len;
+      const lo = clearance(a, nx, nz), hi = len - clearance(b, nx, nz);
+      function paint(from, to, offset, width) {
+        if (to <= from) return;
+        strip(
+          "stripe",
+          [a[0] + nx * from - nz * offset, a[1] + nz * from + nx * offset],
+          [a[0] + nx * to - nz * offset, a[1] + nz * to + nx * offset],
+          width,
+          -0.012,
+        );
+      }
+      const verge = r.width / 2 - 0.26;
+      for (const offset of [-verge, verge]) paint(lo, hi, offset, 0.1);
       for (
         let mark = Math.ceil((station - 2.5) / 9) * 9;
         mark < station + len;
         mark += 9
       ) {
-        const lo = Math.max(0, mark - station),
-          hi = Math.min(len, mark + 2.5 - station);
-        if (hi <= lo) continue;
-        strip(
-          "stripe",
-          [a[0] + (dx * lo) / len, a[1] + (dz * lo) / len],
-          [a[0] + (dx * hi) / len, a[1] + (dz * hi) / len],
+        paint(
+          Math.max(lo, mark - station),
+          Math.min(hi, mark + 2.5 - station),
+          0,
           0.12,
-          -0.012,
         );
       }
       station += len;
     }
   }
+  const maps = new Map();
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   for (const [key, { p, uv }] of buckets) {
+    const { type, color, depth } = surfaces[key];
+    if (type && !maps.has(type)) maps.set(type, pavingTexture(type, anisotropy));
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     const m = new T.MeshLambertMaterial({
       side: T.DoubleSide,
-      ...(key === "stripe"
-        ? { color: "#d9d6bf" }
-        : { map: surfaceTexture(key, renderer) }),
+      ...(type ? { map: maps.get(type) } : { color }),
     });
     // Depth bias preserves the metre-scale surface order in the distant orthographic view.
     m.polygonOffset = true;
     m.polygonOffsetFactor = -1;
-    m.polygonOffsetUnits = {
-      apron: 0,
-      edge: -1,
-      paving: -2,
-      asphalt: -3,
-      stripe: -4,
-    }[key];
+    m.polygonOffsetUnits = depth;
     trimGroundRibbons(m);
     const mesh = new T.Mesh(g, m);
     mesh.receiveShadow = true;
