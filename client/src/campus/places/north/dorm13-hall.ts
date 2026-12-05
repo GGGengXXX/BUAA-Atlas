@@ -1,3 +1,4 @@
+import { cars, depth } from "./dorm13-lift.ts";
 import * as T from "three";
 import {
   rooms,
@@ -157,6 +158,7 @@ export function buildDorm13() {
       rs
         .flatMap(([a, b]) => [a, b])
         .concat(
+          ...liftDoors.flatMap((x) => [x - 0.78, x + 0.78]),
           441.45,
           456.15,
           475.99,
@@ -212,6 +214,8 @@ export function buildDorm13() {
             continue;
           if (f === 1 && v === 187.8 && halls.some((t) => Math.abs(x - t) < 3))
             continue;
+          if (v === liftWall && liftDoors.some((t) => Math.abs(t - x) < 0.78))
+            continue;
           box(x, y + 1.59, v, w, 3.18, 0.09, cream);
           box(x, y + 0.09, v - side * 0.05, w, 0.15, 0.035, 0xb7aa95);
         }
@@ -225,34 +229,10 @@ export function buildDorm13() {
     // 东厅左侧两台电梯沿东西方向并排，门面朝南（+z），与寝室门相对。
     const z = liftWall;
     for (const x of liftDoors) {
-      box(x, y + 1.22, z + 0.065, 1.92, 2.44, 0.065, 0x4b5158);
-      box(x, y + 1.14, z + 0.104, 1.55, 2.28, 0.022, 0x262d33);
-      for (const side of [-1, 1]) {
-        box(x + side * 0.386, y + 1.13, z + 0.12, 0.758, 2.22, 0.024, 0xb0b7bc);
-        for (let k = 0; k < 12; k++) {
-          const shade =
-            0x999fa5 +
-            Math.round(19 + 15 * Math.cos(k * 0.53 + side)) * 0x010101;
-          box(
-            x + side * (0.038 + k * 0.063),
-            y + 1.13,
-            z + 0.133,
-            0.063,
-            2.21,
-            0.002,
-            shade,
-          );
-        }
-        box(
-          x + side * 0.741,
-          y + 1.13,
-          z + 0.134,
-          0.018,
-          2.22,
-          0.006,
-          0xd8dddf,
-        );
-      }
+      for (const side of [-1, 1])
+        box(x + side * 0.86, y + 1.2, z + 0.055, 0.18, 2.4, 0.09, metal);
+      box(x, y + 2.34, z + 0.055, 1.55, 0.16, 0.09, metal);
+      box(x, y + 2.76, z, 1.56, 0.85, 0.09, cream);
       box(x, y + 0.025, z + 0.16, 1.58, 0.025, 0.23, metal);
       box(x, y + 2.6, z + 0.09, 0.54, 0.23, 0.09, 0x263240);
       panel(x, y + 2.6, z + 0.14, 0.46, 0.19, "sign", f + 1 + "F");
@@ -431,5 +411,89 @@ export function buildDorm13() {
     mesh.setColorAt(i, new T.Color(c));
   });
   group.add(mesh);
+  // 层门固定在各楼层，轿门和内饰随轿厢连续升降。门片缩入两侧门套。
+  const unit = new T.BoxGeometry();
+  const steel = new T.MeshLambertMaterial({ color: 0xb5c0c9 });
+  const leaves = new T.InstancedMesh(
+    unit,
+    steel,
+    2 * cars.length * (levels.length + 1),
+  );
+  leaves.userData.dynamic = true;
+  leaves.frustumCulled = false;
+  group.add(leaves);
+  const matrix = new T.Matrix4();
+  const cabins = cars.map((car, i) => {
+    const cab = new T.Group();
+    group.add(cab);
+    function part(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      color: number,
+    ) {
+      const m = new T.Mesh(
+        unit,
+        new T.MeshLambertMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.18,
+        }),
+      );
+      m.scale.set(w, h, d);
+      m.position.set(x, y, z);
+      cab.add(m);
+    }
+    part(0, -0.028, -depth / 2, 2.12, 0.08, depth, 0x65646a);
+    part(0, 2.43, -depth / 2, 2.12, 0.08, depth, cream);
+    part(0, 1.2, -depth, 2.12, 2.42, 0.06, 0xa7b1b7);
+    part(0, 1.01, -depth + 0.1, 1.97, 0.045, 0.05, metal);
+    part(0, 2.31, -0.06, 2.12, 0.26, 0.06, metal);
+    for (const side of [-1, 1]) {
+      part(side * 1.04, 1.2, -depth / 2, 0.06, 2.42, depth, 0xc3c9cc);
+      part(side * 0.94, 1, -depth / 2, 0.05, 0.04, 1.94, metal);
+      part(side * 0.91, 1.12, -0.055, 0.29, 2.24, 0.055, metal);
+      part(side * 0.48, 2.37, -1, 0.19, 0.035, 1.66, 0xfff7d6);
+      part(side * 0.49, 1.2, -depth + 0.035, 0.012, 2.4, 0.01, metal);
+    }
+    for (let k = 0; k < levels.length; k++)
+      part(-0.88, 1.15 + k * 0.092, -0.09, 0.058, 0.048, 0.012, 0xffce81);
+    const display = panel(0, 1.65, -depth + 0.05, 0.72, 0.36, "sign", "1F");
+    cab.add(display);
+    const front = panel(0, 2.29, -0.11, 0.42, 0.16, "sign", "1F", true);
+    cab.add(front);
+    cab.position.set(liftDoors[i], car.y, liftWall);
+    return { cab, display, front };
+  });
+  let previous = "";
+  group.userData.updateLifts = () => {
+    const key = cars.map((c) => [c.y, c.gap].join("/")).join(",");
+    if (key === previous) return;
+    previous = key;
+    let slot = 0;
+    cars.forEach((car, i) => {
+      const { cab, display, front } = cabins[i];
+      cab.position.y = car.y;
+      display.material = front.material = mats.get("sign" + car.level + "F")!;
+      function doors(y: number, z: number, gap: number) {
+        const w = Math.max(0.001, 0.774 * (1 - gap));
+        for (const side of [-1, 1])
+          leaves.setMatrixAt(
+            slot++,
+            matrix
+              .makeScale(w, 2.25, 0.036)
+              .setPosition(liftDoors[i] + side * (0.777 - w / 2), y + 1.13, z),
+          );
+      }
+      for (const y of levels)
+        doors(y, liftWall + 0.045, car.y === y ? car.gap : 0);
+      doors(car.y, liftWall - 0.052, car.gap);
+    });
+    leaves.instanceMatrix.needsUpdate = true;
+  };
+  group.userData.updateLifts();
   return group;
 }

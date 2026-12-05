@@ -976,11 +976,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence.show(1);
-      const indoors = residenceLevel || (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) ||
+      const indoors = s.inLift || residenceLevel || (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) ||
         inside13(s.x,s.z,surfaceY)||Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones(s.x, s.z);
+      if(hall13.visible)hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (inside13(s.x,s.z,surfaceY)||s.eye || (s.iso && indoors));
+        eye = !s.rest && (s.inLift||inside13(s.x,s.z,surfaceY)||s.eye || (s.iso && indoors));
       cutaway(iso && insideNewMainCourt(s.x, s.z));
       paintedRisers.visible = !iso || s.distance < 26;
       avatar.pose(s, surfaceY, floorAt);

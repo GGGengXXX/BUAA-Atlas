@@ -573,6 +573,7 @@ export function startMap({
     },
     setMode,
     stopWalking: walker.stop,
+    liftAction:walker.liftAction,
     useFurniture: walker.useFurniture,
     walkTrail: walker.walkTrail,
     playerPosition: walker.overview,

@@ -5,6 +5,7 @@ import { heightEvidence } from "./campus/data/height-evidence.js";
 import { stops, buildings } from "./campus/data/geography.js";
 import { isWalkable } from "./campus/engine/walk-network.js";
 import { startMap } from "./campus/engine/map.js";
+import {cars,nearestCar,cabinAt,liftWall} from "./campus/places/north/dorm13-lift.ts";
 import { liftAt13, levels as dorm13Levels } from "./campus/places/north/dorm13-plan.ts";
 import { elevatorAt, fiveFloorCount, fiveResidenceHeight, fiveStairs, fiveYaw } from "./campus/places/student-five/student-five-plan.js";
 import { interiorSpawn } from "./interiors/index.ts";
@@ -182,10 +183,37 @@ function updateLiftPanel(current) {
     else button.removeAttribute("aria-current");
   }
 }
+const exitLift=$("#dorm13-exit");
+exitLift.onclick=()=>{
+  const i=cabinAt(...explorer.playerPosition());
+  if(i>=0&&cars[i].phase==="open")explorer.liftAction(i,"exit");
+};
+function liftPrompt(x,z,floor,riding){
+  const inside=cabinAt(x,z,floor);
+  const landing=liftAt13(x,z,floor);
+  const i=riding>=0?riding:inside>=0?inside:nearestCar(x);
+  const car=cars[i];
+  const open=car.phase==="open"&&Math.abs(car.y-floor)<.03;
+  const boarding=inside>=0&&z<liftWall-.48;
+  exitLift.hidden=inside<0||!open;
+  liftOpen.hidden=riding<0&&inside<0&&!landing&&!elevatorAt(x,z,floor);
+  liftOpen.disabled=riding>=0||Boolean((landing||inside>=0)&&car.live);
+  let label="选择楼层";
+  if(riding>=0)label=car.phase==="closing"?"正在关门":car.phase==="opening"?"到站开门":car.level+"F · 前往 "+(dorm13Levels.indexOf(car.target)+1)+"F";
+  else if(!boarding&&(landing||inside>=0))label=car.live?"等待电梯 · "+car.level+"F":open?"走进电梯":"呼叫电梯";
+  if(liftOpen.firstChild.nodeValue!==label+" ")liftOpen.firstChild.nodeValue=label+" ";
+}
 function openLift() {
   if (explorer.mode !== "walk" || document.querySelector("dialog[open]")) return;
   const pos = explorer.playerPosition();
-  const dorm13 = liftAt13(...pos);
+  const inside=cabinAt(...pos);
+  const landing=liftAt13(...pos);
+  if((landing||inside>=0)&&(inside<0||pos[1]>=liftWall-.48)){
+    const i=nearestCar(pos[0]),car=cars[i];
+    if(!car.live)explorer.liftAction(i,car.phase==="open"&&Math.abs(car.y-pos[2])<.03?"enter":"call",landing);
+    return;
+  }
+  const dorm13=inside>=0&&cars[inside].phase==="open"?cars[inside].level:0;
   const current = dorm13 || elevatorAt(...pos);
   if (!current) return;
   lift.querySelector(".five-lift-head span").textContent = dorm13 ? "13 公寓 · 东厅" : "5 公寓";
@@ -203,17 +231,21 @@ const liftButtons = Array.from({ length: Math.max(fiveFloorCount, dorm13Levels.l
   button.setAttribute("aria-label", level + " 层");
   button.onclick = () => {
     const pos = explorer.playerPosition();
-    const dorm13 = liftAt13(...pos);
-    if (dorm13 && level>dorm13Levels.length) return;
-    const current = dorm13 || elevatorAt(...pos);
+    const i=cabinAt(...pos);
+    if(i>=0){
+      if(pos[1]>=liftWall-.48||cars[i].phase!=="open"||level===cars[i].level)return;
+      finishLift();
+      explorer.liftAction(i,"ride",level);
+      return;
+    }
+    const current = elevatorAt(...pos);
     if (rideTimer || !current || current === level) return;
     liftStatus.textContent = "前往 " + level + " 层";
     lift.classList.add("is-riding");
     liftClose.disabled = true;
     rideTimer = setTimeout(() => {
       finishLift();
-      if (dorm13) visitDorm13Lift(level);
-      else visitElevator(level);
+      visitElevator(level);
       notify("已到 " + level + " 层");
     }, 430 + Math.abs(level - current) * 110);
     updateLiftPanel(current);
@@ -244,7 +276,7 @@ window.addEventListener("keydown", (event) => {
   if (event.repeat || event.defaultPrevented || event.target.isContentEditable ||
       ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
-  if (key === "f" && !liftOpen.hidden) openLift();
+  if (key === "f" && !liftOpen.hidden && !liftOpen.disabled) openLift();
   else if ((key === "f" || key === "escape") && !rise.hidden) useFurniture("stand");
   else if (key === "f" && !chair.hidden) useFurniture("sit");
   else if (key === "r" && !bed.hidden) useFurniture("sleep");
@@ -252,10 +284,10 @@ window.addEventListener("keydown", (event) => {
 const explorer = startMap({
   skins,
   openTravel: openMap,
-  onWalkPosition: ({ x, z, floor, rest, canRest, avatarYaw, motion }) => {
+  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion }) => {
     session().report({ scene: "campus", x, z, y: floor, heading: avatarYaw ?? 0,
       anim: motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle" });
-    liftOpen.hidden = !liftAt13(x,z,floor) && !elevatorAt(x, z, floor);
+    liftPrompt(x,z,floor,riding);
     chair.hidden = bed.hidden = !canRest;
     rise.hidden = !rest;
     if (rest) riseLabel.textContent = rest.kind === "sleep" ? "起床" : "起身";

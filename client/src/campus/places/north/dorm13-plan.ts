@@ -2,13 +2,11 @@
  * 与专属立面共用校园米坐标，三层起跨门洞连通，四至七层暂沿用三层布局，待现场核对。 */
 export type Point = [number, number];
 export const verified = false;
-export const H = 3.3;
-export const levels = Array.from({ length: 7 }, (_, f) => f * H);
+import { H, levels, liftWall, liftDoors, cabinFloor } from "./dorm13-lift.ts";
+export { H, levels, liftWall, liftDoors };
 export const halls = [416, 479];
 export const spines = [401, 495];
 // 从庭院向南进东厅，左手为东，梯门朝南，与朝北的寝室门相对。两台并列，候梯厅尺寸按现场示意图估算。
-export const liftWall = 185.4;
-export const liftDoors = [483.6, 486];
 export const liftPoint: Point = [484.8, liftWall + 3.2];
 export function liftAt13(x: number, z: number, y: number) {
   const f = levels.findIndex((h) => Math.abs(h - y) < 0.15);
@@ -68,6 +66,9 @@ export function flat(x: number, z: number, f: number) {
 }
 export function surface(x: number, z: number, y: number): number | null {
   if (y < -0.45 || x < 392 || x > 506 || z < 165 || z > 194) return null;
+  if (cabinFloor(x, z, y)) return y;
+  if (z >= liftWall && z < liftWall + 0.18 && x >= 482 && x <= 487.6)
+    return null;
   for (const s of stairs)
     if (Math.abs(x - s.x) < 0.86 && z > 185.1 && z < 189.8) {
       const h = H * (s.f + riseAt(z));
@@ -97,6 +98,7 @@ const nodes: Node[] = [];
 for (const [f, y] of levels.entries()) {
   for (const x of spines)
     for (const z of [177, 184, 191]) if (flat(x, z, f)) nodes.push([[x, z], y]);
+  for (const x of liftDoors) nodes.push([[x, liftWall + 0.55], y]);
   nodes.push([liftPoint, y], [[liftPoint[0], 191], y]);
   for (const x of halls) nodes.push([[x, 191], y]);
 }

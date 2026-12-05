@@ -1,3 +1,8 @@
+import {
+  cars,
+  Lift,
+  cabinAt,
+} from "../client/src/campus/places/north/dorm13-lift.ts";
 import assert from "node:assert/strict";
 import { walkingHeight } from "../client/src/campus/engine/walking-height.js";
 import {
@@ -161,5 +166,54 @@ test("四至七层暂按三层布局，两翼楼梯可逐层往返且七层封�
     assert.equal(walkFloors(p, p, 0, top).y, top);
     assert.equal(walkFloors(p, p, top, 0).y, 0);
     assert.equal(inside13(x, 191, 23.1), false);
+  }
+});
+
+test("双梯独立呼叫，门全开才能步入，关门后升降，到站后从原轿厢走出", () => {
+  for (const [i, car] of cars.entries()) {
+    const x = liftDoors[i],
+      outside = [x, liftWall + 1],
+      inside = [x, liftWall - 1.36];
+    try {
+      assert.equal(car.call(8), false);
+      assert.equal(car.call(7, true), false);
+      assert.equal(canWalkSegment(outside, inside, 0), false);
+      assert.ok(car.call(1));
+      car.tick(0.4);
+      assert.ok(car.gap > 0 && car.gap < 1);
+      assert.equal(canWalkSegment(outside, inside, 0), false);
+      car.tick(0.5);
+      assert.ok(canWalkSegment(outside, inside, 0));
+      assert.ok(routeBetween(liftPoint, inside, 0, 0));
+      assert.equal(cabinAt(...inside, 0), i);
+      assert.equal(canWalkSegment(outside, inside, levels[1]), false);
+      assert.ok(car.call(7, true));
+      car.tick(0.4);
+      assert.equal(car.y, 0);
+      assert.equal(car.call(2), false);
+      assert.equal(canWalkSegment(inside, outside, 0), false);
+      car.tick(0.5);
+      car.tick(1);
+      assert.ok(car.y > 0 && car.y < levels[6]);
+      assert.equal(car.gap, 0);
+      assert.equal(cars[1 - i].y, 0);
+      car.tick(6);
+      assert.equal(car.y, levels[6]);
+      assert.equal(car.phase, "opening");
+      car.tick(1);
+      assert.equal(car.passenger, false);
+      assert.ok(canWalkSegment(inside, outside, levels[6]));
+      car.close();
+      car.tick(1);
+      assert.equal(car.phase, "idle");
+      assert.ok(car.call(2));
+      car.tick(1);
+      car.tick(6);
+      car.tick(1);
+      assert.equal(car.level, 2);
+      assert.ok(canWalkSegment(outside, inside, levels[1]));
+    } finally {
+      cars[i] = new Lift();
+    }
   }
 });
