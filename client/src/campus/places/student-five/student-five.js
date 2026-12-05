@@ -11,6 +11,7 @@ import {
   marketRisers,
   marketShell,
   marketYaw,
+  northMarketPavingEnd,
 } from "./student-five-market-plan.js";
 
 export function addStudentFive(scene) {
@@ -27,6 +28,7 @@ export function addStudentFive(scene) {
   }
   const stone = "#9eaeb6",
     metal = "#435e6d",
+    concrete = "#c8c7b7",
     foundation = lower - 0.21;
   function buildStair(entrance) {
     const { u, top, bottom, step, half } = entrance;
@@ -34,7 +36,10 @@ export function addStudentFive(scene) {
     for (const [k, level] of fiveMarketLevels.entries()) {
       const v = top + (k + 0.5) * step;
       box(u, (level + foundation) / 2, v, width, level - foundation, Math.abs(step), stone);
-      box(u, level + 0.008, v - step * 0.43, width - 0.05, 0.023, 0.036, metal);
+      const nose = v - step * 0.43;
+      box(u, level + 0.008, nose, width - 0.05, 0.023, 0.036, metal);
+      box(u, level + 0.004, nose + Math.sign(step) * 0.045,
+        width - 0.13, 0.009, 0.018, "#d3d7cf");
     }
     const railSpan = Math.abs(step) * (marketRisers - 1);
     const drop = fiveMarketLevels[0] - lower;
@@ -54,15 +59,46 @@ export function addStudentFive(scene) {
   box(0, (shaftCeiling + ceiling) / 2, marketShell.near, 2.64, shaftCeiling - ceiling, 0.15, stone);
   for (const side of [-1, 1]) {
     box(side * 1.28, (2.65 + lower) / 2, marketShell.near / 2, 0.14, 2.65 - lower, marketShell.near, stone);
-    box(side * 1.38, 1.28, 0.05, 0.20, 2.60, 0.46, metal);
+    const mullion = side * 1.41;
+    box(mullion, 1.28, 0.05, 0.27, 2.60, 0.52, concrete);
+    box(mullion, 0.19, 0.05, 0.29, 0.42, 0.54, metal);
+    box(mullion, 1.47, -0.218, 0.046, 2.12, 0.018, "#7f9daa");
   }
-  box(0, 2.87, 0.15, 3.18, 0.54, 0.56, "#28465c");
+  box(0, 2.90, 0.15, 3.38, 0.60, 0.67, "#203e56");
+  box(0, 3.217, 0.15, 3.43, 0.043, 0.71, concrete);
+  box(0, 2.608, 0.15, 3.03, 0.082, 0.58, concrete);
+  box(0, 2.584, 0.10, 2.34, 0.042, 0.15, "#fff1d3");
+  // 南侧墙脚为通风百叶留出实心窗间墙，百叶不覆盖阳台开口。
+  for (const u of [-5.12, -3.57]) {
+    box(u, 0.86, -0.075, 1.08, 0.56, 0.08, concrete);
+    box(u, 0.86, -0.124, 0.91, 0.39, 0.036, "#52656d");
+    for (let i = 0; i < 6; i++)
+      box(u, 0.699 + i * 0.063, -0.149, 0.91, 0.026, 0.043, "#acb5b1");
+    box(u, 0.585, -0.116, 1.15, 0.061, 0.17, stone);
+  }
+
+  // 铺装在街面，止于首级台阶。按现有路缘与楼梯位置估算长度。
+  const pavingStart = north.top + 0.035;
+  const pavingLength = northMarketPavingEnd - pavingStart;
+  const rows = 15, width = north.half / 2, depth = pavingLength / rows;
+  const pavers = ["#bec0b4", "#c9c8ba", "#b7bdb3"];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < 4; col++) {
+      box(north.u + (col - 1.5) * width, 0.007, pavingStart + (row + 0.5) * depth,
+        width - 0.014, 0.020, depth - 0.014, pavers[(row * 7 + col * 5) % pavers.length]);
+    }
+  }
+  for (let i = 0; i < 16; i++)
+    box(north.u + (i - 7.5) * 0.146, 0.025, pavingStart + 0.29,
+      0.065, 0.011, 0.31, "#bb9b59");
   for (const guard of marketNorthGuards) {
     box((guard.left + guard.right) / 2, (0.74 + lower) / 2,
       (guard.near + guard.far) / 2, guard.right - guard.left, 0.74 - lower,
       guard.far - guard.near, stone);
     box((guard.left + guard.right) / 2, 0.759, (guard.near + guard.far) / 2,
       guard.right - guard.left + 0.07, 0.06, guard.far - guard.near, metal);
+    for (const v of [15.25, 16.38, 17.51])
+      box((guard.left + guard.right) / 2, 0.705, v, 0.194, 0.055, 0.025, "#768c93");
   }
   const shellW = marketShell.right - marketShell.left;
   const shellD = marketShell.far - marketShell.near;
@@ -137,24 +173,22 @@ export function addStudentFive(scene) {
   }));
   function panelTexture(overhead) {
     const map = painted(256, 256, (g, w, h) => {
-      g.fillStyle = overhead ? "#d2d8d7" : "#b8c4bc";
+      g.fillStyle = overhead ? "#abaea7" : "#979b90";
       g.fillRect(0, 0, w, h);
       for (let j = 0; j < 4; j++)
         for (let k = 0; k < 4; k++) {
-          let l = (overhead ? 220 : 193) + ((j * 7 + k * 3) % 9);
+          const l = (overhead ? 215 : 181) + ((j * 7 + k * 3) % 9);
           g.fillStyle =
-            "rgb(" + l + "," + (l + 1) + "," + (l + (overhead ? 4 : -1)) + ")";
+            `rgb(${l + 5}, ${l + 4}, ${l})`;
           g.fillRect(k * 64 + 1, j * 64 + 1, 62, 62);
           if (!overhead) {
             g.fillStyle = "rgba(255,255,243,.20)";
             g.fillRect(k * 64 + 3, j * 64 + 2, 58, 2);
           }
         }
-      if (overhead) {
-        g.fillStyle = "#878e89";
-        g.fillRect(95, 67, 65, 119);
-        g.fillStyle = "#fffae8";
-        g.fillRect(98, 69, 59, 115);
+      if (!overhead) for (let i = 0; i < 430; i++) {
+        g.fillStyle = i % 2 ? "#faf1da38" : "#50564d24";
+        g.fillRect((i * 47 + Math.floor(i / 23) * 31) % w, (i * 97) % h, 1 + (i % 3), 1);
       }
     });
     map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -271,23 +305,25 @@ export function addStudentFive(scene) {
   });
   mesh.receiveShadow = mesh.castShadow = true;
   group.add(mesh);
-  const tex = document.createElement("canvas");
-  tex.width = 768;
-  tex.height = 112;
-  const g = tex.getContext("2d");
-  g.fillStyle = "#244e6a";
-  g.fillRect(0, 0, 768, 112);
-  g.font = 'bold 61px "PingFang SC", "Microsoft YaHei",sans-serif';
-  g.fillStyle = "#fff9df";
-  g.textAlign = "center";
-  g.fillText("学五地下商业街  ↓", 384, 81);
-  const map = new T.CanvasTexture(tex);
-  map.colorSpace = T.SRGBColorSpace;
+  const map = painted(768, 140, (g, w, h) => {
+    g.fillStyle = "#254b67";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#a7bfd0";
+    g.lineWidth = 3;
+    g.strokeRect(14, 11, w - 28, h - 22);
+    g.fillStyle = "#fff4d8";
+    g.font = '700 55px "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText("学五物美", 106, 74);
+    g.font = '600 27px "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText("超市 · 地下商业街", 108, 111);
+    g.font = "600 61px sans-serif";
+    g.fillText("↓", 578, 92);
+  });
   const sign = new T.Mesh(
-    new T.PlaneGeometry(3.13, 0.49),
+    new T.PlaneGeometry(3.24, 0.54),
     new T.MeshBasicMaterial({ map }),
   );
-  sign.position.set(0, 2.87, 0.16);
+  sign.position.set(0, 2.90, 0.188);
   group.add(sign);
 
   const westMap = painted(640, 140, (g, w, h) => {

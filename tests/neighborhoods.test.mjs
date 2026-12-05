@@ -19,7 +19,7 @@ import test from "node:test";
 import { buildings } from "../client/src/campus/data/geography.js";
 import { mappedDoors } from "../client/src/campus/data/entrances.js";
 import { buildingView } from "../client/src/campus/engine/building-entry.js";
-import { neighborhoodViews, closeViews } from "../client/src/campus/data/neighborhoods.js";
+import { neighborhoodViews, neighborhoodMapViews, closeViews } from "../client/src/campus/data/neighborhoods.js";
 import { northPlazaFloor, northPlazaViews } from "../client/src/campus/places/north/north-plaza.js";
 import {
   canWalkSegment,
@@ -111,6 +111,15 @@ test("Upper and lower doors share plan coordinates but require a staircase", () 
 });
 
 const place = (id) => neighborhoodViews.find((v) => v.id === id);
+test("学五地图只标出入口，室内观察点仍可访问", () => {
+  const fiveViews = ["190427809", "five-market-north", "1368385731",
+    "five-lobby", "five-elevator", "five-room", "five-market-hall", "five-market-aisle"];
+  for (const id of fiveViews) assert.ok(place(id), id);
+  assert.deepEqual(
+    neighborhoodMapViews.filter(({ id }) => fiveViews.includes(id)).map(({ id }) => id),
+    ["190427809", "1368385731", "five-market-north"],
+  );
+});
 test("Student 5's north landing and south market straddle street grade", () => {
   const north = place("190427809"), lobby = place("five-lobby");
   const south = place("1368385731"), store = place("five-market-aisle");
@@ -311,7 +320,7 @@ test("New Main's outside approach, cutaway and raised garden share a walkable ax
   )) {
     const parts = newMainTowerVolumes(tower);
     assert.deepEqual(parts[0].points, tower.points);
-    const upper = parts.find((p) => p.holes.length);
+    const upper = parts.find((p) => p.height === tower.height && p.holes.length);
     assert.equal(upper.height, tower.height);
     assert.equal(upper.wallFloors + parts[0].wallFloors, 11);
     assert.equal(upper.baseHeight, parts[0].height);

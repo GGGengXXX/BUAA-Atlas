@@ -1,8 +1,9 @@
 import * as T from "three";
 import { mappedDoors } from "../../data/entrances.js";
 
-// The three storeys are documented by the university. Facade heights and
-// fittings are reconstructed from its photographs of the completed building.
+// 北航资料记载地上三层。立面尺寸、攀岩墙与屋顶构架按东南角实景照片估计。
+// https://www.720yun.com/vr/b9ejzgwnvv6?s=15110305
+// https://m.thepaper.cn/newsDetail_forward_2567683
 // https://zwb.buaa.edu.cn/info/1308/3500.htm
 // https://www.buaa.edu.cn/info/1065/1757.htm
 // https://www.buaa.edu.cn/info/1065/1756.htm
@@ -11,11 +12,10 @@ const W = Math.hypot(59.4, 1.4),
   D = Math.hypot(51.9, 1.2);
 const yaw = Math.atan2(1.4, 59.4),
   PI = Math.PI;
-const wallColor = "#d7dcd9",
-  darkJoint = "#666e70",
-  mullion = "#465557";
-const painted = "#afb9b8",
-  darkGlass = "#516b72";
+const wallColor = "#dce2e7",
+  mullion = "#353f48";
+const painted = "#a6afb7",
+  darkGlass = "#3f535e";
 
 function canvasMap(w, h, draw) {
   const c = document.createElement("canvas");
@@ -29,21 +29,20 @@ function canvasMap(w, h, draw) {
 }
 
 function wallFinish() {
-  // Hairline reveals are cut into white aluminium panels, including the tall
-  // pilasters separating the strips of blue glass on the end elevations.
+  // 白色铝板之间有细水平缝，与窄竖窗的深色收边形成对比。
   const tex = canvasMap(128, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, "#eceeea");
-    grad.addColorStop(1, "#daddd8");
+    grad.addColorStop(0, "#eef1f4");
+    grad.addColorStop(1, "#dce2e8");
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 32) {
-      g.fillStyle = "#788181";
+      g.fillStyle = "#8a949e";
       g.fillRect(0, y, w, 1.45);
-      g.fillStyle = "#f4f5ef";
+      g.fillStyle = "#f7f8fa";
       g.fillRect(0, y + 1.45, w, 1.0);
     }
-    g.fillStyle = "#909998";
+    g.fillStyle = "#939fa9";
     g.fillRect(0, 0, 1.2, h);
   });
   return new T.MeshStandardMaterial({
@@ -57,10 +56,10 @@ function wallFinish() {
 function curtainFinish() {
   const tex = canvasMap(96, 256, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, w, h);
-    sky.addColorStop(0, "#94adb8");
-    sky.addColorStop(0.45, "#77929d");
-    sky.addColorStop(0.76, "#6b858a");
-    sky.addColorStop(1, "#566e6f");
+    sky.addColorStop(0, "#829eae");
+    sky.addColorStop(0.45, "#617e91");
+    sky.addColorStop(0.76, "#506978");
+    sky.addColorStop(1, "#3b4e5b");
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 5; i++) {
@@ -129,9 +128,9 @@ export function addNorthDining(scene) {
     metalness: 0.21,
   });
   const glass = new T.MeshStandardMaterial({
-    color: "#bdd6d3",
+    color: "#708a9a",
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.31,
     depthWrite: false,
     side: T.DoubleSide,
     roughness: 0.18,
@@ -211,20 +210,20 @@ export function addNorthDining(scene) {
   box(W / 2, 0.09, -D / 2, W, 0.18, D, "#a3a7a0");
   box(W / 2, slabTop, -D / 2, W, 0.31, D, wallColor);
   box(W / 2, roof - 0.13, -D / 2, W, 0.26, D, wallColor);
-  box(W / 2, roof + 0.015, -D / 2, W - 0.34, 0.035, D - 0.34, "#b4b8b2");
+  box(W / 2, roof + 0.015, -D / 2, W - 0.34, 0.035, D - 0.34, "#acb2b8");
   // Interior depth continues behind the shopfront. Staggered tables, white
   // ceiling services and wire pendant lamps are visible from the doors.
-  box(W / 2, 1.88, -D / 2, W - 16.0, 3.55, D - 15.6, "#dddcd0");
+  box(W / 2, 1.88, -D / 2, W - 16.0, 3.55, D - 15.6, "#666d6e");
   for (const f of faces) {
     const northFace = f === north;
-    const centers = doors.get(f);
-    // The school photographs show a long uninterrupted ground-floor glazing
-    // strip, framed by solid corner returns and a projecting upper volume.
+    const centers = doors.get(f).sort((a, b) => a - b);
+    // 南侧底层为内凹的长玻璃面。东侧攀岩墙两旁以深灰铝板为主，入口处仍设玻璃门。
     const start = northFace ? 4.7 : f === east ? 4.3 : 5.2;
     const end = f.len - start;
-    const step = 1.35,
+    const step = f === east ? 2.7 : 1.35,
       lower = 3.49;
-    f.block(start / 2, 1.87, -0.16, start, 3.44, 0.39, "#bfc3be", cladding);
+    const plinth = f === east || f === south ? "#aeb8c3" : "#c3c8c9";
+    f.block(start / 2, 1.87, -0.16, start, 3.44, 0.39, plinth, cladding);
     f.block(
       (end + f.len) / 2,
       1.87,
@@ -232,12 +231,27 @@ export function addNorthDining(scene) {
       start,
       3.44,
       0.39,
-      "#bfc3be",
+      plinth,
       cladding,
     );
+    function eastPlinth(a, b) {
+      if (b - a < 0.018) return;
+      const mid = (a + b) / 2;
+      f.block(mid, 1.85, -0.18, b - a - 0.012, lower, 0.17, plinth, metal);
+      f.block(mid, 2.84, -0.091, b - a, 0.022, 0.018, "#788594", metal);
+    }
     for (let u = start; u < end; u += step) {
       const w = Math.min(step, end - u),
         mid = u + w / 2;
+      if (f === east) {
+        let edge = u;
+        for (const door of centers) {
+          eastPlinth(edge, Math.min(u + w, door - 1.58));
+          edge = Math.max(edge, door + 1.58);
+        }
+        eastPlinth(edge, u + w);
+        continue;
+      }
       if (centers.some((c) => Math.abs(mid - c) < 1.47)) continue;
       f.block(mid, 1.85, -0.74, w, lower, 0.023, "#ffffff", glass);
       f.block(u, 1.85, -0.72, 0.06, lower, 0.075, mullion, metal);
@@ -357,8 +371,8 @@ export function addNorthDining(scene) {
         f.block(f.len / 2, y, 0.15, f.len, 0.16, 0.99, painted, metal);
     }
     for (let u = 0.11; u < f.len; u += 2.88)
-      f.block(u, 14.21, -0.13, 0.042, 0.48, 0.042, mullion, metal);
-    for (const y of [14.18, 14.44])
+      f.block(u, roof + 0.43, -0.13, 0.035, 0.88, 0.035, mullion, metal);
+    for (const y of [roof + 0.36, roof + 0.86])
       f.block(f.len / 2, y, -0.13, f.len, 0.035, 0.035, painted, metal);
   }
   // End walls stop at the OSM corners rather than extending half a bay beyond.
@@ -417,8 +431,51 @@ export function addNorthDining(scene) {
       add(rod, lamp, "#ffeac5", x, 2.624, z, 0.151, 0.016, 0.151);
     }
   }
-  // Structural fins and rooftop service ducts visible in the construction
-  // record. Equipment is deliberately massed rather than inventing signs.
+  // 东侧屋顶高架自东南角退进。照片可见铝板端墙、数个开敞跨及横向梁。
+  // https://image.thepaper.cn/depository/image/11/654/553.jpg
+  const roofFrameStart = 11.4,
+    roofFrameEnd = D - 0.85,
+    outerFrame = -1.12,
+    innerFrame = -10.35,
+    frameTop = roof + 3.05,
+    frameFinish = "#e4e8eb";
+  function cladFrame(a, b, v) {
+    east.block(
+      (a + b) / 2, roof + 1.48, v - 0.075, b - a, 2.96, 0.35,
+      "#aab5bd", metal,
+    );
+    const count = Math.ceil((b - a) / 1.22);
+    const pitch = (b - a) / count;
+    for (let i = 0; i < count; i++)
+      for (let row = 0; row < 3; row++)
+        east.block(
+          a + (i + 0.5) * pitch, roof + 0.98 * (row + 0.5), v + 0.1,
+          pitch - 0.018, 0.966, 0.04, frameFinish, metal,
+        );
+  }
+  for (const [a, b] of [
+    [roofFrameStart, 21.9],
+    [28.0, 28.96],
+    [35.95, 36.91],
+    [40.1, 41.06],
+    [43.0, roofFrameEnd],
+  ]) cladFrame(a, b, outerFrame);
+  const frameCenter = (roofFrameStart + roofFrameEnd) / 2;
+  const frameDepth = outerFrame - innerFrame;
+  const frameDepthCenter = (outerFrame + innerFrame) / 2;
+  for (const v of [outerFrame, innerFrame])
+    east.block(
+      frameCenter, frameTop, v, roofFrameEnd - roofFrameStart,
+      0.31, 0.41, frameFinish, metal,
+    );
+  for (const u of [roofFrameStart + 0.14, roofFrameEnd - 0.14])
+    east.block(u, roof + 1.47, frameDepthCenter, 0.28, 2.94, frameDepth, wallColor, cladding);
+  for (const u of [21.7, 28.5, 36.45, 40.56])
+    east.block(u, roof + 1.48, innerFrame, 0.28, 2.96, 0.33, frameFinish, metal);
+  for (let u = roofFrameStart + 0.26; u < roofFrameEnd; u += 1.04)
+    east.block(u, frameTop - 0.12, frameDepthCenter, 0.13, 0.25, frameDepth, frameFinish, metal);
+
+  // 屋顶设备按施工照片概括成体块。
   for (const [x, z, w, d] of [
     [W * 0.27, -D * 0.32, 6, 4.5],
     [W * 0.68, -D * 0.41, 8.3, 5.2],
@@ -450,28 +507,29 @@ export function addNorthDining(scene) {
         metal,
       );
   }
-  // The east doorway is directly south of the large blue-and-grey faceted
-  // climbing wall. Model its overhang in depth; holds follow the same surface.
+  // 东入口以北是折面攀岩墙，北端接两条较低的浅灰直道。
+  // https://image.thepaper.cn/depository/image/11/654/567.jpg
+  // https://image.thepaper.cn/depository/image/11/654/569.jpg
   const start = 13.6,
-    width = 21.1,
-    height = 11.15;
+    width = 21.1;
   const cols = 8,
     rows = 5,
     rock = [],
     uv = [],
     boltPositions = [];
+  const tops = [10.84, 10.84, 10.91, 11.31, 11.52, 11.03, 10.16, 10, 10];
+  const lean = [0.37, 1.08, 1.74, 2.66, 3.18, 2.12, 0.47, 0.47, 0.47];
   function depthAt(a, b) {
-    const crest = Math.sin(PI * a) * Math.sin(PI * b);
-    return (
-      0.38 +
-      Math.sin(PI * a) * (0.28 + 2.95 * b) +
-      1.04 * crest +
-      0.38 * Math.sin(PI * 3 * a) * Math.sin(PI * b)
-    );
+    const column = Math.round(a * cols);
+    const fold = column < 6 ? Math.sin(PI * b) * Math.sin(PI * a * 4) * 0.38 : 0;
+    return 0.37 + (lean[column] - 0.37) * b + fold;
+  }
+  function elevationAt(a, b) {
+    return 0.14 + b * tops[Math.round(a * cols)];
   }
   function point(a, b) {
     const [x, z] = east.pt(start + width * a, depthAt(a, b));
-    return [x, 0.14 + b * height, z];
+    return [x, elevationAt(a, b), z];
   }
   function triangle(a, b, c) {
     for (const p of [a, b, c]) {
@@ -489,24 +547,34 @@ export function addNorthDining(scene) {
       triangle([c, b], [c, d], [a, d]);
     }
   const rockMap = canvasMap(896, 448, (g, w, h) => {
-    g.fillStyle = "#d3d2c8";
+    g.fillStyle = "#d2d4d4";
     g.fillRect(0, 0, w, h);
-    g.fillStyle = "#214b96";
+    g.fillStyle = "#245898";
     g.beginPath();
     g.moveTo(0, 0);
-    g.lineTo(w * 0.51, 0);
-    g.bezierCurveTo(w * 0.57, h * 0.22, w * 0.7, h * 0.37, w * 0.82, h * 0.44);
-    g.bezierCurveTo(w * 0.74, h * 0.65, w * 0.65, h * 0.85, w * 0.52, h * 0.94);
-    g.bezierCurveTo(w * 0.44, h * 0.64, w * 0.28, h * 0.66, w * 0.18, h * 0.6);
-    g.bezierCurveTo(w * 0.1, h * 0.54, w * 0.04, h * 0.57, 0, h * 0.68);
+    g.lineTo(w * 0.23, 0);
+    g.bezierCurveTo(w * 0.28, h * 0.39, w * 0.48, h * 0.35, w * 0.52, h * 0.8);
+    g.bezierCurveTo(w * 0.53, h * 0.9, w * 0.57, h * 0.89, w * 0.61, h * 0.84);
+    g.bezierCurveTo(w * 0.52, h * 1.02, w * 0.47, h * 0.88, w * 0.43, h * 0.74);
+    g.bezierCurveTo(w * 0.36, h * 0.56, w * 0.21, h * 0.63, w * 0.16, h * 0.57);
+    g.bezierCurveTo(w * 0.09, h * 0.52, w * 0.04, h * 0.53, 0, h * 0.58);
     g.fill();
-    g.fillStyle = "#76a8ba";
+    g.fillStyle = "#5098b8";
     g.beginPath();
-    g.moveTo(w * 0.87, 0);
-    g.bezierCurveTo(w * 0.94, h * 0.22, w * 0.84, h * 0.61, w * 0.63, h);
-    g.lineTo(w * 0.7, h);
-    g.bezierCurveTo(w * 0.94, h * 0.57, w * 0.99, h * 0.25, w * 0.95, 0);
+    g.moveTo(w * 0.61, 0);
+    g.lineTo(w * 0.75, 0);
+    g.lineTo(w * 0.75, h * 0.82);
+    g.bezierCurveTo(w * 0.69, h * 0.86, w * 0.61, h * 0.77, w * 0.59, h * 0.66);
+    g.bezierCurveTo(w * 0.53, h * 0.56, w * 0.63, h * 0.21, w * 0.61, 0);
     g.fill();
+    g.fillStyle = "#245898";
+    g.beginPath();
+    g.moveTo(w * 0.616, h);
+    g.quadraticCurveTo(w * 0.67, h * 0.87, w * 0.75, h * 0.9);
+    g.lineTo(w * 0.75, h);
+    g.fill();
+    g.fillStyle = "#dddfe1";
+    g.fillRect(w * 0.75, 0, w * 0.25, h);
     for (let y = 4; y < h; y += 13)
       for (let x = 4; x < w; x += 13) {
         g.fillStyle = "#425359";
@@ -515,7 +583,7 @@ export function addNorthDining(scene) {
     g.strokeStyle = "rgba(77,81,79,.34)";
     g.lineWidth = 1.15;
     for (let r = 0; r < rows; r++)
-      for (let k = 0; k < cols; k++) {
+      for (let k = 0; k < 6; k++) {
         const x = (k * w) / cols,
           y = (r * h) / rows;
         g.strokeRect(x, y, w / cols, h / rows);
@@ -524,6 +592,8 @@ export function addNorthDining(scene) {
         g.lineTo(x + w / cols, y + h / rows);
         g.stroke();
       }
+    g.fillStyle = "#8c6662";
+    g.fillRect(w * 0.875 - 0.85, 0, 1.7, h);
   });
   const geom = new T.BufferGeometry();
   geom.setAttribute("position", new T.Float32BufferAttribute(rock, 3));
@@ -539,19 +609,18 @@ export function addNorthDining(scene) {
   );
   rockMesh.castShadow = rockMesh.receiveShadow = true;
   root.add(rockMesh);
-  // Linear interpolation on each triangular facet gives every climbing hold
-  // a flush contact point, including the ones on the upper overhang.
-  function facet(a, b) {
+  // 攀岩点的深度和高度都在三角面内插值，贴合折面与起伏的上缘。
+  function facet(a, b, sample) {
     const x = Math.min(a * cols, cols - 0.0001),
       y = Math.min(b * rows, rows - 0.0001);
     const i = Math.floor(x),
       j = Math.floor(y),
       u = x - i,
       v = y - j;
-    const d00 = depthAt(i / cols, j / rows),
-      d01 = depthAt(i / cols, (j + 1) / rows);
-    const d10 = depthAt((i + 1) / cols, j / rows),
-      d11 = depthAt((i + 1) / cols, (j + 1) / rows);
+    const d00 = sample(i / cols, j / rows),
+      d01 = sample(i / cols, (j + 1) / rows),
+      d10 = sample((i + 1) / cols, j / rows),
+      d11 = sample((i + 1) / cols, (j + 1) / rows);
     return u + v <= 1
       ? d00 + (d10 - d00) * u + (d01 - d00) * v
       : d11 + (d01 - d11) * (1 - u) + (d10 - d11) * (1 - v);
@@ -573,15 +642,18 @@ export function addNorthDining(scene) {
   for (let i = 0; i < 260; i++) {
     const a = 0.012 + 0.976 * rand(),
       b = 0.025 + 0.952 * rand(),
-      d = facet(a, b);
+      d = facet(a, b, depthAt),
+      y = facet(a, b, elevationAt);
     const [x, z] = east.pt(start + width * a, d + 0.047);
-    const r = i % 41 === 0 ? 0.25 : 0.045 + rand() * 0.076;
+    const lane = a >= 0.75;
+    const smallHold = lane ? 0.085 + rand() * 0.052 : 0.045 + rand() * 0.076;
+    const r = !lane && i % 41 === 0 ? 0.25 : smallHold;
     add(
       grip,
       matte,
-      colors[i % colors.length],
+      lane ? "#9d554e" : colors[i % colors.length],
       x,
-      0.14 + b * height,
+      y,
       z,
       r * 0.8,
       r * (0.65 + rand()),
@@ -589,7 +661,7 @@ export function addNorthDining(scene) {
       rand(),
       rand(),
     );
-    if (i % 7 === 0) boltPositions.push([x + 0.04, 0.14 + b * height, z]);
+    if (i % 7 === 0) boltPositions.push([x + 0.04, y, z]);
   }
   for (const [x, y, z] of boltPositions)
     add(sphere, metal, "#424d4d", x, y, z, 0.014, 0.014, 0.014);

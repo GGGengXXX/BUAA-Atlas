@@ -1,6 +1,7 @@
 import { campusWalkingRoads as roads } from "./main/main-passages.js";
 import * as T from "three";
 import { isWalkable } from "../engine/walk-network.js";
+import { inTeachingPairForecourt } from "./teaching/teaching-pair.js";
 
 // Street furniture along mapped footways and around building entrances.
 export function addStreetLife(scene, treePoints) {
@@ -221,7 +222,7 @@ export function addStreetLife(scene, treePoints) {
         const x = a[0] + dx * t - (dz / l) * off * side,
           z = a[1] + dz * t + (dx / l) * off * side;
         next += 29;
-        if (!isWalkable([x, z]) || (x > 913 && z > 244 && z < 287)) continue;
+        if (!isWalkable([x, z]) || (x > 913 && z > 244 && z < 287) || inTeachingPairForecourt(x, z)) continue;
         const g = frame(x, z, Math.atan2(dz * side, dx * side));
         // Stepped stone plinth, decorative collar, dark iron pole & warm globe luminaire.
         g.box(0, 0.11, 0, 0.48, 0.22, 0.48, "#b8b6aa");

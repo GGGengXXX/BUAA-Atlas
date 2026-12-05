@@ -39,6 +39,12 @@
 
 ## 立面及影像参照
 
+校园地图菜单可打开 `comparison.html`。每个建筑体量都有固定外部机位、东南高位和与卫星图同范围的北上顶视机位。可辨认的建筑实拍和只提供局部的组团全景分别注明。原图和模型相机按建筑角点、入口方向和地图轮廓对齐，机位坐标、已知楼层及估计高度在线显示。[逐栋机位和影像](client/src/campus/data/building-comparisons.js) · [标高依据](client/src/campus/data/height-evidence.js)
+
+新主楼以北航全景的楼顶、北门洞与二层平台校对暖灰石材、灰绿玻璃、百叶设备罩和裙房屋面花园。D 座按内院实拍保留中央高体量和两侧上部开口，北门高连桥底部的格梁按夜景比例建模。外部走路标高仍以原来的二层平面和楼梯估算为准。[新主楼图纸及实景索引](art-source/new-main-building-references.md)
+
+新主楼主体最高十一层。校方通告确认 A–G 座二至六层相通，漫游把五层公共走廊沿东、南、西三翼接通。可从校园地图的「新主楼连廊」选楼层和楼座，或从二层平台通过五座桥步行进入。北侧 A/G 高位连桥属于十、十一层，学校招标资料在这两层记录了 H 区房号。走廊宽度、内墙位置和三至六层标高按公开平面和外轮廓估算。[校方通告](https://news.buaa.edu.cn/info/1010/52474.htm) · [二层平面](https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=11) · [设计师项目论文](https://www.51wendang.com/doc/0e08992fb009758212c11b55) · [校方招标资料第 83 页](https://zbcg.buaa.edu.cn/__local/3/49/09/4C84690BE0DBC4BB6CCDB431A77_60666434_CFD7E.pdf?e=.pdf#page=83)
+
 立面、屋面材质和局部体量参照校方照片、Wikimedia Commons 历史照片及在线卫星影像。示意细节包括图书馆上部体量、体育馆折面屋顶、西区住宅屋脊和树冠。卫星影像用于视觉核对，发布包内只分发开放地理数据、获许可的照片及自绘资产。 [北航校园照片](https://ev.buaa.edu.cn/Impression_of_Beihang.htm) · [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)
 
 主楼的部分窗格纹理来自 brianchenming 的实拍，依 CC BY 2.0 使用。新主楼的石材窗墙采用 Nmnm77 的 [D 座立面原照](https://commons.wikimedia.org/wiki/File:SuiteDNewMainBuildingBUAA.JPG) 局部，经透视校正与裁切，衍生贴图沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。博物馆正立面由 Shujianyang 的实拍透视校正并裁切，衍生贴图沿用 CC BY-SA 4.0。原作、拍摄日期、作者及许可链接见 [照片资料](client/src/campus/data/references.js)。三维窗格重复间距为建模近似。
@@ -82,6 +88,8 @@
 
 学五物美由南侧偏东的公共出入口下半层进入。OSM 将店铺轮廓 1368385731 标注为 `level=-1`。模型将店铺地面设为街面下约 1.55 米，顶板设为街面上约 1.55 米，具体尺寸为估算。南侧公共出入口为节点 12673023142，楼梯 1390875755 接东西向通道 1390875754。商业街以航味星语斜对面的楼梯为入口，下楼左转后，首先遇到右侧打印店和左侧洗衣房，其后依次是右侧手机维修、左侧花店，右侧文具日用、左侧零食店。走廊末尾右转上楼至东南出口，左侧门洞通往学五物美。航味星语一侧楼梯的位置、各店铺开间及陈设均为示意。 [北航商业服务指南](https://www.buaa.edu.cn/info/1065/1759.htm)
 
+物美入口的独立门头、墙脚百叶和铺装分界参照 HiBUAA 的公开场景。踏步扶手、店铺道具和宿舍软装采用本项目的程序化几何，位置及尺寸为估算。 [HiBUAA 学院路场景](https://hibuaa.com/)
+
 ### 有据可查的近景与楼层
 
 - 新北南楼的十三楼纪念门斗在地下一层。旧砖、原门灯和金色字匾参照学校的改造记录。另一处负一层公共空间是自助洗衣房。通过下沉广场南侧接入二者，走廊长度、房间开间和机器数量为示意。[十三楼重建记录](https://m.thepaper.cn/newsDetail_forward_2567683) · [北航生活服务指南](https://m.thepaper.cn/newsDetail_forward_11473737)
@@ -93,3 +101,4 @@
 - 一号楼和二号楼各自使用地图轮廓，北门柱间可以穿行。一号楼门廊的红椽、斗拱与奠基石，以及二号楼的水平檐口和南面长窗，参考学校发布的修缮前后照片。[一号楼、二号楼实景](https://www.thepaper.cn/newsDetail_forward_34327133)
 - 三号楼的楼高采用校方公布的 17.1 米。四号楼南立面采用直线檐口、中部四层与侧翼三层，前方另建低门廊。门窗开间和台阶高度按各自竣工照估算。[三号楼项目](https://zwb.buaa.edu.cn/info/1298/3244.htm) · [三号楼实景](https://zwb.buaa.edu.cn/info/1098/2683.htm) · [四号楼实景](https://zwb.buaa.edu.cn/info/1538/5263.htm)
 - 五号楼按四层工字形主体和两层通高南门廊建模。第一馆为五层矩形楼。窗间板、顶层窗列、庭院木座和玻璃栏板均参考组团竣工照。金属板和玻璃的颜色、栏杆间距及绿化设施的位置按照片估算。[五号楼与第一馆竣工图集](https://zwb.buaa.edu.cn/info/1289/3243.htm) · [项目资料](https://zwb.buaa.edu.cn/info/1248/3242.htm)
+- 室内对位资料记录了教学一至四号楼、图书馆、体育馆和游泳馆的入口基准、可见墙洞和已核对的标高来源。两座博物馆的门槛及门框随专属几何登记。[教学楼入口](art-source/teaching-entrance-references.md) · [图书馆南立面](art-source/library-south-references.md) · [体育馆和游泳馆](art-source/sports-frontage-references.md) · [博物馆与逸夫科学馆](client/src/campus/places/museum-access.js)
