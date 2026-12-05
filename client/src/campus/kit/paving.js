@@ -2,26 +2,26 @@ import * as T from "three";
 
 // Original, repeatable textures. The repeat lengths and joints are in metres.
 export const paving = {
-  asphalt: { repeat: 4, color: [61, 65, 66], grain: 13 },
+  asphalt: { repeat: 4, color: [48, 53, 59], grain: 11 },
   sidewalk: {
-    repeat: 4, tiles: [8, 8], color: [186, 184, 173], joint: 0.019,
-    variation: 7, grain: 6,
+    repeat: 4, tiles: [8, 8], color: [194, 191, 180], joint: 0.02,
+    variation: 9, grain: 6,
   },
   path: {
-    repeat: 4, tiles: [8, 8], color: [193, 190, 177], joint: 0.016,
-    variation: 8, grain: 8,
+    repeat: 4, tiles: [8, 8], color: [200, 196, 183], joint: 0.017,
+    variation: 9, grain: 7,
   },
   granite: {
-    repeat: 4.8, tiles: [8, 16], color: [191, 185, 171], joint: 0.015,
-    variation: 11, grain: 9, staggered: true,
+    repeat: 4.8, tiles: [8, 16], color: [198, 192, 178], joint: 0.016,
+    variation: 12, grain: 8, staggered: true,
   },
   brick: {
-    repeat: 2.4, tiles: [10, 20], color: [159, 102, 81], joint: 0.012,
-    variation: 25, grain: 9, staggered: true,
+    repeat: 2.4, tiles: [10, 20], color: [171, 102, 78], joint: 0.013,
+    variation: 26, grain: 9, staggered: true,
   },
   square: {
-    repeat: 5.4, tiles: [9, 9], color: [199, 195, 181], joint: 0.02,
-    variation: 5, grain: 6, bands: 0.2,
+    repeat: 5.4, tiles: [9, 9], color: [205, 200, 186], joint: 0.021,
+    variation: 6, grain: 6, bands: 0.22,
   },
   terrace: {
     repeat: 4.8, tiles: [8, 8], color: [191, 187, 174], joint: 0.014,

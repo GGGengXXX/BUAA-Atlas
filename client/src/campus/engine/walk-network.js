@@ -1,4 +1,6 @@
 import {gardenBarriers,gardenRoads} from "../places/garden-axis-plan.ts";
+import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
+import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
@@ -118,7 +120,7 @@ const barriers = [
           "1368385731",
         ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
     )
-    .flatMap(teachingGroundShapes),
+    .flatMap(b => b.id === dorm13 ? wings.map(points => ({ points })) : teachingGroundShapes(b)),
   ...gardenBarriers,
   ...courtyardFixtures,
   ...mainPassages.flatMap((p) => p.supports),
@@ -190,6 +192,9 @@ function inObstacle(p, b) {
 
 export function isWalkable(p, floor = 0) {
   if (!valid(p)) return false;
+  return inside13(...p,floor)||outsideWalkable(p,floor);
+}
+function outsideWalkable(p,floor){
   const zone = zoneAt(p[0], p[1], floor);
   if (zone) return zone.walkable(p[0], p[1]);
   if (ringLocation(p, campus.boundary) < 0) return false;
@@ -273,7 +278,8 @@ function trace(a, b, floor = 0) {
       start: start.t,
       end: end.t,
       edges: start.edges,
-      open: isWalkable(interpolate(a, b, (start.t + end.t) / 2), floor),
+      // 室外长线段按建筑外轮廓切分，不能用落在楼内走廊的中点放行整段。
+      open: outsideWalkable(interpolate(a, b, (start.t + end.t) / 2), floor),
     });
   }
   return spans;
@@ -293,6 +299,13 @@ const touchesZone = (from, to, floor) =>
   valid(from) && valid(to) && (zoneAt(from[0], from[1], floor) || zoneAt(to[0], to[1], floor));
 
 export function canWalkSegment(from, to, floor = 0) {
+  if(!valid(from)||!valid(to))return false;
+  const a=inside13(...from,floor),b=inside13(...to,floor);
+  if(a||b){
+    if(a&&crosses(from,to,floor)!==null)return true;
+    if(floor>.45||a===b)return false;
+    return zoneSegment(from,to,floor);
+  }
   if (touchesZone(from, to, floor)) return zoneSegment(from, to, floor);
   if (valid(from) && valid(to) && !levelPassage(from, to, floor)) return false;
   if (!isWalkable(from, floor) || !isWalkable(to, floor)) return false;
@@ -303,6 +316,12 @@ export function canWalkSegment(from, to, floor = 0) {
 }
 
 export function slideMove(from, dx, dy, floor = 0) {
+  if(!valid(from)||!Number.isFinite(dx)||!Number.isFinite(dy))return from;
+  if(inside13(...from,floor)||inside13(from[0]+dx,from[1]+dy,floor)){
+    for(const p of [[from[0]+dx,from[1]+dy],[from[0]+dx,from[1]],[from[0],from[1]+dy]])
+      if(canWalkSegment(from,p,floor))return p;
+    return from;
+  }
   if (touchesZone(from, [from[0] + dx, from[1] + dy], floor)) {
     for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
       if (zoneSegment(from, to, floor)) return to;
@@ -641,6 +660,21 @@ function atGradeRoute(from, to) {
 
 export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
   if (!isWalkable(from, startFloor) || !isWalkable(to, endFloor)) return null;
+  const a13=inside13(...from,startFloor),b13=inside13(...to,endFloor);
+  if(a13||b13){
+    if(a13&&b13)return indoorRoute(from,to,startFloor,endFloor);
+    if(b13)return routeBetween(to,from,endFloor,startFloor)?.reverse()??null;
+    let best=null,cost=Infinity;
+    for(const [door,out] of exits){
+      const inner=indoorRoute(from,door,startFloor,0);
+      if(!inner||!canWalkSegment(door,out))continue;
+      const outer=routeBetween(out,to,0,endFloor);
+      if(!outer)continue;
+      const path=[...inner,...outer],d=path.slice(1).reduce((s,p,i)=>s+distance(path[i],p),0);
+      if(d<cost){best=path;cost=d}
+    }
+    return best;
+  }
   const zoneFrom = zoneAt(from[0], from[1], startFloor), zoneTo = zoneAt(to[0], to[1], endFloor);
   if (zoneFrom || zoneTo) {
     // 室内段交给 zone 寻路，经门外落脚点与校园路网相接。
