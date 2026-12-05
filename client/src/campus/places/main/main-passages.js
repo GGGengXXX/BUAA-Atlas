@@ -1,3 +1,4 @@
+import { dorm13, wings, arcade, overhead13 } from "../north/dorm13.ts";
 import { teachingGroundShapes } from "../teaching/teaching-blocks.js";
 import { drawLabCourtPlan } from "../teaching/lab-courtyard.js";
 import { drawNewMainPlan } from "../newmain/newmain-stairs.js";
@@ -243,11 +244,12 @@ export const campusWalkingRoads = roads
     }
     return { ...road, points };
   })
-  .concat(crossings);
+  .concat(crossings, arcade);
 
 // Keep overhead floors out of ground-level plans; use a dashed roof projection.
 const overheadIds = new Set(mainPassages.map((p) => p.buildingId));
 export const planBuildings = buildings.flatMap((b) => {
+  if (b.id === dorm13) return wings.map(points => ({ ...b, points }));
   if (b.id === "265004775")
     return [
       mainGroundShape(b),
@@ -287,6 +289,7 @@ export function markOverhead(ctx) {
   ctx.setLineDash([1.8, 1.5]);
   for (const roof of [
     ...mainPassages.map((p) => p.upper),
+    overhead13,
     northBridge,
     mainPorchProjection,
   ]) {
