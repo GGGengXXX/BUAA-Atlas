@@ -1,3 +1,5 @@
+import {addGardenAxis} from "./garden-axis.ts";
+import {clearGardenAxis} from "./garden-axis-plan.ts";
 import * as T from "three";
 import { areas, roads } from "../data/geography.js";
 import { inside } from "../engine/terrain.js";
@@ -38,7 +40,7 @@ for (const side of [0.104, 0.842]) {
 }
 const treeLocations = [...willows, ...plazaTrees];
 export function replacesGardenTree(x, z) {
-  return treeLocations.some(
+  return clearGardenAxis(x,z)||treeLocations.some(
     (p) => (p[0] - x) ** 2 + (p[1] - z) ** 2 < 4.4 ** 2,
   );
 }
@@ -843,5 +845,6 @@ export function addGardenDetail(scene) {
   base.add(vegetation);
   lotus(vegetation);
   planting(vegetation);
+  addGardenAxis(base,vegetation);
   return vegetation;
 }

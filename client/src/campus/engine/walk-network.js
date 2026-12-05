@@ -1,3 +1,4 @@
+import {gardenBarriers,gardenRoads} from "../places/garden-axis-plan.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
@@ -118,6 +119,7 @@ const barriers = [
         ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
     )
     .flatMap(teachingGroundShapes),
+  ...gardenBarriers,
   ...courtyardFixtures,
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
@@ -383,7 +385,7 @@ function getNetwork() {
     if (shared) originalNodes.set(key, id);
     return id;
   }
-  for (const road of [...roads, ...tdCourseRoads, ...courtPassageRoads]) {
+  for (const road of [...roads,...gardenRoads, ...tdCourseRoads, ...courtPassageRoads]) {
     for (let j = 1; j < road.points.length; j++) {
       const a = road.points[j - 1],
         b = road.points[j];

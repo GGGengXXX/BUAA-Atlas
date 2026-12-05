@@ -31,6 +31,9 @@ const bakeryPoint = [565.4, 532.8];
 const [marketEntryX, marketEntryZ] = fiveNorthMarketEntrance.outside;
 
 export const neighborhoodViews = [
+  {id:"garden-circle",name:"绿园 · 中央圆坪",category:"绿园",point:[453,315],heading:.05,pitch:.44,explicitCamera:"eye",detail:"沿南北主路走到雪松下，顺环形铺装绕过树池。景观尺度为估算。"},
+  {id:"garden-south-hut",name:"绿园 · 南亭（示意）",category:"绿园",point:[459,351],heading:.42,pitch:.34,explicitCamera:"eye",detail:"南北两亭的具体位置和外观待现场核对。"},
+  {id:"garden-north-hut",name:"绿园 · 北亭（示意）",category:"绿园",point:[445,240],heading:-2.68,pitch:.34,explicitCamera:"eye",detail:"沿主路向南可到中央圆坪。亭的位置和外观待现场核对。"},
   {
     id: "741501052",
     name: "五号楼",
