@@ -221,3 +221,15 @@ test("The lab courtyard connects both buildings with solid planted beds, seating
   for (const shot of closeViews["lab-court"])
     walkRoute(place("814254433"), { id: shot.label, ...shot });
 });
+
+test("Zhixing's terraced forecourt connects to the street without crossing planters or walls", () => {
+  const street = [607.3, 445];
+  const entrance = [594.3, 445];
+  assert.ok(canWalkSegment(street, entrance));
+  assert.deepEqual([607.3, 603.55, 602.62, 601.70, 594.3].map((x) => walkingHeight(x, 445)),
+    [0, 0.12, 0.24, 0.36, 0.48]);
+  assert.ok(routeBetween(street, entrance, 0, 0.48));
+  assert.equal(isWalkable([598.65, 428], 0.48), false);
+  assert.equal(isWalkable([596.35, 417.4]), false);
+  assert.equal(isWalkable([572, 427]), false);
+});

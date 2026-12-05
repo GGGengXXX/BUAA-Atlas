@@ -1,4 +1,5 @@
 import { teachingFloor } from "./teaching-blocks.js";
+import { zhixingFloor } from "./zhixing-plan.js";
 import { axisPlatformFloor } from "./axis-refinements.js";
 import { newMainFloor } from "./newmain-stairs.js";
 import { mainFloor, mainFrontSteps } from "./main-front-plan.js";
@@ -37,6 +38,7 @@ export function walkingHeight(x, z, previousY = 0) {
     axisPlatformFloor(x, z),
     mainFloor(x, z),
     teachingFloor(x, z),
+    zhixingFloor(x, z),
     libraryApproachHeight(x, z),
     newMainFloor(x, z, previousY),
   );

@@ -3,6 +3,7 @@ import { mappedDoors } from "./entrances.js";
 import * as T from "./vendor/three.module.min.js";
 import { buildings } from "./geography.js";
 import { neighborhoodViews } from "./neighborhoods.js";
+import { zhixingIds } from "./zhixing-plan.js";
 
 const finishes = {
   northDorm: {
@@ -259,6 +260,7 @@ export function addNeighborhoodDetails(scene) {
   // Surveyed entrances on the ordinary teaching and residential blocks. Widths
   // and finishes represent their building class; specialist facades own their doors.
   const dedicated = new Set([
+    ...zhixingIds,
     "265003801",
     "88777864",
     "190426330",
@@ -327,7 +329,7 @@ export function addNeighborhoodDetails(scene) {
     }
   }
   for (const b of buildings) {
-    if (dedicatedTeachingIds.has(b.id)) continue;
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
     if (
       [
         "1105974658",
