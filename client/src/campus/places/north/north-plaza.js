@@ -108,8 +108,7 @@ function stairAt(u, v) {
       u <= Math.max(s.start, s.end) + 0.01,
   );
 }
-// This cutout is the south dormitory B1 only. The same map coordinates at
-// street level still belong to the solid ground-floor dormitory footprint.
+// 此处仅描述南栋负一层。上方地面层的过街门洞独立通行。
 const dormRooms = [
   rect(26.14, 29.86, 54.9, 60.27),
   rect(12.28, 42.71, 60.15, 65.85),

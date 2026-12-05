@@ -1,3 +1,4 @@
+import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
 import {
   addNewMainStairs,
@@ -81,58 +82,113 @@ function texture(canvas, renderer, repeat = false) {
   return t;
 }
 const palette = {
-  housing: ["#c5b9a5", "#74868b", "#958b7c"],
-  academic: ["#d4cbad", "#69838b", "#9b9a8a"],
-  main: ["#d8ceae", "#5c7179", "#85918a"],
-  library: ["#cdd1c9", "#647e8a", "#a6aeaa"],
-  modern: ["#c3b5a7", "#6c8590", "#a7a6a0"],
-  museum: ["#d3c7b4", "#687f8d", "#a7a296"],
-  gym: ["#d4d3c8", "#79919a", "#a3b2b2"],
-  hall: ["#c8c6b9", "#66848d", "#9aacae"],
-  utility: ["#bdbbb1", "#79868a", "#a2a39c"],
+  housing: ["#cec3b0", "#5d7686", "#8d8a80"],
+  academic: ["#ddd5be", "#517082", "#95968a"],
+  main: ["#e2d9be", "#4c6674", "#848f88"],
+  library: ["#d4d8d2", "#4e6d80", "#9ea7a6"],
+  modern: ["#cbc0b2", "#49697f", "#9da09d"],
+  museum: ["#dbd0be", "#536f82", "#a29d93"],
+  gym: ["#dcdad0", "#648292", "#9cadb0"],
+  hall: ["#d2d0c4", "#4f6f80", "#95a7aa"],
+  utility: ["#c6c4ba", "#697982", "#9c9e98"],
 };
 function wallTexture(kind, renderer) {
   const colors = palette[kind] || palette.academic;
   const c = document.createElement("canvas");
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext("2d");
+  // Subtle masonry / plaster base with warm top cornice highlight & floor seam shadow.
   g.fillStyle = colors[0];
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = "#ffffff33";
-  g.fillRect(0, 0, 128, 5);
+  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "rgba(255,252,244,0.28)";
+  g.fillRect(0, 0, 256, 10);
+  g.fillStyle = "rgba(62,56,48,0.16)";
+  g.fillRect(0, 10, 256, 3);
+  g.fillStyle = "rgba(58,52,44,0.20)";
+  g.fillRect(0, 248, 256, 8);
+  // Subtle vertical panel/stone joints for scale richness.
+  g.fillStyle = "rgba(74,66,56,0.07)";
+  for (let row = 1; row < 4; row++) g.fillRect(0, row * 64, 256, 2);
+  g.fillRect(127, 0, 2, 256);
+
   const glass = kind === "modern" || kind === "library" || kind === "hall";
-  const x = glass ? 10 : 24,
-    y = glass ? 12 : 24,
-    w = 128 - x * 2,
-    h = glass ? 97 : 71;
-  g.fillStyle = "#786f6355";
-  g.fillRect(x - 3, y - 3, w + 6, h + 8);
-  g.fillStyle = "#e5decd";
-  g.fillRect(x - 2, y - 1, w + 4, h + 4);
-  const sky = g.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, "#8fa4a4");
-  sky.addColorStop(0.52, colors[1]);
-  sky.addColorStop(1, "#536b70");
-  g.fillStyle = sky;
+  const x = glass ? 18 : 44,
+    y = glass ? 24 : 44,
+    w = 256 - x * 2,
+    h = glass ? 190 : 146;
+
+  // Outer architectural reveal / stone surround & cast sill shadow.
+  g.fillStyle = "rgba(42,48,56,0.26)";
+  g.fillRect(x - 6, y - 6, w + 12, h + 20);
+  g.fillStyle = "#ece5d5";
+  g.fillRect(x - 4, y - 4, w + 8, h + 10);
+  // Deep recessed aperture shadow at top & left jambs (gives physical window depth).
+  g.fillStyle = "#2b3945";
   g.fillRect(x, y, w, h);
-  g.fillStyle = "#c6c9bd";
-  g.fillRect(63, y, 3, h);
-  g.fillRect(x, y + 21, w, 3);
+
+  const inset = glass ? 4 : 7;
+  const gx = x + inset,
+    gy = y + inset + 3,
+    gw = w - inset * 2,
+    gh = h - inset * 2 - 3;
+
+  // Sky-to-depth reflective glass gradient.
+  const sky = g.createLinearGradient(gx, gy, gx + gw * 0.35, gy + gh);
+  sky.addColorStop(0, glass ? "#8fb3ca" : "#87a7b8");
+  sky.addColorStop(0.45, colors[1]);
+  sky.addColorStop(1, glass ? "#2e4659" : "#3a505d");
+  g.fillStyle = sky;
+  g.fillRect(gx, gy, gw, gh);
+
+  // Subtle diagonal sky specular reflection band across the glass.
+  g.fillStyle = "rgba(225,242,255,0.16)";
+  g.beginPath();
+  g.moveTo(gx, gy + gh * 0.42);
+  g.lineTo(gx + gw * 0.58, gy);
+  g.lineTo(gx + gw * 0.82, gy);
+  g.lineTo(gx, gy + gh * 0.64);
+  g.closePath();
+  g.fill();
+
+  // Subtle interior blinds / lower shade band so windows have depth.
+  g.fillStyle = "rgba(24,36,46,0.22)";
+  g.fillRect(gx, gy, gw, Math.round(gh * 0.2));
+
+  // Crisp multi-pane window mullions & transom bars.
+  g.fillStyle = glass ? "#cad3d6" : "#d8d6ca";
+  g.fillRect(Math.round(x + w / 2 - 2), y, 4, h);
+  g.fillRect(x, y + (glass ? 54 : 42), w, 4);
+  if (glass) {
+    g.fillStyle = "rgba(210,222,228,0.65)";
+    g.fillRect(x, y + 124, w, 3);
+    g.fillRect(x + Math.round(w * 0.25), y, 2, h);
+    g.fillRect(x + Math.round(w * 0.75), y, 2, h);
+  }
+
+  // Projecting stone window sill highlight + shadow under sill.
+  g.fillStyle = "#f2ecdc";
+  g.fillRect(x - 7, y + h + 2, w + 14, 7);
+  g.fillStyle = "rgba(44,48,54,0.28)";
+  g.fillRect(x - 7, y + h + 9, w + 14, 5);
+
   if (kind === "main") {
-    g.fillStyle = "#ede4cd";
-    g.fillRect(2, 0, 9, 128);
-    g.fillStyle = "#ab9e87";
-    g.fillRect(10, 0, 3, 128);
-    g.fillRect(x - 4, y + h + 2, w + 8, 4);
+    // Classical vertical pilaster & cornice molding for Old Main Building.
+    g.fillStyle = "#f0e8d4";
+    g.fillRect(4, 0, 18, 256);
+    g.fillStyle = "#b0a28a";
+    g.fillRect(22, 0, 5, 256);
+    g.fillStyle = "rgba(255,252,242,0.5)";
+    g.fillRect(8, 0, 4, 256);
   }
   if (kind === "housing") {
-    g.fillStyle = "#ddd8c8";
-    g.fillRect(5, 96, 18, 13);
-    g.fillStyle = "#b3b1a1";
-    g.fillRect(7, 100, 13, 5);
+    // Air-conditioning outdoor unit & small louver vent.
+    g.fillStyle = "#e3dfd2";
+    g.fillRect(10, 190, 34, 26);
+    g.fillStyle = "#8f948e";
+    g.fillRect(14, 196, 16, 14);
+    g.fillStyle = "#626b6d";
+    g.fillRect(16, 198, 12, 10);
   }
-  g.fillStyle = "#7c766522";
-  g.fillRect(0, 124, 128, 4);
   return texture(c, renderer, true);
 }
 function bucket() {
@@ -172,6 +228,7 @@ function volumeData(walls, roofs, b) {
       (((Number.parseInt(id) || 0) % 5) - 2) * 0.027,
     );
   }
+  if (id === dorm13) roof.set("#747d87");
   if (id === "190427809") roof.set("#8292ab");
   const all = [ring, ...holes];
   const shape = all.map((r) => r.map(([x, y]) => new T.Vector2(x, y)));
@@ -191,6 +248,8 @@ function volumeData(walls, roofs, b) {
         vertex(roofs, p.x, b.baseHeight, p.y, 0, 0, under);
       }
   }
+  // 十三公寓保留屋顶，带过街门洞的外墙由街区实例批次绘制。
+  if (id === dorm13) return;
   const floorH = kind === "modern" ? 4.3 : kind === "main" ? 4.1 : 3.5;
   for (const points of all)
     for (let i = 0; i < points.length; i++) {
@@ -479,21 +538,14 @@ function architecture(scene, renderer, skins) {
   rim.visible = false;
   scene.add(rim);
   const boxGeom = new T.BoxGeometry();
-  const materials = new Map();
-  function material(color) {
-    if (!materials.has(color))
-      materials.set(color, new T.MeshLambertMaterial({ color }));
-    return materials.get(color);
-  }
-  function box(x, y, z, w, h, d, color, rot = 0) {
-    const m = new T.Mesh(boxGeom, material(color));
-    m.position.set(x, y, z);
-    m.scale.set(w, h, d);
-    m.rotation.y = rot;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    scene.add(m);
-    return m;
+  const roofProps = [];
+  const roofDummy = new T.Object3D();
+  function roofBox(x, y, z, w, h, d, color, rot = 0) {
+    roofDummy.position.set(x, y, z);
+    roofDummy.scale.set(w, h, d);
+    roofDummy.rotation.set(0, rot, 0);
+    roofDummy.updateMatrix();
+    roofProps.push([roofDummy.matrix.clone(), color]);
   }
   // The western housing rows show dark ridges and warmer pitched eaves in aerial views.
   const roofPanels = bucket();
@@ -501,6 +553,7 @@ function architecture(scene, renderer, skins) {
     for (const p of [a, b, c, a, c, d]) vertex(roofPanels, ...p, 0, 0, color);
   }
   for (const b of buildings) {
+    if (dedicatedTeachingIds.has(b.id) || zhixingIds.has(b.id)) continue;
     const xs = b.points.map((p) => p[0]),
       zs = b.points.map((p) => p[1]),
       x0 = Math.min(...xs),
@@ -512,12 +565,12 @@ function architecture(scene, renderer, skins) {
     const width = x1 - x0,
       depth = z1 - z0,
       h = b.height;
-    if (
+    const pitchedHousing =
       b.kind === "housing" &&
       cx < 288 &&
       /住宅/.test(b.name) &&
-      width > depth * 1.7
-    ) {
+      width > depth * 1.7;
+    if (pitchedHousing) {
       const w = width * 0.91,
         d = depth * 0.68,
         peakH = Math.min(3.2, d * 0.17);
@@ -545,20 +598,77 @@ function architecture(scene, renderer, skins) {
           pz = cz + (alignX ? 0 : depth * f),
           w = alignX ? (width / count) * 0.6 : width * 0.58,
           d = alignX ? depth * 0.53 : (depth / count) * 0.61;
-        box(px, h + 1.1, pz, w, 2.2, d, "#c4c6bb", 0.036);
-        box(px, h + 2.24, pz, w * 0.83, 0.2, d * 0.75, "#90978e", 0.036);
-        box(
+        roofBox(px, h + 1.1, pz, w, 2.2, d, "#c8cabf", 0.036);
+        roofBox(px, h + 2.24, pz, w * 0.83, 0.2, d * 0.75, "#8b9490", 0.036);
+        roofBox(
           px - w * 0.1,
           h + 2.78,
           pz,
           w * 0.39,
           0.9,
           d * 0.35,
-          "#b9bcb2",
+          "#bcc0b8",
           0.036,
         );
       }
+    } else if (
+      !pitchedHousing &&
+      b.id !== "265004775" &&
+      b.id !== "190427809" &&
+      b.complexId !== "r7940925" &&
+      b.kind !== "gym" &&
+      b.kind !== "library" &&
+      b.kind !== "utility" &&
+      !(b.holes && b.holes.length) &&
+      h >= 10 &&
+      width >= 16 &&
+      depth >= 12 &&
+      Math.max(width, depth) / Math.min(width, depth) < 4.5
+    ) {
+      // Stair-head penthouse, rooftop HVAC chillers & glazed skylight bays on flat roofs.
+      const seed = (Number.parseInt(b.id, 10) || 17) % 11;
+      const alignX = width >= depth;
+      const span = alignX ? width : depth;
+      const across = alignX ? depth : width;
+      const pw = Math.min(across * 0.34, 7.2);
+      const pl = Math.min(span * 0.16, 8.5);
+      const offset = (seed % 2 ? 1 : -1) * span * 0.18;
+      const px = cx + (alignX ? offset : 0);
+      const pz = cz + (alignX ? 0 : offset);
+      roofBox(px, h + 1.15, pz, alignX ? pl : pw, 2.3, alignX ? pw : pl, "#d4d0c5", 0.035);
+      roofBox(px, h + 2.36, pz, (alignX ? pl : pw) + 0.35, 0.18, (alignX ? pw : pl) + 0.35, "#9ea4a0", 0.035);
+      // Paired compact HVAC boxes near opposite side.
+      const hx = cx - (alignX ? offset * 0.85 : 0);
+      const hz = cz - (alignX ? 0 : offset * 0.85);
+      for (const s of [-1, 1]) {
+        const ux = hx + (alignX ? s * 1.55 : 0);
+        const uz = hz + (alignX ? 0 : s * 1.55);
+        roofBox(ux, h + 0.65, uz, 1.9, 1.3, 1.5, "#b7bec2", 0.035);
+        roofBox(ux, h + 1.33, uz, 1.5, 0.1, 1.1, "#6c7983", 0.035);
+      }
+      // Academic & hall roofs get a recessed glazed skylight ridge.
+      if ((b.kind === "academic" || b.kind === "hall") && across >= 16) {
+        const sw = alignX ? span * 0.24 : across * 0.26;
+        const sd = alignX ? across * 0.26 : span * 0.24;
+        roofBox(cx, h + 0.28, cz, sw + 0.5, 0.55, sd + 0.5, "#c5c8c2", 0.035);
+        roofBox(cx, h + 0.58, cz, sw, 0.18, sd, "#587a92", 0.035);
+      }
     }
+  }
+  if (roofProps.length) {
+    const roofMesh = new T.InstancedMesh(
+      boxGeom,
+      new T.MeshLambertMaterial({ color: 0xffffff }),
+      roofProps.length,
+    );
+    const col = new T.Color();
+    roofProps.forEach(([m, c], i) => {
+      roofMesh.setMatrixAt(i, m);
+      roofMesh.setColorAt(i, col.set(c));
+    });
+    roofMesh.castShadow = true;
+    roofMesh.receiveShadow = true;
+    scene.add(roofMesh);
   }
   scene.add(
     meshBucket(
@@ -573,27 +683,51 @@ function vegetation(positions) {
     n = positions.length,
     dummy = new T.Object3D();
   const trunk = new T.InstancedMesh(
-    new T.CylinderGeometry(0.34, 0.51, 1, 5),
-    new T.MeshLambertMaterial({ color: "#766c68" }),
+    new T.CylinderGeometry(0.2, 0.33, 1, 6),
+    new T.MeshLambertMaterial({ color: "#726254" }),
     n,
   );
-  const leafGeom = new T.IcosahedronGeometry(1, 1),
-    leaves = new T.InstancedMesh(
-      leafGeom,
-      new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
-      n * 3,
-    );
+  // Bake a sunlit warm-lime top to cool-teal shaded underside gradient into the shared canopy geometry.
+  const leafGeom = new T.IcosahedronGeometry(1, 1);
+  const posAttr = leafGeom.getAttribute("position");
+  const vColors = new Float32Array(posAttr.count * 3);
+  const topTint = new T.Color("#e4f29a"),
+    midTint = new T.Color("#8ec484"),
+    botTint = new T.Color("#4a7c82"),
+    tmpCol = new T.Color();
+  for (let i = 0; i < posAttr.count; i++) {
+    const vx = posAttr.getX(i),
+      vy = posAttr.getY(i),
+      vz = posAttr.getZ(i);
+    const t = T.MathUtils.clamp((vy + 1) * 0.5, 0, 1);
+    if (t < 0.48) tmpCol.copy(botTint).lerp(midTint, t / 0.48);
+    else tmpCol.copy(midTint).lerp(topTint, (t - 0.48) / 0.52);
+    const dapple = Math.sin(vx * 7.1 + vz * 5.3 + vy * 3.7) * 0.04;
+    vColors[i * 3] = T.MathUtils.clamp(tmpCol.r + dapple, 0, 1);
+    vColors[i * 3 + 1] = T.MathUtils.clamp(tmpCol.g + dapple * 0.9, 0, 1);
+    vColors[i * 3 + 2] = T.MathUtils.clamp(tmpCol.b - dapple * 0.5, 0, 1);
+  }
+  leafGeom.setAttribute("color", new T.BufferAttribute(vColors, 3));
+  const leaves = new T.InstancedMesh(
+    leafGeom,
+    new T.MeshLambertMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      flatShading: true,
+    }),
+    n * 3,
+  );
   const greens = [
-    "#49866b",
-    "#74a77b",
-    "#4c9175",
-    "#83ad72",
-    "#609c72",
-    "#3e7b66",
+    "#7fb96f",
+    "#92c775",
+    "#73b278",
+    "#9ece72",
+    "#7ebf76",
+    "#68a773",
   ];
   const color = new T.Color();
   positions.forEach(([x, z, r, v], i) => {
-    const h = r * (1.2 + v * 0.5);
+    const h = r * (1.28 + v * 0.45);
     dummy.position.set(x, h / 2, z);
     dummy.scale.set(1, h, 1);
     dummy.rotation.set(0, 0, 0);
@@ -607,15 +741,16 @@ function vegetation(positions) {
         z + Math.sin(angle) * r * 0.31,
       );
       dummy.rotation.set(0.1, angle, 0.05);
-      dummy.scale.set(r * (0.77 - k * 0.045), r * (0.95 + k * 0.03), r * 0.78);
+      dummy.scale.set(r * (0.78 - k * 0.045), r * (0.94 + k * 0.03), r * 0.79);
       dummy.updateMatrix();
       leaves.setMatrixAt(i * 3 + k, dummy.matrix);
       color
         .set(greens[Math.min(5, Math.floor(v * 6))])
-        .offsetHSL(0, 0, k * 0.016);
+        .offsetHSL((k - 1) * 0.012, 0.02, k * 0.025);
       leaves.setColorAt(i * 3 + k, color);
     }
   });
+  trunk.castShadow = true;
   leaves.castShadow = true;
   leaves.receiveShadow = true;
   group.add(trunk, leaves);
@@ -658,16 +793,18 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
     powerPreference: "low-power",
   });
   r.setPixelRatio(Math.min(devicePixelRatio || 1, quality.pixelRatio));
+  r.toneMapping = T.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.03;
   r.shadowMap.enabled = quality.shadows;
   r.shadowMap.type = T.PCFSoftShadowMap;
   r.shadowMap.autoUpdate = false;
   r.shadowMap.needsUpdate = true;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-500, 500, 500, -500, 1, 5500);
-  scene.background = new T.Color("#d9e7f0");
-  const hemi = new T.HemisphereLight("#c9e0ff", "#adbccb", 1.72);
+  scene.background = new T.Color("#d6e4f2");
+  const hemi = new T.HemisphereLight("#bad8ff", "#7b8fa8", 1.24);
   scene.add(hemi);
-  const sun = new T.DirectionalLight("#fff2dc", 2.15);
+  const sun = new T.DirectionalLight("#fff1d6", 2.55);
   sun.position.set(1090, 690, 55);
   sun.target.position.set(550, 0, 480);
   scene.add(sun, sun.target);
@@ -868,16 +1005,16 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   skyCanvas.height = 512;
   const skyCtx = skyCanvas.getContext("2d"),
     gradient = skyCtx.createLinearGradient(0, 0, 0, 512);
-  gradient.addColorStop(0, "#468bd5");
-  gradient.addColorStop(0.28, "#7eb9ec");
-  gradient.addColorStop(0.49, "#cce4f7");
-  gradient.addColorStop(0.61, "#e0edf3");
-  gradient.addColorStop(1, "#75968c");
+  gradient.addColorStop(0, "#3b7ed4");
+  gradient.addColorStop(0.28, "#74b4ec");
+  gradient.addColorStop(0.49, "#c4def7");
+  gradient.addColorStop(0.61, "#dce8f4");
+  gradient.addColorStop(1, "#7b9396");
   skyCtx.fillStyle = gradient;
   skyCtx.fillRect(0, 0, 1024, 512);
   const skyMap = texture(skyCanvas, r);
   skyMap.mapping = T.EquirectangularReflectionMapping;
-  const mapSky = new T.Color("#d9e7f0");
+  const mapSky = new T.Color("#d6e4f2");
   let shading = "overview",
     shadowX = 0,
     shadowZ = 0;
@@ -906,7 +1043,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   // 其余静态的大型 InstancedMesh 也分块（近景树木组会改实例数量，标记为 dynamic 跳过）。
   nearTrees.group.traverse((o) => (o.userData.dynamic = true));
   chunkStaticInstances(scene);
-  const haze = new T.FogExp2("#bfdaee", 0.00105);
+  const haze = new T.FogExp2("#c6dcf0", 0.0009);
+  const hazeIso = new T.FogExp2("#c8d9ee", 0.00038);
   const ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   function foliage(visible) {
@@ -1068,7 +1206,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       walkingCamera.updateProjectionMatrix();
       walkingCamera.updateMatrixWorld();
       scene.background = skyMap;
-      scene.fog = iso && s.distance > 36 ? null : haze;
+      scene.fog = iso ? (s.distance > 42 ? hazeIso : haze) : haze;
       updateTrees(s.x, s.z, trees);
       lightView(s.x, s.z, true);
       foliage(trees);

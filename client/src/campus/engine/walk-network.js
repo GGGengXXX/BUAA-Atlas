@@ -1,3 +1,4 @@
+import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
@@ -117,7 +118,7 @@ const barriers = [
           "1368385731",
         ].includes(b.id) && !mainPassages.some((p) => p.buildingId === b.id),
     )
-    .flatMap(teachingGroundShapes),
+    .flatMap(b => b.id === dorm13 ? wings.map(points => ({ points })) : teachingGroundShapes(b)),
   ...courtyardFixtures,
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
