@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#162d38" />
     <meta
       name="description"
-      content="漫步北航学院路校区，点击地图即可传送到校园地点。"
+      content="漫步北航学院路校区和沙河校区，点击地图即可传送到校园地点。"
     />
     <title>北航漫游 · 学院路校区</title>
     <link rel="stylesheet" href="./src/styles/style.css" />
@@ -49,6 +49,7 @@
             ></canvas
             ><strong>地图</strong><span id="walk-location">主楼附近</span>
           </button>
+          <a class="campus-switch" data-other-campus href="?campus=shahe">沙河校区</a>
           <div class="walk-place">
             <span class="eyebrow">学院路校区</span>
             <h2 id="walk-title">教学主楼</h2>
@@ -146,14 +147,25 @@
         <h2 id="modal-title">校园地图</h2>
         <button class="close" aria-label="关闭地图">×</button>
       </div>
-      <p class="map-instruction">点击地点或路面传送 · <a href="./comparison.html" target="_blank" rel="noopener">逐栋实景对照 ↗</a> · <button id="newmain-levels-map" type="button">新主楼连廊</button></p>
+      <p class="map-instruction">点击地点或路面传送 · <span id="xueyuan-map-links"><a href="./comparison.html" target="_blank" rel="noopener">逐栋实景对照 ↗</a> · <button id="newmain-levels-map" type="button">新主楼连廊</button></span><a id="shahe-panorama" href="https://720yun.com/vr/b9ejzgwnvv6" target="_blank" rel="noopener" hidden>《漫校园》全景 ↗</a></p>
+      <div id="shahe-map-tools" class="shahe-map-tools" hidden>
+        <label>地点<select id="shahe-places" aria-label="选择沙河校区地标"></select></label>
+        <button id="shahe-visit" type="button">传送</button>
+        <button id="shahe-walk" type="button">步行前往</button>
+        <span class="map-view-tools">
+          <button type="button" data-mode="model">三维鸟瞰</button>
+          <button type="button" data-mode="plan">平面地图</button>
+          <button type="button" data-mode="walk">返回漫步</button>
+        </span>
+      </div>
       <div id="travel-map"></div>
       <span id="map-message" role="status"></span>
+      <a class="campus-dialog-link" data-other-campus href="?campus=shahe">沙河校区</a>
     </dialog>
     <dialog id="five-lift" aria-labelledby="five-lift-title">
       <div class="five-lift-head">
         <div>
-          <span>5 公寓</span>
+          <span id="lift-building-name">5 公寓</span>
           <h2 id="five-lift-title">电梯</h2>
         </div>
         <button id="five-lift-close" type="button" aria-label="关闭电梯面板">×</button>
@@ -181,6 +193,6 @@
         </div>
       </form>
     </dialog>
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/boot.js"></script>
   </body>
 </html>

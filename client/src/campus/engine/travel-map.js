@@ -1,13 +1,17 @@
 import { drawDormBasementPlan } from "../places/north/north-plaza.js";
 import {
-  campusWalkingRoads as roads,
-  planBuildings,
-  markOverhead,
+  campusWalkingRoads,
+  planBuildings as defaultPlanBuildings,
+  markOverhead as defaultMarkOverhead,
 } from "../places/main/main-passages.js";
-import { areas, bounds, campusOutline } from "../data/geography.js";
+import { areas as defaultAreas, bounds as defaultBounds, campusOutline as defaultOutline } from "../data/geography.js";
 
 // The travel map shares metre coordinates with the walk controller.
-export function travelMap(container, position, visit, visitPoint, choices) {
+export function travelMap(container, position, visit, visitPoint, choices, campus) {
+  const { areas, bounds, campusOutline, roads, planBuildings, markOverhead } = campus ?? {
+    areas: defaultAreas, bounds: defaultBounds, campusOutline: defaultOutline,
+    roads: campusWalkingRoads, planBuildings: defaultPlanBuildings, markOverhead: defaultMarkOverhead,
+  };
   const canvas = document.createElement("canvas");
   canvas.width = bounds.width;
   canvas.height = bounds.height;
@@ -44,6 +48,7 @@ export function travelMap(container, position, visit, visitPoint, choices) {
       }[a.kind] || "#d3dfba",
     );
   for (const road of roads) {
+    if (road.context) continue;
     trace(road.points);
     g.lineWidth = road.width + 1;
     g.lineCap = "round";
@@ -71,7 +76,7 @@ export function travelMap(container, position, visit, visitPoint, choices) {
     g.strokeStyle = "#8c8b77";
     g.stroke(path);
   }
-  markOverhead(g);
+  markOverhead?.(g);
   let selected = null,
     labelHits = [];
   let zoom = 1,
@@ -100,10 +105,10 @@ export function travelMap(container, position, visit, visitPoint, choices) {
       canvas.height / 2 - centerY * zoom,
     );
     ctx.drawImage(base, 0, 0);
-    if (
+    if (!campus && (
       (position?.[2] < -1.9 && position[0] < 510 && position[1] < 205) ||
       selected?.id.startsWith("north-dorm-")
-    )
+    ))
       drawDormBasementPlan(ctx);
     const placed = [];
     labelHits = [];

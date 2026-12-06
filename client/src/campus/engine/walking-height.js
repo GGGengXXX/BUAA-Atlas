@@ -1,5 +1,6 @@
 import { surface } from "../places/north/dorm13-plan.ts";
 import { teachingFloor } from "../places/teaching/teaching-blocks.js";
+import { threeWalkSurface } from "../places/teaching/teaching-three/plan.ts";
 import { zhixingFloor } from "../places/zhixing/zhixing-plan.js";
 import { axisPlatformFloor } from "../places/axis/axis-refinements.js";
 import { newMainFloor } from "../places/newmain/newmain-stairs.js";
@@ -46,6 +47,8 @@ flight(null, [558.6, 523], Math.atan2(1, 45), [
 ]);
 
 export function walkingHeight(x, z, previousY = 0) {
+  const teachingThree = threeWalkSurface(x, z, previousY);
+  if (teachingThree !== undefined) return teachingThree ?? previousY;
   const dorm = surface(x,z,previousY);
   if(dorm!==null)return dorm;
   const zone = zoneAt(x, z, previousY);

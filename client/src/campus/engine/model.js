@@ -2,6 +2,7 @@ import { buildDorm13 } from "../places/north/dorm13-hall.ts";
 import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
+import { threeFloors, threeLocation } from "../places/teaching/teaching-three/plan.ts";
 import {
   addNewMainStairs,
   newMainRoofHeight,
@@ -838,46 +839,7 @@ function meadowMaterial(map) {
   };
   return material;
 }
-export function makeModel(canvas, ground, treePoints, skins, refresh) {
-  const r = new T.WebGLRenderer({
-    canvas,
-    antialias: quality.antialias,
-    alpha: false,
-    stencil: true,
-    powerPreference: "low-power",
-  });
-  r.setPixelRatio(Math.min(devicePixelRatio || 1, quality.pixelRatio));
-  r.toneMapping = T.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.03;
-  r.shadowMap.enabled = quality.shadows;
-  r.shadowMap.type = T.PCFSoftShadowMap;
-  r.shadowMap.autoUpdate = false;
-  r.shadowMap.needsUpdate = true;
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-500, 500, 500, -500, 1, 5500);
-  scene.background = new T.Color("#d6e4f2");
-  const hemi = new T.HemisphereLight("#bad8ff", "#7b8fa8", 1.24);
-  scene.add(hemi);
-  const sun = new T.DirectionalLight("#fff1d6", 2.55);
-  sun.position.set(1090, 690, 55);
-  sun.target.position.set(550, 0, 480);
-  scene.add(sun, sun.target);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-  Object.assign(sun.shadow.camera, {
-    left: -790,
-    right: 790,
-    top: 790,
-    bottom: -790,
-    near: 5,
-    far: 2600,
-  });
-  sun.shadow.normalBias = 0.35;
-  sun.shadow.bias = -0.00016;
-  const t = texture(ground, r);
-  const floor = new T.Mesh(groundGeometry(extent), meadowMaterial(t));
-  floor.receiveShadow = true;
-  scene.add(floor);
+function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
   const { shell, rim } = architecture(scene, r, skins);
   addNewMainRoofDetails(shell);
   const concourse = new T.Group();
@@ -962,10 +924,6 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const axisGroup = new T.Group();
   const axisTrees = addAxisScene(axisGroup);
   scene.add(axisGroup);
-  const avatar = createStudent();
-  const floorAt = (x, z, floor) =>
-    northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor);
-  scene.add(avatar.group);
   const surveyedTrees = new Set(recordedTrees.map((p) => p.join(",")));
   function blocksEntrance(x, z) {
     if (x > 775 && x < 800 && z > 448 && z < 484) return true;
@@ -994,6 +952,66 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       ),
   );
   addStreetLife(scene, surrounding);
+
+  return {
+    surrounding,
+    trees: [axisTrees, gardenTrees, forecourtTrees],
+    showZones, residence, paintedRisers, cutaway, hall13,
+  };
+}
+
+export function makeModel(canvas, ground, treePoints, skins, refresh, alternate) {
+  const r = new T.WebGLRenderer({
+    canvas,
+    antialias: quality.antialias,
+    alpha: false,
+    stencil: true,
+    powerPreference: "low-power",
+  });
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, quality.pixelRatio));
+  r.toneMapping = T.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.03;
+  r.shadowMap.enabled = quality.shadows;
+  r.shadowMap.type = T.PCFSoftShadowMap;
+  r.shadowMap.autoUpdate = false;
+  r.shadowMap.needsUpdate = true;
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-500, 500, 500, -500, 1, 5500);
+  scene.background = new T.Color("#d6e4f2");
+  const hemi = new T.HemisphereLight("#bad8ff", "#7b8fa8", 1.24);
+  scene.add(hemi);
+  const sun = new T.DirectionalLight("#fff1d6", 2.55);
+  sun.position.set(1090, 690, 55);
+  sun.target.position.set(550, 0, 480);
+  scene.add(sun, sun.target);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+  Object.assign(sun.shadow.camera, {
+    left: -790,
+    right: 790,
+    top: 790,
+    bottom: -790,
+    near: 5,
+    far: 2600,
+  });
+  sun.shadow.normalBias = 0.35;
+  sun.shadow.bias = -0.00016;
+  const t = texture(ground, r);
+  const floor = new T.Mesh(
+    alternate ? alternate.groundGeometry() : groundGeometry(extent),
+    meadowMaterial(t),
+  );
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const campus = alternate
+    ? { ...alternate.buildScene(scene), surrounding: treePoints }
+    : buildXueyuanScene(scene, r, skins, refresh, treePoints);
+  const { surrounding, trees: placeTrees, showZones, residence, paintedRisers, cutaway, hall13 } = campus;
+  const avatar = createStudent();
+  const floorAt = alternate?.floorAt ?? ((x, z, floor) =>
+    northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor));
+  const clearSegment = alternate?.canWalkSegment ?? canWalkSegment;
+  scene.add(avatar.group);
   const forest = vegetation(surrounding),
     nearTrees = makeNearbyTrees(surrounding);
   scene.add(nearTrees.group);
@@ -1074,6 +1092,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   gradient.addColorStop(1, "#7b9396");
   skyCtx.fillStyle = gradient;
   skyCtx.fillRect(0, 0, 1024, 512);
+  alternate?.paintSky?.(skyCtx);
   const skyMap = texture(skyCanvas, r);
   skyMap.mapping = T.EquirectangularReflectionMapping;
   const mapSky = new T.Color("#d6e4f2");
@@ -1081,7 +1100,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   const overcastHaze = new T.FogExp2("#e7e7e9", 0.0024);
   const daylight = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(),
     ambient: hemi.intensity, sun: sun.intensity };
-  const defaultSunOffset = [540, 690, -425];
+  const defaultSunOffset = alternate?.sunOffset ?? [540, 690, -425];
   let direction = defaultSunOffset,
     shading = "overview",
     shadowX = 0,
@@ -1120,9 +1139,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
   function foliage(visible) {
     if (forest.visible !== visible) {
       forest.visible = visible;
-      axisTrees.visible = visible;
-      gardenTrees.visible = visible;
-      forecourtTrees.visible = visible;
+      for (const trees of placeTrees ?? []) trees.visible = visible;
       r.shadowMap.needsUpdate = true;
     }
   }
@@ -1162,10 +1179,10 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       camera.updateMatrixWorld();
       avatar.group.visible = false;
       breadcrumbs.visible = false;
-      paintedRisers.visible = stairArtwork;
-      cutaway(false);
-      residence.show(1);
-      showZones(eye[0], eye[2]);
+      if (paintedRisers) paintedRisers.visible = stairArtwork;
+      cutaway?.(false);
+      residence?.show(1);
+      showZones?.(eye[0], eye[2]);
       foliage(trees);
       updateTrees(eye[0], eye[2], trees && eye[1] < 18);
       lightView(aim[0], aim[2], true, sunOffset);
@@ -1192,16 +1209,16 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       return { ...r.info.render };
     },
     render(v, w, h) {
-      showZones(null, null);
-      residence.show(1);
-      cutaway(false);
-      paintedRisers.visible = true;
+      showZones?.(null, null);
+      residence?.show(1);
+      cutaway?.(false);
+      if (paintedRisers) paintedRisers.visible = true;
       breadcrumbs.visible = false;
       scene.background = mapSky;
       scene.fog = null;
       avatar.group.visible = false;
       updateTrees(0, 0, false);
-      lightView(550, 480, false);
+      lightView(...(alternate?.center ?? [550, 480]), false);
       const a = w / h;
       camera.left = (-v.span * a) / 2;
       camera.right = (v.span * a) / 2;
@@ -1215,36 +1232,35 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       camera.lookAt(v.x, 0, v.y);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      if (forest.visible !== v.trees) {
-        forest.visible = v.trees;
-        axisTrees.visible = v.trees;
-        gardenTrees.visible = v.trees;
-        forecourtTrees.visible = v.trees;
-        r.shadowMap.needsUpdate = true;
-      }
+      foliage(v.trees);
+      campus.updateView?.(v.x, v.y, false);
       r.render(scene, camera);
     },
     renderWalk(s, w, h, trees) {
       lastPlayer = [s.x, s.z];
       const surfaceY = s.floor ?? floorAt(s.x, s.z, 0);
-      const floor = fiveResidenceLevel(surfaceY) || (inFiveStairwell(s.x, s.z) && fiveWalkStorey(surfaceY));
-      const newMainLevel = newMainConcourseFloorAtHeight(surfaceY);
+      const floor = residence && (fiveResidenceLevel(surfaceY) ||
+        (inFiveStairwell(s.x, s.z) && fiveWalkStorey(surfaceY)));
+      const newMainLevel = residence && newMainConcourseFloorAtHeight(surfaceY);
       const inConcourse = newMainLevel && newMainConcourseContains(s.x, s.z, newMainLevel);
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
-      else residence.show(1);
-      const inDorm13 = s.inLift || inside13(s.x, s.z, surfaceY);
-      const indoors = inDorm13 || inConcourse || residenceLevel ||
+      else residence?.show(1);
+      const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
+      const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
+      const indoors = alternate ? alternate.indoors?.(s.x, s.z) :
+        inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
-      showZones(s.x, s.z);
-      if(hall13.visible)hall13.userData.updateLifts();
+      showZones?.(s.x, s.z);
+      if (hall13?.visible) hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (s.iso && indoors));
-      cutaway(iso && insideNewMainCourt(s.x, s.z));
-      paintedRisers.visible = !iso || s.distance < 26;
+        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (inTeachingThree && !inTeachingThree.level) || (s.iso && indoors));
+      cutaway?.(iso && insideNewMainCourt(s.x, s.z));
+      if (paintedRisers) paintedRisers.visible = !iso || s.distance < 26;
       avatar.pose(s, surfaceY, floorAt);
       avatar.group.visible = !eye;
       perspective.aspect = w / h;
+      if (alternate) perspective.far = indoors ? 240 : 1650;
       perspective.fov = eye ? 72 : w / h < 0.8 ? 65 : 52;
       const sx = Math.sin(s.bearing),
         sz = Math.cos(s.bearing);
@@ -1259,12 +1275,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         const offsetX = desired[0] - anchor[0], offsetZ = desired[1] - anchor[1];
         const pointAt = (t) => [anchor[0] + offsetX * t, anchor[1] + offsetZ * t];
         let travel = 1;
-        if (orbitYaw && !canWalkSegment(anchor, desired, surfaceY)) {
+        if (orbitYaw && !clearSegment(anchor, desired, surfaceY)) {
           // Stop on the aisle side of the wall or furniture, with room for the near plane.
           let lo = 0, hi = 1;
           for (let i = 0; i < 7; i++) {
             const mid = (lo + hi) / 2;
-            if (canWalkSegment(anchor, pointAt(mid), surfaceY)) lo = mid;
+            if (clearSegment(anchor, pointAt(mid), surfaceY)) lo = mid;
             else hi = mid;
           }
           travel = Math.max(0, lo - 0.15 / Math.hypot(offsetX, offsetZ));
@@ -1306,7 +1322,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       } else {
         const origin = [s.x, s.z],
           clear = (d) =>
-            canWalkSegment(origin, [s.x + sx * d, s.z + sz * d], surfaceY);
+            clearSegment(origin, [s.x + sx * d, s.z + sz * d], surfaceY);
         let d = s.distance;
         if (!clear(d)) {
           let lo = 0,
@@ -1339,6 +1355,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
       updateTrees(s.x, s.z, trees);
       lightView(s.x, s.z, true);
       foliage(trees);
+      campus.updateView?.(s.x, s.z, !iso);
       r.render(scene, walkingCamera);
     },
     groundPoint(px, py, w, h, playerFloor = 0) {
@@ -1346,8 +1363,26 @@ export function makeModel(canvas, ground, treePoints, skins, refresh) {
         { x: (px / w) * 2 - 1, y: 1 - (py / h) * 2 },
         walkingCamera,
       );
+      if (alternate) {
+        plane.constant = 0;
+        const hit = ray.ray.intersectPlane(plane, vector);
+        return hit && hit.distanceTo(walkingCamera.position) < 450
+          ? { point: [hit.x, hit.z], floor: 0 }
+          : null;
+      }
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;
+      const teachingThree = threeLocation(...lastPlayer, playerFloor);
+      if (!teachingThree || teachingThree.level) {
+        const storey = teachingThree?.level ?? 1;
+        const floor = threeFloors[storey - 1].y;
+        plane.constant = -floor;
+        const hit = ray.ray.intersectPlane(plane, vector);
+        if (hit && hit.distanceTo(cam) < 120 && threeLocation(hit.x, hit.z, floor)?.level === storey &&
+            isWalkable([hit.x, hit.z], floor)) return { point: [hit.x, hit.z], floor };
+      }
+      if (teachingThree && teachingThree.level !== 1) return null;
+
       if(playerFloor>=-.45 && Math.hypot(cam.x-449,cam.z-190)<95) for(const y of [...levels].sort((a,b)=>Math.abs(a-playerFloor)-Math.abs(b-playerFloor))){
         plane.constant=-y;
         const hit=ray.ray.intersectPlane(plane,vector);

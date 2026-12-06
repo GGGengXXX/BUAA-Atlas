@@ -1,10 +1,10 @@
 import { startSoloBasketball } from "../../basketball/solo-play.js";
-import { planBuildings, markOverhead } from "../places/main/main-passages.js";
+import { planBuildings as defaultPlanBuildings, markOverhead as defaultMarkOverhead } from "../places/main/main-passages.js";
 import { neighborhoodMapViews } from "../data/neighborhoods.js";
 import { startWalking } from "./walk.js";
 import { mountTransportPicker } from "./transport-picker.js";
-import { bounds, buildings, stops, projection } from "../data/geography.js";
-import { extent, makeGround, makeTrees, pathFor, inside } from "./terrain.js";
+import { bounds as defaultBounds, buildings as defaultBuildings, stops as defaultStops, projection as defaultProjection } from "../data/geography.js";
+import { extent as defaultExtent, makeGround as defaultGround, makeTrees as defaultTrees, pathFor, inside } from "./terrain.js";
 import { makeModel } from "./model.js";
 import { createRemotePlayers } from "./remote-players.js";
 import { session } from "../../net/session.ts";
@@ -23,7 +23,15 @@ export function startMap({
   openTravel,
   onArrival,
   onWalkPosition,
+  campus,
 }) {
+  const { bounds, buildings, stops, projection, extent, makeGround, makeTrees,
+    planBuildings, markOverhead, center, name, startId } = campus ?? {
+    bounds: defaultBounds, buildings: defaultBuildings, stops: defaultStops,
+    projection: defaultProjection, extent: defaultExtent, makeGround: defaultGround, makeTrees: defaultTrees,
+    planBuildings: defaultPlanBuildings, markOverhead: defaultMarkOverhead,
+    name: "学院路校区", startId: "main",
+  };
   const canvas = document.querySelector("#map"),
     area = canvas.parentElement,
     markers = document.querySelector("#markers");
@@ -37,8 +45,8 @@ export function startMap({
     treePoints = makeTrees(),
     ctx = flat.getContext("2d");
   const v = {
-    x: 675,
-    y: 448,
+    x: center?.[0] ?? 675,
+    y: center?.[1] ?? 448,
     bearing: bearing0,
     tilt: elevation0,
     span: 540,
@@ -48,7 +56,7 @@ export function startMap({
     height = 0,
     model,
     mode = "walk",
-    active = "main",
+    active = startId,
     labels = true,
     frame = 0,
     motion = null,
@@ -56,7 +64,7 @@ export function startMap({
     ready = false;
   let renderError = false;
   try {
-    model = makeModel(canvas, ground, treePoints, skins, schedule);
+    model = makeModel(canvas, ground, treePoints, skins, schedule, campus);
   } catch (error) {
     console.info("三维渲染不可用，使用平面地图。", error);
     mode = "plan";
@@ -64,9 +72,10 @@ export function startMap({
     v.bearing = 0;
     v.tilt = halfPi;
   }
-  const remotes = model ? createRemotePlayers(model.scene) : null;
-  session().events.on("update", () => schedule());
+  const remotes = model && !campus ? createRemotePlayers(model.scene) : null;
+  if (!campus) session().events.on("update", () => schedule());
   const walker = startWalking({
+    campus,
     schedule,
     onArrival,
     notify,
@@ -74,14 +83,14 @@ export function startMap({
     groundPoint: (x, y, floor) =>
       model?.groundPoint(x, y, width, height, floor),
   });
-  const solo = model ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
+  const solo = model && !campus ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
   const closeTransportPicker = mountTransportPicker(area, canvas, walker.setTransport);
   let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
   const mappedPlaces = [
-    ...stops,
-    ...neighborhoodMapViews.map((place) => ({
+    ...stops.filter((stop) => stop.mapMarker !== false),
+    ...(campus ? [] : neighborhoodMapViews).map((place) => ({
       ...place,
       x: place.labelPoint?.[0] ?? place.point[0],
       y: place.labelPoint?.[1] ?? place.point[1],
@@ -94,7 +103,7 @@ export function startMap({
     button.className = "marker";
     button.setAttribute("aria-label", "查看" + s.name);
     button.innerHTML = '<span class="point"></span>';
-    button.append(s.id === "museum" ? "航空航天博物馆" : s.name);
+    button.append(!campus && s.id === "museum" ? "航空航天博物馆" : s.name);
     button.addEventListener("click", () =>
       s.extra ? openExtra(s.id) : select(s.id, false),
     );
@@ -160,7 +169,7 @@ export function startMap({
       ctx.fill(p, "evenodd");
       ctx.stroke(p);
     }
-    markOverhead(ctx);
+    markOverhead?.(ctx);
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -354,7 +363,7 @@ export function startMap({
     width = r.width;
     height = r.height;
     if (!ready) {
-      if (width < 510) {
+      if (!campus && width < 510) {
         v.x = 775;
         v.y = 326;
       }
@@ -514,7 +523,7 @@ export function startMap({
       ? walker.look(-70, 0)
       : animate({ bearing: v.bearing + Math.PI / 6 });
   document.querySelector("#walk-mini-open").onclick = openTravel;
-  document.querySelector("#overview").onclick = () => {
+  function fit() {
     if (mode === "walk") setMode("model");
     const pts = [
         [0, 0],
@@ -537,7 +546,8 @@ export function startMap({
         ) * 1.04,
       ),
     });
-  };
+  }
+  document.querySelector("#overview").onclick = fit;
   document.querySelector("#labels-toggle").onchange = (e) => {
     labels = e.target.checked;
     schedule();
@@ -576,6 +586,7 @@ export function startMap({
       return model?.debug;
     },
     setMode,
+    fit,
     stopWalking: walker.stop,
     liftAction:walker.liftAction,
     useFurniture: walker.useFurniture,
@@ -607,7 +618,7 @@ export function startMap({
       walker.go(id, view);
       active = id;
       document.querySelector("#walk-title").textContent =
-        view?.name || stopLookup.get(id)?.name || "学院路校区";
+        view?.name || stopLookup.get(id)?.name || name;
       schedule();
     },
     select(id, focus = false) {

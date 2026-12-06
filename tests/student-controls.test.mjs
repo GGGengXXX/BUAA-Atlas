@@ -4,7 +4,7 @@ import { startWalking } from "../client/src/campus/engine/walk.js";
 import { fiveResidenceHeight, fiveRoomPoint } from "../client/src/campus/places/student-five/student-five-plan.js";
 import { isWalkable } from "../client/src/campus/engine/walk-network.js";
 
-function campusControls(t) {
+function campusControls(t, campus) {
   const noop = () => {};
   // The minimap still renders on walking ticks. Only the input and movement matter here.
   const brush = new Proxy({}, { get: () => noop });
@@ -36,7 +36,7 @@ function campusControls(t) {
   globalThis.window = {
     addEventListener: (name, handler) => listeners.set(name, handler),
   };
-  const walker = startWalking({ schedule: noop, active: () => true });
+  const walker = startWalking({ schedule: noop, notify: noop, active: () => true, campus });
   let time = 0;
   const tick = () => walker.tick((time += 16));
   const key = (type, key, options = {}) =>
@@ -283,4 +283,29 @@ test("dragging and zooming while resting move only the rest camera", (t) => {
     assert.equal(standing.bearing, before.bearing);
     assert.equal(standing.distance, before.distance);
   }
+});
+
+test("沙河步行控制使用独立地标、碰撞与高度", (t) => {
+  const main = { id: "main", name: "沙河主楼", point: [440, 504], heading: 0, explicitCamera: "eye" };
+  const target = { id: "ground", name: "北侧路面", point: [440, 500] };
+  let planned;
+  const { walker, tick } = campusControls(t, {
+    stops: [main],
+    planBuildings: [], roads: [{ points: [main.point, target.point] }], areas: [],
+    floorAt: () => 0,
+    routeBetween(from, to) {
+      planned = [from, to];
+      return planned;
+    },
+    slideMove: ([x, z], dx, dz) => [x + dx, Math.max(502, z + dz)],
+  });
+  walker.go("main");
+  const start = tick();
+  assert.deepEqual([start.x, start.z, start.floor], [440, 504, 0]);
+  assert.ok(start.eye && !start.inLift);
+  assert.equal(walker.navigateTo("ground", target), true);
+  for (let i = 0; i < 80; i++) tick();
+  const end = tick();
+  assert.deepEqual(planned, [main.point, target.point]);
+  assert.deepEqual([end.x, end.z, end.floor], [440, 502, 0]);
 });
