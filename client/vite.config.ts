@@ -1,9 +1,30 @@
 import { defineConfig } from "vite";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 // 静态站点：base 用相对路径，产物可以挂在 GitHub Pages 的 /campus/ 子目录，也可以由 server 直接托管。
 export default defineConfig({
   base: "./",
   plugins: [
+    {
+      // 逐栋图册的本地校核截图存放于 art-source，不打包进发布站点。
+      name: "local-comparison-photos",
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          const name = req.url?.match(/^\/__atlas-reference\/(720yun-\d{8}\.jpg)$/)?.[1];
+          if (!name || req.method !== "GET") return next();
+          const url = new URL(`../art-source/campus-comparison/references/${name}`, import.meta.url);
+          try {
+            const image = await readFile(url);
+            res.setHeader("Content-Type", "image/jpeg");
+            res.setHeader("Cache-Control", "no-cache");
+            res.end(image);
+          } catch (error) {
+            next(error instanceof Error && "code" in error && error.code === "ENOENT" ? undefined : error);
+          }
+        });
+      },
+    },
     {
       // 开发服务器默认把 /promo/ 回退到校园首页；改为项目主页 public/promo/index.html（与打包后行为一致）。
       name: "promo-index",
@@ -28,6 +49,10 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      input: {
+        campus: fileURLToPath(new URL("./index.html", import.meta.url)),
+        comparison: fileURLToPath(new URL("./comparison.html", import.meta.url)),
+      },
       output: {
         // three 单独成包，便于浏览器长期缓存。
         manualChunks(id) {

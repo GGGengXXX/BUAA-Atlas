@@ -3,6 +3,7 @@ import * as T from "three";
 // Original, repeatable textures. The repeat lengths and joints are in metres.
 export const paving = {
   asphalt: { repeat: 4, color: [48, 53, 59], grain: 11 },
+  entranceDrive: { repeat: 3.4, color: [157, 141, 128], grain: 32 },
   sidewalk: {
     repeat: 4, tiles: [8, 8], color: [194, 191, 180], joint: 0.02,
     variation: 9, grain: 6,
@@ -24,8 +25,9 @@ export const paving = {
     variation: 6, grain: 6, bands: 0.22,
   },
   terrace: {
-    repeat: 4.8, tiles: [8, 8], color: [191, 187, 174], joint: 0.014,
-    variation: 4, grain: 6, bands: 0.24,
+    // 参照北航《漫校园》二层平台 1 的暖灰石板和深色嵌条。
+    repeat: 4.8, tiles: [8, 8], color: [198, 187, 166], joint: 0.014,
+    variation: 4, grain: 6, bands: 0.24, bandShade: -58,
   },
   lowerWalk: {
     repeat: 3.6, tiles: [6, 12], color: [153, 154, 148], joint: 0.018,
@@ -39,7 +41,7 @@ export const paving = {
 
 export function pavingTexture(type, anisotropy = 6) {
   const {
-    repeat, tiles, color, joint, jointColor, variation, grain, staggered, bands,
+    repeat, tiles, color, joint, jointColor, variation, grain, staggered, bands, bandShade = -31,
   } = paving[type];
   const canvas = document.createElement("canvas");
   const size = 256;
@@ -68,7 +70,7 @@ export function pavingTexture(type, anisotropy = 6) {
     }
     if (bands) {
       const width = (bands / repeat) * size;
-      ctx.fillStyle = rgb(-31);
+      ctx.fillStyle = rgb(bandShade);
       ctx.fillRect(0, 0, width, size);
       ctx.fillRect(0, 0, size, width);
     }
@@ -88,6 +90,7 @@ export function pavingTexture(type, anisotropy = 6) {
 }
 
 export function roadEdgeWidth(road) {
+  if (road.edgeWidth !== undefined) return road.edgeWidth;
   if (road.kind === "path") return 0.36;
   return road.kind === "street" ? 2.6 : 1.2;
 }

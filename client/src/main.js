@@ -1,64 +1,24 @@
 import { travelMap } from "./campus/engine/travel-map.js";
 import { buildingView } from "./campus/engine/building-entry.js";
-import { neighborhoodViews, closeViews } from "./campus/data/neighborhoods.js";
-import { heightEvidence } from "./campus/data/height-evidence.js";
+import { neighborhoodViews, neighborhoodMapViews, closeViews } from "./campus/data/neighborhoods.js";
+import { applyHeightEvidence, heightEvidence } from "./campus/data/height-evidence.js";
 import { stops, buildings } from "./campus/data/geography.js";
 import { isWalkable } from "./campus/engine/walk-network.js";
 import { startMap } from "./campus/engine/map.js";
 import {cars,nearestCar,cabinAt,liftWall} from "./campus/places/north/dorm13-lift.ts";
 import { liftAt13, levels as dorm13Levels } from "./campus/places/north/dorm13-plan.ts";
+import { loadFacadeSkins } from "./campus/data/facade-skins.js";
 import { elevatorAt, fiveFloorCount, fiveResidenceHeight, fiveStairs, fiveYaw } from "./campus/places/student-five/student-five-plan.js";
+import { threeElevatorAt, threeFloors, threeLiftPoint, threeSpawn, threeYaw } from "./campus/places/teaching/teaching-three/plan.ts";
 import { interiorSpawn } from "./interiors/index.ts";
 import { session } from "./net/session.ts";
+import {
+  NEW_MAIN_CONCOURSE_FLOORS, newMainConcourseContains, newMainConcourseFloorAtHeight, newMainConcourseHeight,
+  newMainConcourseLanding, routeThroughNewMainConcourse,
+} from "./campus/places/newmain/newmain-concourse.js";
 // Use published heights first, then the model scaled to the documented storeys.
-for (const b of buildings) {
-  const source = heightEvidence[b.id];
-  if (!source) continue;
-  if (source.meters != null) {
-    b.height = source.meters;
-    b.heightSource = "height";
-  } else if (b.heightSource !== "height") {
-    b.height = source.modelHeight ?? Number((source.levels * 3.3).toFixed(1));
-    b.heightSource = "levels";
-  }
-  b.levels = source.levels;
-}
-const icons = {
-  campus:
-    '<path d="M2 20h20M3 18h18M4 18V9h5v9m6 0V9h5v9M9 18V6l3-3 3 3v12M7 11v1m0 2v1m10-4v1m0 2v1M11 9h2m-2 3h2m-2 6v-3h2v3"/>',
-  plus: '<path d="M5 12h14m-7-7v14"/>',
-  minus: '<path d="M5 12h14"/>',
-  fit: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
-  layers: '<path d="m12 3 10 5-10 5L2 8zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
-  mouse: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v4"/>',
-  rotate: '<path d="M4 10a8 8 0 1 1 1.3 7M4 5v5h5"/>',
-};
-function icon(k) {
-  return (
-    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
-    icons[k] +
-    "</svg>"
-  );
-}
-document
-  .querySelectorAll("[data-i]")
-  .forEach((el) => (el.outerHTML = icon(el.dataset.i)));
-const skins = {};
-await Promise.all(
-  Object.entries({
-    main: "main-window",
-    modern: "newmain-facade",
-  }).map(async ([key, file]) => {
-    const img = new Image();
-    img.src = "./photos/" + file + ".jpg";
-    try {
-      await img.decode();
-      skins[key] = img;
-    } catch {
-      /* The vector facade remains available if an optional texture is unavailable. */
-    }
-  }),
-);
+applyHeightEvidence(buildings);
+const skins = await loadFacadeSkins();
 const $ = (selector) => document.querySelector(selector);
 const dialog = $("#modal");
 const stopsById = new Map(stops.map((p) => [p.id, p]));
@@ -70,7 +30,7 @@ const mapped = new Set([
 ]);
 const places = [
   ...stops.map((p) => ({ id: p.id, name: p.name, mapPoint: [p.x, p.y] })),
-  ...neighborhoodViews.map((p) => ({
+  ...neighborhoodMapViews.map((p) => ({
     id: p.id,
     name: p.name,
     mapPoint: p.labelPoint || p.point,
@@ -156,17 +116,87 @@ $("#layers").onclick = () => {
 const lift = $("#five-lift"), liftOpen = $("#five-lift-open");
 const liftStatus = $("#five-lift-status"), liftDisplay = $("#five-lift-level");
 const liftClose = $("#five-lift-close");
+const liftBuildingName = $("#lift-building-name");
 const chair = $("#five-chair"), bed = $("#five-bed"), rise = $("#five-rise");
 const riseLabel = rise.querySelector("span");
+const newMainLevels = $("#newmain-levels");
+const newMainLevelsOpen = $("#newmain-levels-open");
+const newMainLevel = $("#newmain-level");
+const newMainWing = $("#newmain-wing");
+const newMainWings = [..."ABCDEFG"];
 let rideTimer = 0;
+let rideClock = 0;
 
 function visitDorm13Lift(level) {
   move("dorm13-lift", { ...viewsById.get("dorm13-lift"), floor: dorm13Levels[level-1] },
     "#walk=dorm13-lift&floor=" + level);
 }
+function visitNewMainConcourse(level, wing) {
+  const floor = newMainConcourseHeight(level);
+  if (!floor || !newMainWings.includes(wing)) return false;
+  const point = newMainConcourseLanding(wing);
+  const onward = newMainConcourseLanding(wing === "D" ? "E" : "D");
+  const route = routeThroughNewMainConcourse(point, onward, level);
+  const [lookX, lookZ] = route?.find(([x, z]) => Math.hypot(x - point[0], z - point[1]) > 0.3) ?? onward;
+  const heading = Math.atan2(point[0] - lookX, point[1] - lookZ);
+  move("newmain-concourse", {
+    name: `新主楼 · ${wing}座 · ${level}层`, point, floor, heading,
+    explicitCamera: "eye", pitch: 0.27,
+  }, `#walk=newmain-concourse&floor=${level}&wing=${wing}`);
+  return true;
+}
+newMainLevel.replaceChildren(...NEW_MAIN_CONCOURSE_FLOORS.map(({ floor }) =>
+  new Option(floor + " 层", floor)));
+newMainWing.replaceChildren(...newMainWings.map((wing) => new Option(wing + " 座", wing)));
+function openNewMainLevels() {
+  if (newMainLevels.open) return;
+  if (dialog.open) dialog.close();
+  explorer.stopWalking();
+  const [x, z, y] = explorer.playerPosition();
+  const level = newMainConcourseFloorAtHeight(y);
+  newMainLevel.value = level && newMainConcourseContains(x, z, level) ? level : 2;
+  newMainWing.value = newMainWings.reduce((best, wing) => {
+    const a = newMainConcourseLanding(wing), b = newMainConcourseLanding(best);
+    return Math.hypot(a[0] - x, a[1] - z) < Math.hypot(b[0] - x, b[1] - z) ? wing : best;
+  }, "A");
+  newMainLevels.showModal();
+}
+newMainLevelsOpen.onclick = openNewMainLevels;
+$("#newmain-levels-map").onclick = openNewMainLevels;
+newMainLevels.querySelector("form").addEventListener("submit", (event) => {
+  if (event.submitter?.value !== "visit") return;
+  event.preventDefault();
+  newMainLevels.close();
+  visitNewMainConcourse(Number(newMainLevel.value), newMainWing.value);
+});
+$("#newmain-plaza-exit").onclick = () => {
+  newMainLevels.close();
+  visit("newmain-plaza");
+};
+
 function visitElevator(level) {
   move("five-elevator", { ...viewsById.get("five-elevator"), floor: fiveResidenceHeight(level) },
     "#walk=five-elevator" + (level === 1 ? "" : "&floor=" + level));
+}
+function visitTeachingElevator(level) {
+  const floor = threeFloors[level - 1];
+  if (!floor) return false;
+  move("teaching-three-elevator", {
+    name: `三号楼 · ${level} 层电梯`, point: threeLiftPoint, floor: floor.y,
+    heading: threeYaw + Math.PI, explicitCamera: "eye", pitch: 0.27,
+  }, `#interior=teaching-three&floor=${level}&spawn=elevator`);
+  return true;
+}
+const lifts = [
+  { name: "三号楼", count: threeFloors.length, at: threeElevatorAt, arrive: visitTeachingElevator },
+  { name: "5 公寓", count: fiveFloorCount, at: elevatorAt, arrive: visitElevator },
+];
+function liftAt(position) {
+  for (const station of lifts) {
+    const level = station.at(...position);
+    if (level) return { station, level };
+  }
+  return null;
 }
 function visitStair(stair, level) {
   move("five-stair", {
@@ -196,7 +226,7 @@ function liftPrompt(x,z,floor,riding){
   const open=car.phase==="open"&&Math.abs(car.y-floor)<.03;
   const boarding=inside>=0&&z<liftWall-.48;
   exitLift.hidden=inside<0||!open;
-  liftOpen.hidden=riding<0&&inside<0&&!landing&&!elevatorAt(x,z,floor);
+  liftOpen.hidden=riding<0&&inside<0&&!landing&&!liftAt([x,z,floor]);
   liftOpen.disabled=riding>=0||Boolean((landing||inside>=0)&&car.live);
   let label="选择楼层";
   if(riding>=0)label=car.phase==="closing"?"正在关门":car.phase==="opening"?"到站开门":car.level+"F · 前往 "+(dorm13Levels.indexOf(car.target)+1)+"F";
@@ -214,16 +244,19 @@ function openLift() {
     return;
   }
   const dorm13=inside>=0&&cars[inside].phase==="open"?cars[inside].level:0;
-  const current = dorm13 || elevatorAt(...pos);
+  const entry = liftAt(pos);
+  const current = dorm13 || entry?.level;
   if (!current) return;
-  lift.querySelector(".five-lift-head span").textContent = dorm13 ? "13 公寓 · 东厅" : "5 公寓";
-  for (const button of liftButtons) button.hidden = Number(button.value) > (dorm13 ? dorm13Levels.length : fiveFloorCount);
+  const count = dorm13 ? dorm13Levels.length : entry.station.count;
+  liftBuildingName.textContent = dorm13 ? "13 公寓 · 东厅" : entry.station.name;
+  lift.dataset.floorCount = count;
+  for (const button of liftButtons) button.hidden = Number(button.value) > count;
   explorer.stopWalking();
   liftStatus.textContent = dorm13 ? "选择楼层（4–7 层暂按 3 层布局）" : "选择楼层";
   updateLiftPanel(current);
   lift.showModal();
 }
-const liftButtons = Array.from({ length: Math.max(fiveFloorCount, dorm13Levels.length) }, (_, i) => {
+const liftButtons = Array.from({ length: Math.max(fiveFloorCount, dorm13Levels.length, threeFloors.length) }, (_, i) => {
   const level = i + 1, button = document.createElement("button");
   button.type = "button";
   button.textContent = level + "F";
@@ -238,24 +271,37 @@ const liftButtons = Array.from({ length: Math.max(fiveFloorCount, dorm13Levels.l
       explorer.liftAction(i,"ride",level);
       return;
     }
-    const current = elevatorAt(...pos);
-    if (rideTimer || !current || current === level) return;
+    const current = liftAt(pos);
+    if (rideTimer || !current || current.level === level || level > current.station.count) return;
     liftStatus.textContent = "前往 " + level + " 层";
     lift.classList.add("is-riding");
     liftClose.disabled = true;
+    const steps = Math.abs(level - current.level);
+    const isTeachingThree = current.station.at === threeElevatorAt;
+    if (isTeachingThree) {
+      const direction = Math.sign(level - current.level);
+      let displayed = current.level;
+      rideClock = setInterval(() => {
+        displayed += direction;
+        liftDisplay.textContent = displayed + "F";
+        if (displayed === level) clearInterval(rideClock);
+      }, 430);
+    }
     rideTimer = setTimeout(() => {
       finishLift();
-      visitElevator(level);
+      current.station.arrive(level);
       notify("已到 " + level + " 层");
-    }, 430 + Math.abs(level - current) * 110);
-    updateLiftPanel(current);
+    }, isTeachingThree ? 320 + steps * 430 : 430 + steps * 110);
+    updateLiftPanel(current.level);
   };
   $("#five-lift-floors").append(button);
   return button;
 });
 function finishLift() {
   clearTimeout(rideTimer);
+  clearInterval(rideClock);
   rideTimer = 0;
+  rideClock = 0;
   lift.classList.remove("is-riding");
   liftClose.disabled = false;
   if (lift.open) lift.close();
@@ -284,10 +330,21 @@ window.addEventListener("keydown", (event) => {
 const explorer = startMap({
   skins,
   openTravel: openMap,
-  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion }) => {
-    session().report({ scene: "campus", x, z, y: floor, heading: avatarYaw ?? 0,
-      anim: motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle" });
-    liftPrompt(x,z,floor,riding);
+  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion, rideMode, flight }) => {
+    session().report({
+      scene: "campus",
+      x,
+      z,
+      y: flight ? flight.altitude : floor,
+      heading: avatarYaw ?? 0,
+      anim: flight?.airborne ? "fly" : motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle",
+      ride: rideMode ?? "walk",
+      pitch: flight?.pitch,
+      roll: flight?.roll,
+    });
+    if (flight) liftOpen.hidden = true;
+    else liftPrompt(x, z, floor, riding);
+    newMainLevelsOpen.hidden = Boolean(flight) || !(x > 805 && x < 1066 && z > 565 && z < 803);
     chair.hidden = bed.hidden = !canRest;
     rise.hidden = !rest;
     if (rest) riseLabel.textContent = rest.kind === "sleep" ? "起床" : "起身";
@@ -301,6 +358,14 @@ const explorer = startMap({
 function visitLink() {
   if (lift.open) finishLift();
   const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get("interior") === "teaching-three") {
+    const room = params.get("room");
+    const level = Number(params.get("floor") ?? room?.[0] ?? 1);
+    if (params.get("spawn") === "elevator" && visitTeachingElevator(level)) return;
+    const view = threeSpawn(level, room ?? undefined) ?? threeSpawn();
+    if (view) move("teaching-three", { ...view, explicitCamera: "eye", pitch: 0.28 }, location.hash);
+    return;
+  }
   // #interior=<id>：直接站到某个室内的入口处（室内与校园是同一个空间）。
   const room = params.get("interior") && interiorSpawn(params.get("interior"), params.get("spawn") || undefined);
   if (room) {
@@ -313,6 +378,8 @@ function visitLink() {
     visitDorm13Lift(storey);
     return;
   }
+  if (params.get("walk") === "newmain-concourse" &&
+      visitNewMainConcourse(storey, (params.get("wing") ?? "A").toUpperCase())) return;
   if (Number.isInteger(storey) && storey >= 1 && storey <= fiveFloorCount) {
     if (params.get("walk") === "five-elevator") {
       visitElevator(storey);

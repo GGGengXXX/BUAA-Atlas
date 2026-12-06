@@ -9,6 +9,9 @@
 | 本地照片与立面贴图 | 原作者和许可因图片而异。复用时按[主照片索引](client/src/campus/data/references.js)、[补充照片索引](client/src/campus/data/additional-views.js)和[贴图加工说明](GEOGRAPHY.md)保留原作链接、作者、许可与修改说明。新主楼与博物馆的衍生贴图分别沿用 CC BY-SA 3.0 与 4.0。 |
 | 屋顶题字与校徽 | `client/public/art/main-roof-name.png` 从 rainoo 的东门照片取字并重新排列，沿用 CC BY 2.0。`client/public/art/foyer-seal.png` 来源于北航官网，标识权利归相应权利人，项目 MIT 许可不涵盖该图。详见[资料说明](GEOGRAPHY.md)。 |
 | 在线实景与参考网站 | [教学区实景索引](client/src/campus/data/teaching-photos.js)指向发布方照片；720 云全景使用原站播放器。HiBUAA 用作游览体验参考。这些原站资源的再分发取决于各自授权。 |
+| 逐栋建筑对照 | [对照来源及机位](client/src/campus/data/building-comparisons.js)记录北航《漫校园》、校方或摄影者原图。`art-source/campus-comparison/references/720yun-*.jpg` 是为本地校核保留的 4:3 全景取景，原作者 360教育在线，来源为[北航《漫校园》／720 云](https://www.720yun.com/vr/b9ejzgwnvv6)。其中游泳馆 `15110338` 由公开播放器的画面投影为固定视角。截图权利归原权利人，参考图目录仅供本地查阅，未打包进发布站点。顶视影像由 [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) 按固定范围在线提供。模型取景由 Atlas 生成。 |
+
+学院路教学三号楼的建筑底模与图纸为 Atlas 原创建模，轮廓对位沿用 © OpenStreetMap contributors 的 ODbL 1.0 数据。北航考场图和修缮实拍用于核对室内布局与外观，原图由各发布方保有，交付文件仅含链接与重绘图。 [模型与资料来源](art-source/teaching-three/README.md) · [OpenStreetMap 署名与许可](https://www.openstreetmap.org/copyright)
 
 ## 提交新照片或资料
 
@@ -33,3 +36,7 @@
 圆坪中心取自仓库 OpenStreetMap 面 1390933430，沿既有南北步道对齐。2026 年 12 月对照 [HiBUAA](https://hibuaa.com/) 的公开漫游画面，独立绘制常青树、石围边、环形铺地、座凳和路灯。未复制网站模型、贴图或代码。树种按雪松示意，尺度和配色为估算。
 
 绿园南北花廊依据贡献者提供的正面、左侧、右侧实拍重绘。两处暂沿用相同的白柱木格栅和十字布局，位置、朝向和尺度为估算。未收录原照。
+
+## 沙河校区
+
+沙河源数据位于 [OSM 矢量底图](client/src/shahe/data/osm.json)，来自 OpenStreetMap contributors，适用 ODbL 1.0。北航校园图、720 云全景及北京建院的图纸与照片用于核对，新加的模型、材质和铺装由代码生成。发布包不分发上述参考图像。 [矢量来源与比例](GEOGRAPHY.md#沙河校区) · [公开资料和图像署名](art-source/shahe-references.md) · [沙河图书馆图纸与实拍署名](art-source/shahe-library-references.md)

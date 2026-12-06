@@ -52,7 +52,7 @@ export const references = {
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "originalTitle": "Beijing Air and Space Museum.jpg",
     "date": "2016-03-21",
-    "modifications": "按比例缩小并转存为 JPEG。模型拱窗、侧翼玻璃及门楣取自原照，经裁切和透视校正。"
+    "modifications": "按比例缩小并转存为 JPEG。模型拱窗、会徽、侧翼玻璃、门楣及门扇取自原照，经裁切和透视校正。"
   },
   "gym": {
     "title": "北航体育馆外观（2008 年奥运会期间）",

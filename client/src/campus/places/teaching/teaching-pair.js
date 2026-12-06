@@ -12,6 +12,7 @@
 // estimates from the finished images. Both porticos are open at ground level.
 import * as T from "three";
 import { buildings } from "../../data/geography.js";
+import { paving, pavingTexture } from "../../kit/paving.js";
 
 const unitHeight = 4.06;
 const pierU = [-10.75, -6.44, -2.14, 2.14, 6.44, 10.75];
@@ -29,6 +30,20 @@ const risers = [
   { edge: -6.32, top: 0.45 },
 ];
 const stairHalf = 7.7;
+// 竣工照中的柱廊后三组木门和独立气窗。宽度、标高及砌体深度按照片估计。
+const entryBays = [-4.28, 0, 4.28];
+const northOpenings = entryBays.flatMap((u) => [
+  { u, width: 3.12, bottom: landing.top, top: 3.92, kind: "door" },
+  { u, width: 3.26, bottom: 4.24, top: 6.21, kind: "transom" },
+]);
+const northWallDepth = 0.34;
+const southWallDepth = 0.31;
+const rearThreshold = 0.04;
+const southDoorOpening = { u: 0, width: 3.42, bottom: rearThreshold, top: 3.16, kind: "door" };
+const southOpenings = [
+  southDoorOpening,
+  ...[-2.1, 0, 2.1].map((u) => ({ u, width: 1.49, bottom: 4.13, top: 11.55, kind: "transom" })),
+].sort((a, b) => a.u - b.u);
 const specs = [
   {
     id: "265004782",
@@ -51,6 +66,7 @@ const specs = [
     back: [5, 6],
     northDoor: [813.03, 374.39],
     southDoor: [814.41, 398.02],
+    rearTrees: [{ u: -4.58, v: 3.6, h: 11.8 }, { u: 4.90, v: 4.4, h: 10.9 }],
     west: [0, 1, 2, 3, 4, 5, 12, 13],
     east: [11, 6, 7, 8, 9, 10],
     center: [12, 5, 6, 11],
@@ -76,6 +92,9 @@ function prepare(spec) {
     (x - x0) * co - (z - z0) * si,
     (x - x0) * si + (z - z0) * co,
   ];
+  const [rearA, rearB] = spec.back.map((i) => local(ring[i]));
+  const [rearU] = local(spec.southDoor);
+  const rearVAt = (u) => rearA[1] + (rearB[1] - rearA[1]) * (u - rearA[0]) / (rearB[0] - rearA[0]);
   const rect = (u, v, w, d) =>
     [
       [-w, -d],
@@ -93,6 +112,10 @@ function prepare(spec) {
       points: rect(u, bedV, bedWidth, bedDepth),
     })),
   ];
+  for (const [i, tree] of (spec.rearTrees ?? []).entries()) {
+    barriers.push({ id: spec.id + "-south-tree-" + i,
+      points: rect(rearU + tree.u, rearVAt(rearU) + tree.v, 0.43, 0.41) });
+  }
   return {
     ...spec,
     ring,
@@ -101,12 +124,53 @@ function prepare(spec) {
     yaw,
     world,
     local,
+    rearU,
+    rearVAt,
     barriers,
     ground: spec.body.map((i) => ring[i]),
   };
 }
 const pair = specs.map(prepare);
 export const teachingPairIds = new Set(pair.map((b) => b.id));
+
+// 供以后室内对位使用。立面分带来自模型，尚未核实各层室内完成面。
+export function teachingPairEntranceFrame(id) {
+  const b = pair.find((s) => s.id === id);
+  if (!b) return null;
+  return {
+    footprint: b.ground.map((p) => [...p]),
+    origin: b.world(0, 0),
+    along: [b.co, -b.si],
+    inward: [b.si, b.co],
+    facadeBandElevations: [0, unitHeight, 2 * unitHeight, 3 * unitHeight, 4 * unitHeight],
+    northOpenings: northOpenings.map(({ u, ...opening }) => ({
+      ...opening,
+      outside: b.world(u, 0),
+      inside: b.world(u, northWallDepth),
+    })),
+    southOpenings: southOpenings.map(({ u: offset, ...opening }) => {
+      const u = b.rearU + offset;
+      const v = b.rearVAt(u);
+      return { ...opening, outside: b.world(u, v), inside: b.world(u, v - southWallDepth) };
+    }),
+  };
+}
+
+// 竣工照片可见这段前坪中间没有独立路灯，保留门廊自身的壁灯。
+export function inTeachingPairForecourt(x, z) {
+  return pair.some((b) => {
+    const [u, v] = b.local([x, z]);
+    return Math.abs(u) < 13.4 && v < -6.8 && v > -19;
+  });
+}
+
+export function replacesTeachingPairTree(x, z) {
+  return pair.some((b) => {
+    if (!b.rearTrees) return false;
+    const [u, v] = b.local([x, z]);
+    return Math.abs(u - b.rearU) < 7.5 && v > b.rearVAt(b.rearU) && v < b.rearVAt(b.rearU) + 13;
+  });
+}
 export function pairGroundShapes(building) {
   const b = pair.find((s) => s.id === building.id);
   if (!b) return [building];
@@ -290,6 +354,30 @@ function letteringTexture() {
   return tx;
 }
 
+function entryGlassTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext("2d");
+  const light = g.createLinearGradient(0, 0, 0, 128);
+  light.addColorStop(0, "#879fae");
+  light.addColorStop(0.39, "#536f7c");
+  light.addColorStop(1, "#2b3c35");
+  g.fillStyle = light;
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#667d55";
+  for (let i = 0; i < 110; i++) {
+    const x = ((i * 499) % 379) / 3;
+    const y = 83 + 16 * Math.sin(i * 1.39) + (i * 17 % 43);
+    g.globalAlpha = 0.11 + (i % 4) * 0.06;
+    g.beginPath();
+    g.ellipse(x, y, 2 + (i * 13 % 9), 1 + (i * 7 % 5), -0.8, 0, 2 * Math.PI);
+    g.fill();
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+
 export function addTeachingPair(scene) {
   const group = new T.Group();
   group.name = "一号、二号教学楼";
@@ -297,8 +385,9 @@ export function addTeachingPair(scene) {
   const geometries = {
     solid: new T.BoxGeometry(1, 1, 1),
     leaf: new T.IcosahedronGeometry(1, 0),
+    crown: new T.IcosahedronGeometry(1, 1),
   };
-  const matrices = { solid: [], leaf: [] },
+  const matrices = { solid: [], leaf: [], crown: [] },
     working = new T.Object3D(),
     tint = new T.Color();
   const materials = {
@@ -315,6 +404,8 @@ export function addTeachingPair(scene) {
       map: windowTexture(true),
       side: T.DoubleSide,
     }),
+    paving: new T.MeshLambertMaterial({ map: pavingTexture("square"), side: T.DoubleSide }),
+    entryGlass: new T.MeshLambertMaterial({ map: entryGlassTexture(), side: T.DoubleSide }),
     lettering: new T.MeshBasicMaterial({
       map: letteringTexture(),
       side: T.DoubleSide,
@@ -326,20 +417,20 @@ export function addTeachingPair(scene) {
       { pos: [], uv: [], color: [], idx: [] },
     ]),
   );
-  const plaster = 0xf0e9d8,
+  const plaster = 0xf2eee0,
     stone = 0xdad1bc,
     bevel = 0xcebea1,
     dark = 0x51473c,
-    wood = 0x977447,
-    gold = 0xb79455,
-    pane = 0x526e70,
+    wood = 0xa48043,
+    gold = 0xc29d51,
     maroon = 0x5e4235,
     cornice = 0xf4ead5;
   for (const b of pair) {
     const localRing = b.ring.map(b.local),
       front = b.front.map((i) => localRing[i]);
-    const [rearU, rearV] = b.local(b.southDoor),
-      rear = b.back.map((i) => localRing[i]);
+    const { rearU, rearVAt } = b;
+    const rearV = rearVAt(rearU), rear = b.back.map((i) => localRing[i]);
+    const rearOpenings = southOpenings.map((opening) => ({ ...opening, u: opening.u + rearU }));
     function point(u, y, v) {
       const [x, z] = b.world(u, v);
       return [x, y, z];
@@ -372,6 +463,11 @@ export function addTeachingPair(scene) {
       uv = [0, 0, repeat, 0, repeat, 1, 0, 1],
     ) {
       poly(kind, vertices, uv, [0, 1, 2, 0, 2, 3], color);
+    }
+    function glazed(u, y, v, width, height) {
+      const a = u - width / 2, b = u + width / 2;
+      const lo = y - height / 2, hi = y + height / 2;
+      quad("entryGlass", [[a, lo, v], [b, lo, v], [b, hi, v], [a, hi, v]]);
     }
     function wall(a, c, lo, hi, kind, col = plaster, width = 3.95) {
       const repeats = Math.max(
@@ -409,6 +505,27 @@ export function addTeachingPair(scene) {
     function slice(a, c, t) {
       return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
     }
+    function entryWall(left, right, bottom, top, openings, vAt, depth) {
+      let u = left[0];
+      for (const opening of openings) {
+        const a = opening.u - opening.width / 2;
+        const b = opening.u + opening.width / 2;
+        if (opening.top <= bottom || opening.bottom >= top) continue;
+        const av = vAt(a), bv = vAt(b);
+        const sill = Math.max(bottom, opening.bottom), lintel = Math.min(top, opening.top);
+        wall([u, vAt(u)], [a, av], bottom, top, "wall");
+        if (bottom < sill) wall([a, av], [b, bv], bottom, sill, "wall");
+        if (lintel < top) wall([a, av], [b, bv], lintel, top, "wall");
+        for (const [x, v] of [[a, av], [b, bv]])
+          quad("wall", [[x, sill, v], [x, sill, v + depth], [x, lintel, v + depth], [x, lintel, v]], 1, stone);
+        for (const y of [opening.bottom, opening.top]) {
+          if (y >= bottom && y < top)
+            quad("wall", [[a, y, av], [b, y, bv], [b, y, bv + depth], [a, y, av + depth]], 1, stone);
+        }
+        u = b;
+      }
+      wall([u, vAt(u)], right, bottom, top, "wall");
+    }
     function steppedWall(a, c, n, side) {
       const lo = Math.min(a[0], c[0]),
         hi = Math.max(a[0], c[0]);
@@ -428,12 +545,17 @@ export function addTeachingPair(scene) {
           const inside =
             cuts[j - 1] >= cut[0] - cut[1] && cuts[j] <= cut[0] + cut[1];
           const plain = inside && (side === "north" ? f < 2 : f < 3);
+          if (plain) {
+            if (side === "north") entryWall(left, right, bottom, top, northOpenings, () => 0, northWallDepth);
+            else entryWall(left, right, bottom, top, rearOpenings, rearVAt, -southWallDepth);
+            continue;
+          }
           wall(
             left,
             right,
             bottom,
             top,
-            plain ? "wall" : style,
+            style,
             plaster,
             f === 3 ? 2.45 : 4.0,
           );
@@ -499,6 +621,31 @@ export function addTeachingPair(scene) {
     mass(b.east, 3, false);
     mass(b.center, 4, true);
 
+    function pavedApproach(u0, v0, u1, v1) {
+      const corners = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+      quad("paving", corners.map(([u, v]) => [u, 0.032, v]), 1, plaster,
+        corners.flatMap((point) => point.map((n) => n / paving.square.repeat)));
+    }
+    pavedApproach(-12.3, -13.8, 12.3, risers[0].edge + 0.08);
+    pavedApproach(rearU - 2.22, rearV - 0.09, rearU + 2.22, rearV + 12.7);
+    // 南门实拍中的两棵乔木分列甬道两侧，门前中轴净空。
+    for (const { u: dx, v: dz, h } of b.rearTrees ?? []) {
+      const u = rearU + dx, v = rearV + dz;
+      box(u, h * 0.37, v, 0.31, h * 0.74, 0.28, 0x80725a);
+      const colors = dx < 0 ? [0x687a59, 0x5f714d, 0x74835b] : [0x84965c, 0x6a804f, 0x91a366];
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const yaw = side * (0.55 + i * 0.3);
+        box(u + side * (0.47 + i * 0.09), h * (0.58 + i * 0.12), v,
+          0.1, h * 0.28, 0.095, 0x73664e, 0, i * 0.26, -yaw);
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4, radial = 0.68 + (i % 3) * 0.53;
+        const y = h * (0.74 + (i % 5) * 0.062);
+        addItem("crown", u + Math.cos(a) * radial, y, v + Math.sin(a) * radial,
+          1.38, 0.95 + (i % 4) * 0.24, 1.41, colors[i % 3], a);
+      }
+    }
+
     // The six full-height piers support a two-storey porch, independent of
     // the four-storey teaching block. No wall occupies the mapped projection.
     box(
@@ -545,6 +692,12 @@ export function addTeachingPair(scene) {
             1.03 + k * 0.12,
             plaster,
           );
+        // 近照中柱头向每个开间伸出三阶，压低矩形门洞上方的净空。
+        for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
+          const reach = 0.27 + k * 0.16;
+          box(u + side * (pierWidth + reach) / 2, 6.52 + k * 0.14,
+            pierV + 0.18, reach, 0.145, 1.28, plaster);
+        }
       }
       if (i === 1 || i === 4) {
         box(u, 3.35, pierV - 0.46, 0.095, 0.3, 0.1, dark);
@@ -571,44 +724,46 @@ export function addTeachingPair(scene) {
         );
       }
     }
-    function entryDoor(u, v, dir, wide = 3.05, top = 3.57) {
+    function entryDoor(u, v, dir, wide, bottom, top) {
       // v is the wall plane, dir points outward.
-      const brass = wood;
-      box(u, 2.05, v + dir * 0.05, wide + 0.18, top - 0.45, 0.105, brass);
+      const scale = (top - bottom) / (northOpenings[0].top - landing.top);
+      const y = (original) => bottom + (original - landing.top) * scale;
+      const topRail = top - 0.17;
+      box(u, (top + bottom) / 2, v + dir * 0.05, wide + 0.08, top - bottom, 0.105, wood);
       for (let j = 0; j < 4; j++) {
         const x = u + (j - 1.5) * wide * 0.25,
           dw = wide * 0.25 - 0.035;
-        box(x, 1.85, v + dir * 0.108, dw, 2.78, 0.11, wood);
-        box(x, 2.13, v + dir * 0.174, dw - 0.14, 1.67, 0.033, pane);
-        box(x, 1.05, v + dir * 0.174, dw - 0.13, 0.59, 0.034, 0x88704c);
-        box(x, 1.04, v + dir * 0.194, dw - 0.24, 0.45, 0.016, 0x9f8055);
+        box(x, y(1.93), v + dir * 0.108, dw, 2.95 * scale, 0.11, wood);
+        glazed(x, y(2.26), v + dir * 0.175, dw - 0.14, 1.82 * scale);
+        box(x, y(1.05), v + dir * 0.174, dw - 0.13, 0.59 * scale, 0.034, 0x88704c);
+        box(x, y(1.04), v + dir * 0.194, dw - 0.24, 0.45 * scale, 0.016, 0x9f8055);
         for (const px of [-0.18, 0.18])
-          box(x + px, 0.63, v + dir * 0.185, 0.067, 0.097, 0.018, gold);
+          box(x + px, y(0.63), v + dir * 0.185, 0.067, 0.097 * scale, 0.018, gold);
         for (let k = 0; k < 3; k++)
           box(
             x + (k - 1) * 0.151,
-            2.13,
+            y(2.26),
             v + dir * 0.193,
             0.022,
-            1.67,
+            1.82 * scale,
             0.018,
             0xa38b67,
           );
         box(
           x + (j % 2 ? -0.21 : 0.21),
-          1.55,
+          y(1.55),
           v + dir * 0.222,
           0.025,
-          0.39,
+          0.39 * scale,
           0.053,
           gold,
         );
       }
-      box(u, 3.43, v + dir * 0.117, wide, 0.4, 0.052, 0x455451);
+      box(u, topRail, v + dir * 0.117, wide - 0.1, 0.34, 0.052, 0x455451);
       for (let j = 0; j < 13; j++)
         box(
           u + ((j - 6) * wide) / 13,
-          3.43,
+          topRail,
           v + dir * 0.153,
           0.024,
           0.34,
@@ -616,13 +771,17 @@ export function addTeachingPair(scene) {
           wood,
         );
     }
-    for (const u of [-4.28, 0, 4.28]) {
-      entryDoor(u, -0.075, -1);
-      box(u, 4.96, -0.045, 3.18, 1.98, 0.1, wood);
-      box(u, 4.96, -0.104, 2.99, 1.78, 0.052, pane);
+    for (const { u, kind, width, bottom, top } of northOpenings) {
+      if (kind === "door") {
+        entryDoor(u, northWallDepth, -1, width, bottom, top);
+        continue;
+      }
+      const y = (bottom + top) / 2, height = top - bottom;
+      box(u, y, northWallDepth - 0.04, width + 0.025, height + 0.025, 0.12, wood);
+      glazed(u, y, northWallDepth - 0.112, width - 0.20, height - 0.18);
       for (const dx of [-0.93, 0, 0.93])
-        box(u + dx, 4.96, -0.151, 0.046, 1.75, 0.04, dark);
-      box(u, 5.43, -0.151, 2.99, 0.046, 0.04, dark);
+        box(u + dx, y, northWallDepth - 0.15, 0.057, height - 0.15, 0.04, gold);
+      box(u, top - 0.43, northWallDepth - 0.15, width - 0.20, 0.048, 0.04, dark);
     }
     for (const u of [-9.0, 9.0]) {
       box(u, 3.14, -0.073, 0.96, 1.31, 0.12, dark);
@@ -759,23 +918,26 @@ export function addTeachingPair(scene) {
       box(-9.94, 0.835, -0.08, 1.15, 0.77, 0.14, 0x796c54);
       sign(-9.94, 0.835, -0.156, 1.11, 0.734, [0.265, 0.024, 0.993, 0.992]);
     }
-    // South secondary entrance, as seen in the finished photo of no. 2.
-    // The historical inventory also documents the upper glass wall of no. 1.
-    entryDoor(rearU, rearV + 0.045, 1, 3.12, 3.55);
-    for (const du of [-1.66, 0, 1.66]) {
-      box(rearU + du, 7.75, rearV + 0.096, 1.31, 7.9, 0.12, 0x5e5043);
-      box(rearU + du, 7.75, rearV + 0.173, 1.17, 7.75, 0.045, 0x466570);
-      for (let j = 0; j < 7; j++)
-        box(
-          rearU + du,
-          4.03 + j * 1.2,
-          rearV + 0.209,
-          1.17,
-          0.078,
-          0.052,
-          0x594c40,
-        );
-      box(rearU + du - 0.32, 7.75, rearV + 0.213, 0.051, 7.7, 0.045, 0x594c40);
+    // 二号楼南立面竣工照显示木门接近室外铺地，门上三条独立暗铜框通高窗。
+    // 一号楼南面同类高窗已有历史建筑档案，细部分格暂沿用估算。
+    for (const { u, kind, width, bottom, top } of rearOpenings) {
+      const v = rearVAt(u) - southWallDepth;
+      if (kind === "door") {
+        entryDoor(u, v, 1, width, bottom, top);
+        continue;
+      }
+      const h = top - bottom, y = (bottom + top) / 2;
+      box(u, y, v + 0.045, width + 0.03, h + 0.025, 0.11, dark);
+      glazed(u, y, v + 0.108, width - 0.09, h - 0.09);
+      for (let j = 1; j < 9; j++)
+        box(u, bottom + (j * h) / 9, v + 0.14, width - 0.08, 0.052, 0.065, maroon);
+      box(u - 0.22, y, v + 0.14, 0.043, h - 0.06, 0.065, maroon);
+    }
+    for (const dx of [-2.19, 2.19]) {
+      const u = rearU + dx, v = rearVAt(u);
+      box(u, 3.39, v + 0.075, 0.084, 0.28, 0.15, dark);
+      box(u, 3.41, v + 0.16, 0.127, 0.21, 0.15, 0xd8cbb5);
+      box(u, 3.56, v + 0.16, 0.168, 0.055, 0.19, dark);
     }
   }
   for (const [k, d] of Object.entries(data)) {

@@ -3,14 +3,18 @@ import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
 import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
+import { threeFloor } from "../places/teaching/teaching-three.js";
+import { threeEntry, threeLocation, threeOutside, threeRoute,
+  threeStairAt, threeWalkSurface } from "../places/teaching/teaching-three/plan.ts";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
 import {
   newMainObstaclePoints,
+  newMainPointBlocked,
   canTraverseNewMain,
   newMainFloor,
-  bridgeToDeck,
-  newMainTopLanding,
+  newMainDeckPath,
+  newMainStairPath,
   newMainNorthFoot,
 } from "../places/newmain/newmain-stairs.js";
 import { courtPassageRoads, courtFenceObstacles } from "../places/court-fences.js";
@@ -20,6 +24,8 @@ import {
   tdEquipmentBarriers,
 } from "../places/td-course.js";
 import { mainGroundShape, mainObstacleDetails } from "../places/main/main-front-plan.js";
+import { museumApproachBarriers } from "../places/museum-access.js";
+import { sportsApproachBarriers } from "../places/sports-detail.js";
 import {
   fiveFloor,
   fiveMarketObstacles,
@@ -49,7 +55,11 @@ import {
 } from "../places/north/north-plaza.js";
 import { campusWalkingRoads as roads, mainPassages } from "../places/main/main-passages.js";
 import { areas, buildings, campusOutline } from "../data/geography.js";
-import { podiumParts } from "../places/newmain/podium.js";
+import { podiumParts, northPortalSupports } from "../places/newmain/podium.js";
+import {
+  NEW_MAIN_CONCOURSE_BRIDGES, canTraverseNewMainConcourse, newMainConcourseContains, newMainConcourseFloorAtHeight,
+  routeThroughNewMainConcourse,
+} from "../places/newmain/newmain-concourse.js";
 import { zoneAt } from "./zones.js";
 
 // All positions are [east, south] in local campus metres.
@@ -84,6 +94,7 @@ function makePolygon(shape) {
   return {
     boundary: edges(points),
     holes: (shape.holes || []).map(edges),
+    top: shape.top,
     minX: Math.min(...points.map((p) => p[0])),
     minY: Math.min(...points.map((p) => p[1])),
     maxX: Math.max(...points.map((p) => p[0])),
@@ -102,7 +113,8 @@ function layerFor(floor) {
   const level = fiveWalkStorey(floor);
   return level > 1 ? "upper" : level === 1 ? "first" : floor < 0 ? "market" : "street";
 }
-function applies(barrier, layer) {
+function applies(barrier, layer, floor) {
+  if (barrier.top !== undefined && floor >= barrier.top) return false;
   return !barrier.layer || barrier.layer === layer ||
     (barrier.layer === "residential" && (layer === "first" || layer === "upper"));
 }
@@ -126,6 +138,7 @@ const barriers = [
   ...courtyardFixtures,
   ...mainPassages.flatMap((p) => p.supports),
   ...podiumParts,
+  ...northPortalSupports,
   ...axisBarriers,
   ...zhixingObstacles,
   ...tdFenceBarriers,
@@ -134,6 +147,8 @@ const barriers = [
   rackObstacle,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
+  ...museumApproachBarriers,
+  ...sportsApproachBarriers,
   ...fiveLobbyObstacles,
   ...marketStairObstacles,
   ...areas.filter((a) => a.kind === "water"),
@@ -194,12 +209,20 @@ function inObstacle(p, b) {
 
 export function isWalkable(p, floor = 0) {
   if (!valid(p)) return false;
+  const teachingThree = threeWalkSurface(...p, floor);
+  if (teachingThree !== undefined) return teachingThree !== null;
   return inside13(...p,floor)||outsideWalkable(p,floor);
 }
 function outsideWalkable(p,floor){
   const zone = zoneAt(p[0], p[1], floor);
   if (zone) return zone.walkable(p[0], p[1]);
+  const concourse = newMainConcourseFloorAtHeight(floor);
+  if (concourse && p[0] > 812 && p[0] < 1064 && p[1] > 590 && p[1] < 808) {
+    if (newMainConcourseContains(...p, concourse)) return true;
+    if (concourse > 2) return false;
+  }
   if (ringLocation(p, campus.boundary) < 0) return false;
+  if (newMainPointBlocked(...p)) return false;
   if (fiveWalkStorey(floor) && inFiveStairwell(...p) && fiveStairHeight(...p, floor) === null)
     return false;
   if (floor < -1.9 && inDormBasement(...p)) return true;
@@ -207,7 +230,7 @@ function outsideWalkable(p,floor){
     cellMap.get(cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL))) ||
     [];
   const layer = layerFor(floor);
-  return !nearby.some((b) => applies(b, layer) && inObstacle(p, b));
+  return !nearby.some((b) => applies(b, layer, floor) && inObstacle(p, b));
 }
 
 function trace(a, b, floor = 0) {
@@ -254,7 +277,7 @@ function trace(a, b, floor = 0) {
   const layer = layerFor(floor);
   for (const barrier of barriers) {
     if (
-      !applies(barrier, layer) ||
+      !applies(barrier, layer, floor) ||
       x0 > barrier.maxX + EPS ||
       x1 < barrier.minX - EPS ||
       y0 > barrier.maxY + EPS ||
@@ -300,14 +323,63 @@ function zoneSegment(from, to, floor) {
 const touchesZone = (from, to, floor) =>
   valid(from) && valid(to) && (zoneAt(from[0], from[1], floor) || zoneAt(to[0], to[1], floor));
 
+function touchesNewMainConcourse(from, to, floor) {
+  const level = newMainConcourseFloorAtHeight(floor);
+  return level && valid(from) && valid(to) &&
+    (newMainConcourseContains(...from, level) || newMainConcourseContains(...to, level)) ? level : null;
+}
+function crossesNewMainMouth(inside, outside) {
+  return NEW_MAIN_CONCOURSE_BRIDGES.some(({ point, deckPoint }) => {
+    if (distance(inside, point) > 1.8 || distance(outside, point) > 1.8) return false;
+    const dx = deckPoint[0] - point[0], dz = deckPoint[1] - point[1];
+    const along = ([x, z]) => (x - point[0]) * dx + (z - point[1]) * dz;
+    return along(inside) <= EPS && along(outside) >= -EPS;
+  });
+}
+function concourseSegment(from, to, floor, level) {
+  if (canTraverseNewMainConcourse(from, to, level)) return true;
+  if (level !== 2) return false;
+  const steps = Math.max(1, Math.ceil(distance(from, to) / 0.09));
+  let last = from, lastInside = newMainConcourseContains(...from, level);
+  for (let i = 0; i <= steps; i++) {
+    const point = interpolate(from, to, i / steps);
+    const inside = newMainConcourseContains(...point, level);
+    if (inside !== lastInside &&
+        !(inside ? crossesNewMainMouth(point, last) : crossesNewMainMouth(last, point))) return false;
+    if (!inside && (Math.abs(newMainFloor(...point, floor) - floor) > 0.01 ||
+        !isWalkable(point, floor))) return false;
+    last = point;
+    lastInside = inside;
+  }
+  return true;
+}
+
+function touchesTeachingThree(from, to, floor) {
+  return valid(from) && valid(to) && (threeWalkSurface(...from, floor) !== undefined ||
+    threeWalkSurface(...to, floor) !== undefined);
+}
+function teachingThreeSegment(from, to, floor) {
+  const steps = Math.max(1, Math.ceil(distance(from, to) / 0.08));
+  for (let i = 0; i <= steps; i++) {
+    const point = interpolate(from, to, i / steps);
+    const support = threeWalkSurface(...point, floor);
+    if (support === null || (support === undefined && !isWalkable(point, floor))) return false;
+    floor = support ?? threeFloor(...point);
+  }
+  return true;
+}
+
 export function canWalkSegment(from, to, floor = 0) {
   if(!valid(from)||!valid(to))return false;
+  if (touchesTeachingThree(from, to, floor)) return teachingThreeSegment(from, to, floor);
   const a=inside13(...from,floor),b=inside13(...to,floor);
   if(a||b){
     if(a&&crosses(from,to,floor)!==null)return true;
     if(floor>.45||a===b)return false;
     return zoneSegment(from,to,floor);
   }
+  const concourse = touchesNewMainConcourse(from, to, floor);
+  if (concourse) return concourseSegment(from, to, floor, concourse);
   if (touchesZone(from, to, floor)) return zoneSegment(from, to, floor);
   if (valid(from) && valid(to) && !levelPassage(from, to, floor)) return false;
   if (!isWalkable(from, floor) || !isWalkable(to, floor)) return false;
@@ -324,9 +396,23 @@ export function slideMove(from, dx, dy, floor = 0) {
       if(canWalkSegment(from,p,floor))return p;
     return from;
   }
-  if (touchesZone(from, [from[0] + dx, from[1] + dy], floor)) {
+  const destination = [from[0] + dx, from[1] + dy];
+  if (touchesTeachingThree(from, destination, floor)) {
+    const length = Math.hypot(dx, dy);
+    // 台阶附近每帧最多横跨一级，步行高度使用上一帧的踏面。
+    if (length > 0.16 && (threeStairAt(...from) || threeStairAt(...destination))) {
+      dx *= 0.16 / length;
+      dy *= 0.16 / length;
+    }
     for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
-      if (zoneSegment(from, to, floor)) return to;
+      if (teachingThreeSegment(from, to, floor)) return to;
+    return from;
+  }
+  const concourse = touchesNewMainConcourse(from, destination, floor);
+  if (concourse || touchesZone(from, destination, floor)) {
+    for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
+      if (concourse ? concourseSegment(from, to, floor, concourse) : zoneSegment(from, to, floor))
+        return to;
     return from;
   }
   if (!isWalkable(from, floor) || !Number.isFinite(dx) || !Number.isFinite(dy))
@@ -662,6 +748,22 @@ function atGradeRoute(from, to) {
 
 export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
   if (!isWalkable(from, startFloor) || !isWalkable(to, endFloor)) return null;
+  const teachingFrom = threeLocation(...from, startFloor);
+  const teachingTo = threeLocation(...to, endFloor);
+  if (teachingFrom && teachingTo)
+    return teachingFrom.level && teachingTo.level ? threeRoute(from, to, teachingFrom.level, teachingTo.level) : null;
+  if (teachingFrom || teachingTo) {
+    const inside = teachingFrom || teachingTo;
+    if (!inside.level) return null;
+    const exterior = teachingFrom ? to : from;
+    const interior = teachingFrom ? from : to;
+    const exteriorFloor = teachingFrom ? endFloor : startFloor;
+    const street = routeBetween(exterior, threeOutside, exteriorFloor);
+    const room = threeRoute(threeEntry, interior, 1, inside.level);
+    if (!street || !room || !teachingThreeSegment(threeOutside, threeEntry, 0)) return null;
+    const points = distinct([...street, ...room]);
+    return teachingFrom ? points.reverse() : points;
+  }
   const a13=inside13(...from,startFloor),b13=inside13(...to,endFloor);
   if(a13||b13){
     if(a13&&b13)return indoorRoute(from,to,startFloor,endFloor);
@@ -676,6 +778,33 @@ export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
       if(d<cost){best=path;cost=d}
     }
     return best;
+  }
+  const fromLevel = touchesNewMainConcourse(from, from, startFloor);
+  const toLevel = touchesNewMainConcourse(to, to, endFloor);
+  if (fromLevel && toLevel) {
+    if (fromLevel !== toLevel) return null;
+    return canWalkSegment(from, to, startFloor) ? distinct([from, to]) :
+      routeThroughNewMainConcourse(from, to, fromLevel);
+  }
+  if (fromLevel || toLevel) {
+    if ((fromLevel || toLevel) !== 2) return null;
+    const inside = fromLevel ? from : to;
+    const outside = fromLevel ? to : from;
+    const insideFloor = fromLevel ? startFloor : endFloor;
+    const outsideFloor = fromLevel ? endFloor : startFloor;
+    const bridges = [...NEW_MAIN_CONCOURSE_BRIDGES].sort((a, b) =>
+      distance(inside, a.point) + distance(outside, a.deckPoint) -
+      distance(inside, b.point) - distance(outside, b.deckPoint));
+    for (const { point, deckPoint } of bridges) {
+      if (!canWalkSegment(point, deckPoint, insideFloor)) continue;
+      const hall = routeThroughNewMainConcourse(inside, point, 2);
+      if (!hall) continue;
+      const court = routeBetween(deckPoint, outside, insideFloor, outsideFloor);
+      if (!court) continue;
+      const route = distinct([...hall, ...court]);
+      return fromLevel ? route : route.reverse();
+    }
+    return null;
   }
   const zoneFrom = zoneAt(from[0], from[1], startFloor), zoneTo = zoneAt(to[0], to[1], endFloor);
   if (zoneFrom || zoneTo) {
@@ -701,17 +830,17 @@ export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
     }
     return distinct(route);
   }
-  const fromLevel = fiveResidenceLevel(startFloor),
-    toLevel = fiveResidenceLevel(endFloor);
-  const fromDorm = fromLevel && insideFiveResidence(...from, fromLevel),
-    toDorm = toLevel && insideFiveResidence(...to, toLevel);
+  const fromDormLevel = fiveResidenceLevel(startFloor),
+    toDormLevel = fiveResidenceLevel(endFloor);
+  const fromDorm = fromDormLevel && insideFiveResidence(...from, fromDormLevel),
+    toDorm = toDormLevel && insideFiveResidence(...to, toDormLevel);
   if (fromDorm && toDorm) {
-    if (fromLevel !== toLevel) return null;
+    if (fromDormLevel !== toDormLevel) return null;
     if (canWalkSegment(from, to, startFloor)) return distinct([from, to]);
     return distinct([...fiveRouteToCorridor(from), ...fiveRouteToCorridor(to).reverse()]);
   }
   if (fromDorm || toDorm) {
-    const level = fromDorm ? fromLevel : toLevel;
+    const level = fromDorm ? fromDormLevel : toDormLevel;
     if (level !== 1) return null;
     const interior = fromDorm ? from : to;
     const exterior = fromDorm ? to : from;
@@ -722,28 +851,29 @@ export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
     const route = distinct([...outside, fiveVestibuleJunction, ...entry.reverse()]);
     return fromDorm ? route.reverse() : route;
   }
-  const bridgeOut = bridgeToDeck(from, startFloor),
-    bridgeIn = bridgeToDeck(to, endFloor);
-  if (bridgeOut || bridgeIn) {
-    if (bridgeOut && bridgeIn && canWalkSegment(from, to, startFloor))
-      return distinct([from, to]);
-    const other = bridgeOut ? to : from,
-      otherFloor = bridgeOut ? endFloor : startFloor;
-    let middle = [];
-    if (!bridgeOut || !bridgeIn) {
-      const deckLevel = newMainFloor(...other, otherFloor);
-      if (deckLevel > 0) middle = atGradeRoute(newMainTopLanding, other);
-      else {
-        const ground = routeBetween(newMainNorthFoot, other, 0, otherFloor);
-        middle = ground && [newMainTopLanding, newMainNorthFoot, ...ground];
-      }
-      if (!middle) return null;
-    }
-    return distinct([
-      ...(bridgeOut || []),
-      ...(bridgeOut ? middle : middle.reverse()),
-      ...(bridgeIn?.reverse() || []),
-    ]);
+  const fromDeck = newMainDeckPath(from, startFloor, canWalkSegment),
+    toDeck = newMainDeckPath(to, endFloor, canWalkSegment);
+  if (fromDeck && toDeck) {
+    return canWalkSegment(from, to, startFloor) ? distinct([from, to]) :
+      distinct([...fromDeck, ...toDeck.slice().reverse()]);
+  }
+  if (fromDeck || toDeck) {
+    const other = fromDeck ? to : from;
+    const otherFloor = fromDeck ? endFloor : startFloor;
+    // 二层与地面只经北侧大台阶连接。下层庭院路径从台阶脚开始计算。
+    const ground = routeBetween(newMainNorthFoot, other, 0, otherFloor);
+    if (!ground) return null;
+    const route = distinct([...(fromDeck || toDeck), ...ground]);
+    return fromDeck ? route : route.reverse();
+  }
+  const fromStair = newMainStairPath(from, startFloor);
+  const toStair = newMainStairPath(to, endFloor);
+  if (fromStair && toStair && canWalkSegment(from, to, startFloor)) return distinct([from, to]);
+  if (fromStair || toStair) {
+    const groundFrom = fromStair ? newMainNorthFoot : from;
+    const groundTo = toStair ? newMainNorthFoot : to;
+    const ground = routeBetween(groundFrom, groundTo, fromStair ? 0 : startFloor, toStair ? 0 : endFloor);
+    return ground ? distinct([...(fromStair || []), ...ground, ...(toStair?.reverse() || [])]) : null;
   }
   const fromMarket = startFloor < 0 && fiveFloor(...from, startFloor) < 0;
   const toMarket = endFloor < 0 && fiveFloor(...to, endFloor) < 0;
