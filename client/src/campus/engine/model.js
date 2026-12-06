@@ -1059,6 +1059,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       from = [s.x, s.z],
       ahead = 1.1,
       floor = s.floor || 0;
+    let previous = from;
     for (const to of s.path || []) {
       const dx = to[0] - from[0],
         dz = to[1] - from[1],
@@ -1066,7 +1067,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       while (ahead < len && count < 48) {
         const px = from[0] + (dx * ahead) / len,
           pz = from[1] + (dz * ahead) / len;
-        floor = floorAt(px, pz, floor);
+        floor = alternate?.continuousHeight?.(previous, [px, pz], floor) ?? floorAt(px, pz, floor);
+        previous = [px, pz];
         crumbMatrix.position.set(px, floor + 0.1, pz);
         crumbMatrix.updateMatrix();
         breadcrumbs.setMatrixAt(count++, crumbMatrix.matrix);
@@ -1074,7 +1076,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       }
       if (count >= 48) break;
       ahead -= len;
-      from = to;
+      floor = alternate?.continuousHeight?.(previous, to, floor) ?? floor;
+      previous = from = to;
     }
     breadcrumbs.count = count;
     breadcrumbs.visible = count > 0;
@@ -1248,7 +1251,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       else residence?.show(1);
       const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
       const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
-      const indoors = alternate ? alternate.indoors?.(s.x, s.z) :
+      const indoors = alternate ? alternate.indoors?.(s.x, s.z, surfaceY) :
         inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones?.(s.x, s.z);
@@ -1356,7 +1359,16 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       lightView(s.x, s.z, true);
       foliage(trees);
       campus.updateView?.(s.x, s.z, !iso);
-      r.render(scene, walkingCamera);
+      const lightLevels = alternate?.walkLightLevels?.(surfaceY);
+      if (lightLevels) {
+        [hemi.intensity, sun.intensity] = lightLevels;
+        try {
+          r.render(scene, walkingCamera);
+        } finally {
+          hemi.intensity = daylight.ambient;
+          sun.intensity = daylight.sun;
+        }
+      } else r.render(scene, walkingCamera);
     },
     groundPoint(px, py, w, h, playerFloor = 0) {
       ray.setFromCamera(
@@ -1364,11 +1376,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
         walkingCamera,
       );
       if (alternate) {
-        plane.constant = 0;
+        plane.constant = alternate.isWalkable ? -playerFloor : 0;
         const hit = ray.ray.intersectPlane(plane, vector);
-        return hit && hit.distanceTo(walkingCamera.position) < 450
-          ? { point: [hit.x, hit.z], floor: 0 }
-          : null;
+        if (!hit || hit.distanceTo(walkingCamera.position) >= 450) return null;
+        const point = [hit.x, hit.z];
+        if (alternate.isWalkable && !alternate.isWalkable(point, playerFloor)) return null;
+        return { point, floor: -plane.constant };
       }
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;

@@ -33,4 +33,4 @@
 
 ## 沙河校区
 
-沙河源数据位于 [OSM 矢量底图](client/src/shahe/data/osm.json)，来自 OpenStreetMap contributors，适用 ODbL 1.0。北航校园图、720 云全景及北京建院的图纸与照片用于核对，新加的模型、材质和铺装由代码生成。发布包不分发上述参考图像。 [矢量来源与比例](GEOGRAPHY.md#沙河校区) · [公开资料和图像署名](art-source/shahe-references.md)
+沙河源数据位于 [OSM 矢量底图](client/src/shahe/data/osm.json)，来自 OpenStreetMap contributors，适用 ODbL 1.0。北航校园图、720 云全景及北京建院的图纸与照片用于核对，新加的模型、材质和铺装由代码生成。发布包不分发上述参考图像。 [矢量来源与比例](GEOGRAPHY.md#沙河校区) · [公开资料和图像署名](art-source/shahe-references.md) · [沙河图书馆图纸与实拍署名](art-source/shahe-library-references.md)
