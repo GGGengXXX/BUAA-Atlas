@@ -6,6 +6,7 @@ import { marketPlace } from "../places/student-five/student-five-market-plan.js"
 import { threeLocation } from "../places/teaching/teaching-three/plan.ts";
 import { tdStationAt } from "../places/td-course.js";
 import { createTDChallenge, tdForwardYaw, tdStageStart, tdStages } from "../places/td-challenge.ts";
+import { oldMainLocation } from "../places/main/old-main-plan.ts";
 import { drawDormBasementPlan, northPlazaFloor } from "../places/north/north-plaza.js";
 import { walkingHeight } from "./walking-height.js";
 import {
@@ -237,6 +238,7 @@ export function startWalking({
   campus,
   onTransportChange,
   tdPanel,
+  shuttle,
 }) {
   const places = campus?.stops ?? walkingPlaces;
   const stationById = campus ? Object.fromEntries(places.map((s) => [s.id, s])) : stations;
@@ -256,6 +258,7 @@ export function startWalking({
           py < -0.5 ||
           riding >= 0 ||
           inside13(px, pz, py) ||
+          oldMainLocation(px, pz, py) ||
           threeLocation(px, pz, py) ||
           (newMainConcourseFloorAtHeight(py) &&
             newMainConcourseContains(px, pz, newMainConcourseFloorAtHeight(py))) ||
@@ -413,6 +416,7 @@ export function startWalking({
     return [lastSafeGround[0], lastSafeGround[1]];
   }
   function setTransport(mode) {
+    if (shuttle?.isOnboard()) return false;
     if (mode === transport) return true;
     if (td?.active) {
       notify?.("退出本关后可切换载具");
@@ -504,6 +508,7 @@ export function startWalking({
     schedule();
   }
   function go(id, custom) {
+    if (shuttle?.isOnboard()) return;
     riding=-1;
     const s = stationById[id];
     const view = custom || views[id];
@@ -542,6 +547,11 @@ export function startWalking({
     schedule();
   }
   function look(dx, dy) {
+    if (shuttle?.isOnboard()) {
+      shuttle.look(-dx * 0.006, -dy * 0.004);
+      schedule();
+      return;
+    }
     shotCamera = null;
     trackHeading = false;
     if (rest) {
@@ -576,13 +586,18 @@ export function startWalking({
     }
   }
   function cameraView() {
+    if (shuttle?.isOnboard()) {
+      shuttle.toggleView();
+      schedule();
+      return;
+    }
     const order = ["follow", "iso", "eye"];
     preferredCamera = order[(order.indexOf(cameraMode) + 1) % order.length];
     setCamera(preferredCamera);
     schedule();
   }
   function aim(px, py) {
-    if (rest || td?.active || (transport === "plane" && flight?.airborne)) return;
+    if (shuttle?.isOnboard() || rest || td?.active || (transport === "plane" && flight?.airborne)) return;
     const hit = groundPoint(px, py, floor);
     if (!hit) return;
     navigate(hit.point, "目的地", null, hit.floor);
@@ -604,7 +619,7 @@ export function startWalking({
     arrivalInfo = null,
     endFloor = arrivalInfo?.view?.floor || 0,
   ) {
-    if (td?.active) return false;
+    if (shuttle?.isOnboard() || td?.active) return false;
     const waypoints = route([x, z], target, floor, endFloor);
     if (!waypoints) {
       notify("这个位置无法步行到达，请点入口外的路面");
@@ -627,9 +642,55 @@ export function startWalking({
     schedule();
     return true;
   }
+  function canBoardShuttle() {
+    return transport === "walk" && riding < 0 && !rest && !jump && !td?.active && shuttle?.canBoard([x, z], floor);
+  }
+  function boardShuttle() {
+    if (!canBoardShuttle() || !shuttle.board()) return false;
+    stop();
+    refreshTD();
+    schedule();
+    return true;
+  }
+  function leaveShuttle() {
+    const point = shuttle?.leave();
+    if (!point) return false;
+    [x, z] = point;
+    floor = floorAt(x, z, 0);
+    currentCustom = { id: shuttle.stop.id, name: shuttle.stop.name, point };
+    bearing = avatarYaw = shuttle.stop.yaw;
+    setCamera("eye");
+    pitch = 0.28;
+    stop();
+    nextMini = 0;
+    onArrival?.(shuttle.stop.id);
+    schedule();
+    return true;
+  }
   function key(e, down) {
     if (down && (e.ctrlKey || e.metaKey || e.altKey)) return false;
     const k = e.code === "Space" ? " " : e.key.toLowerCase();
+    if (shuttle?.isOnboard()) {
+      if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(k)) {
+        if (down) keys.add(k);
+        else keys.delete(k);
+      } else if (down && !e.repeat) {
+        if (k === "f") {
+          if (shuttle.snapshot().phase === "arrived") leaveShuttle();
+          else if (!shuttle.snapshot().seatId) shuttle.sit();
+        } else if (k === "escape") leaveShuttle();
+        else if (k === "g") shuttle.depart();
+        else if (k === "v") shuttle.toggleView();
+        else if (k !== " ") return false;
+      }
+      e.preventDefault();
+      schedule();
+      return true;
+    }
+    if (down && !e.repeat && k === "f" && boardShuttle()) {
+      e.preventDefault();
+      return true;
+    }
     if (down && !e.repeat) {
       const nearVault = k === " " && td?.offer([x, z]);
       if ((k === "escape" && leaveTD()) || (k === "f" && useTD()) ||
@@ -693,6 +754,24 @@ export function startWalking({
   function tick(time) {
     const dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
     last = time;
+    if (shuttle?.isOnboard()) {
+      const input = (a, b) => Number(keys.has(a) || keys.has(b));
+      shuttle.advance(dt, {
+        forward: input("w", "arrowup") - input("s", "arrowdown") - (thumb?.y || 0),
+        right: input("d", "arrowright") - input("a", "arrowleft") + (thumb?.x || 0),
+      });
+      const state = shuttle.snapshot();
+      [x, z] = state.point;
+      floor = 0;
+      bearing = state.yaw + state.lookYaw + Math.PI / 2;
+      return {
+        x, z, floor, bearing, avatarYaw: bearing, vx: 0, vz: 0, clock: time / 1000, speed: state.speed,
+        rest: null, inLift: false, riding: -1, canRest: false, motion: 0, rideMode: null, transport: "walk",
+        flight: null, shuttle: state, live: true,
+      };
+    }
+    shuttle?.advance(dt);
+    const shuttleState = shuttle?.snapshot();
     if (transport === "plane" && flight) {
       refreshTD();
       const prevX = x, prevZ = z;
@@ -759,12 +838,13 @@ export function startWalking({
           ? `${zoneShort}上空`
           : lastZone;
       }
-      const live = Boolean(step.live || rideBlend < 1);
+      const live = Boolean(step.live || rideBlend < 1 || shuttleState?.live);
       if (!live) {
         last = 0;
         mini(x, z, flight.yaw, [], floor, true);
       }
       return {
+        shuttle: shuttleState,
         x,
         z,
         bearing,
@@ -907,7 +987,7 @@ export function startWalking({
         refreshTD();
       }
     } else if (dx || dz) {
-      [x, z] = move([x, z], dx, dz, floor);
+      [x, z] = move([x, z], dx, dz, floor, movingManually);
       floor = campus?.continuousHeight?.(before, [x, z], floor) ?? floorAt(x, z, floor);
       if (
         path.length &&
@@ -1003,8 +1083,9 @@ export function startWalking({
       const mainLevel = !campus && newMainConcourseFloorAtHeight(floor);
       const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
       const teachingThree = !campus && threeLocation(x, z, floor);
+      const oldMain = !campus && oldMainLocation(x, z, floor);
       const campusLocation = campus?.walkLocation?.(x, z, floor);
-      $("#walk-location").textContent = campusLocation || (teachingThree
+      $("#walk-location").textContent = campusLocation || oldMain || (teachingThree
         ? `三号楼 · ${teachingThree.level ? `${teachingThree.level} 层 · ` : ""}${teachingThree.label}`
         : inConcourse
         ? `新主楼 · ${mainLevel} 层连廊`
@@ -1024,11 +1105,12 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近");
-      document.querySelector("#walk-title").textContent = campusLocation || (teachingThree ?
+      document.querySelector("#walk-title").textContent = campusLocation || (oldMain ? oldMain.split(" · ")[0] : teachingThree ?
         "三号楼" : inConcourse ? `新主楼 · ${mainLevel} 层连廊` : lastZone);
     }
     const live = Boolean(
       shotCamera || (!campus && cars.some(car=>car.live)) || walking ||
+        shuttleState?.live ||
         tdFrame?.driving ||
         motion ||
         jump ||
@@ -1051,6 +1133,7 @@ export function startWalking({
     // 落在桩顶时，身后的桩会挡住贴地跟随镜头。抬高镜头以看清脚下和下一桩。
     const tdBalanceView = tdFrame?.pose.motion === "step";
     return {
+      shuttle: shuttleState,
       x,
       z,
       bearing: tdBalanceView ? bearing + 0.33 : bearing,
@@ -1168,8 +1251,11 @@ export function startWalking({
     liftAction,
     setTransport,
     useFurniture,
+    canBoardShuttle,
+    boardShuttle,
+    leaveShuttle,
     walkTrail(points, view) {
-      if (td?.active) return;
+      if (shuttle?.isOnboard() || td?.active) return;
       stopResting();
       path = points.slice(1);
       arrival = { id: view.id, view };

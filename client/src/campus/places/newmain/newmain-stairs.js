@@ -1,5 +1,9 @@
 import * as T from "three";
 import { paving, pavingTexture } from "../../kit/paving.js";
+import {
+  newMainBusStopOrigin, newMainBusStopYaw, newMainBusStopWorld as world,
+  newMainBusStopLocal as local, newMainBusStopPlan,
+} from "./newmain-bus-stop-plan.ts";
 
 // Academy Road, New Main Building. North is the foot of the ascent. Three
 // consecutive OSM ways 739533800–802 are explicitly steps and incline=up.
@@ -10,17 +14,9 @@ import { paving, pavingTexture } from "../../kit/paving.js";
 // https://cce.buaa.edu.cn/info/1013/1051.htm (painted risers and handrails)
 // https://rse.buaa.edu.cn/info/1122/4084.htm (2025 stair photograph)
 // https://commons.wikimedia.org/wiki/File:New_Main_Build.jpg
-const ox = 939.9,
-  oz = 597.3,
-  angle = Math.atan2(2.2, 61.0);
-const c = Math.cos(angle),
-  s = Math.sin(angle),
-  PI = Math.PI;
-const world = (u, v) => [ox + c * u + s * v, oz - s * u + c * v];
-const local = (x, z) => [
-  (x - ox) * c - (z - oz) * s,
-  (x - ox) * s + (z - oz) * c,
-];
+const [ox, oz] = newMainBusStopOrigin,
+  angle = newMainBusStopYaw;
+const PI = Math.PI;
 // Photo-scaled, not surveyed. Each riser and its physical walking level share
 // the same dimensions. The original map's 3.3 m was a one-storey heuristic.
 export const newMainRoofHeight = 5.25;
@@ -763,10 +759,15 @@ export function addNewMainStairs(scene) {
     "北门洞路面");
   for (let u = -26.5; u < 27; u += 3.15)
     box(u, 0.031, -15.45, 1.62, 0.005, 0.12, "#dbd6c9");
-  for (const side of [-1, 1]) {
-    box(side * 67, 0.034, -8.7, 79, 0.08, 9.7, "#c5bda9");
-    box(side * 67, 0.091, -8.7, 78.4, 0.045, 9.1, "#83a35b");
-    box(side * 67, 0.19, -5.3, 76.7, 0.19, 0.7, "#658f57");
+  const [stopWest, stopEast] = newMainBusStopPlan.vergeOpening;
+  const [crossingWest, crossingEast] = newMainBusStopPlan.crossing;
+  // 站台和 A 座过街通道两侧以石缘收边，仅在连续长绿带布置沿街绿篱。
+  for (const [west, east] of [[-106.5, -27.5], [27.5, stopWest],
+    [stopEast, crossingWest], [crossingEast, 106.5]]) {
+    const width = east - west, center = (west + east) / 2;
+    box(center, 0.034, -8.7, width, 0.08, 9.7, "#c5bda9");
+    if (width > 0.6) box(center, 0.091, -8.7, width - 0.6, 0.045, 9.1, "#83a35b");
+    if (width >= 12) box(center, 0.19, -5.3, width - 2.3, 0.19, 0.7, "#658f57");
   }
   for (const { u, v, w, d } of forecourtSeats) {
     box(u, 0.47, v, w, 0.18, d, "#dddccc");

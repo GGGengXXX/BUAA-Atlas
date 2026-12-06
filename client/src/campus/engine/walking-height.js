@@ -1,15 +1,18 @@
 import { surface } from "../places/north/dorm13-plan.ts";
 import { teachingFloor } from "../places/teaching/teaching-blocks.js";
 import { threeWalkSurface } from "../places/teaching/teaching-three/plan.ts";
+import { oldMainWalkSurface } from "../places/main/old-main-plan.ts";
 import { zhixingFloor } from "../places/zhixing/zhixing-plan.js";
 import { axisPlatformFloor } from "../places/axis/axis-refinements.js";
 import { newMainFloor } from "../places/newmain/newmain-stairs.js";
+import { newMainBusStopFloor } from "../places/newmain/newmain-bus-stop-plan.ts";
 import {
   newMainConcourseContains, newMainConcourseFloorAtHeight, newMainConcourseHeight,
 } from "../places/newmain/newmain-concourse.js";
 import { mainFloor, mainFrontSteps } from "../places/main/main-front-plan.js";
 import { libraryApproachHeight } from "../places/library-frontage.js";
 import { sportsApproachFloor } from "../places/sports-detail.js";
+import { grandstandWalkSurface } from "../places/stadium/grandstand-plan.ts";
 import { museumApproachHeight } from "../places/museum-access.js";
 import { fiveFloor } from "../places/student-five/student-five-market-plan.js";
 import { fiveLobbyFloor } from "../places/student-five/student-five-lobby.js";
@@ -47,8 +50,13 @@ flight(null, [558.6, 523], Math.atan2(1, 45), [
 ]);
 
 export function walkingHeight(x, z, previousY = 0) {
+  const grandstand = grandstandWalkSurface(x, z, previousY);
+  if (grandstand !== undefined) return grandstand ?? previousY;
+  const oldMain = oldMainWalkSurface(x, z, previousY);
+  if (oldMain != null) return oldMain;
   const teachingThree = threeWalkSurface(x, z, previousY);
   if (teachingThree !== undefined) return teachingThree ?? previousY;
+  if (oldMain === null) return previousY;
   const dorm = surface(x,z,previousY);
   if(dorm!==null)return dorm;
   const zone = zoneAt(x, z, previousY);
@@ -75,6 +83,7 @@ export function walkingHeight(x, z, previousY = 0) {
     sportsApproachFloor(x, z, previousY),
     museumApproachHeight(x, z),
     newMainFloor(x, z, previousY),
+    newMainBusStopFloor(x, z),
   );
   for (const tread of heightFields) {
     const dx = x - tread.x,

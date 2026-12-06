@@ -19,6 +19,8 @@ document
   .querySelectorAll("[data-i]")
   .forEach((el) => (el.outerHTML = icon(el.dataset.i)));
 const url = new URL(location.href);
+if (url.searchParams.get("shuttle") === "arrive")
+  document.querySelector("#shuttle-transfer").hidden = false;
 const shahe = url.searchParams.get("campus") === "shahe";
 const otherCampus = shahe ? "学院路校区" : "沙河校区";
 url.hash = "";

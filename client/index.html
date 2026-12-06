@@ -137,6 +137,7 @@
           </div>
         </div>
         <div class="walk-actions">
+          <button id="shuttle-board" type="button" aria-keyshortcuts="F" hidden><span></span> <kbd>F</kbd></button>
           <button id="walk-cancel" hidden>停止寻路</button>
           <button id="dorm13-exit" type="button" hidden>走出电梯</button>
           <button id="drink-buy" class="five-furniture-action" type="button" aria-keyshortcuts="F" hidden>买饮料 <kbd>F</kbd></button>
@@ -147,6 +148,24 @@
           <button id="five-bed" class="five-furniture-action" type="button" aria-keyshortcuts="R" hidden>上床睡觉 <kbd>R</kbd></button>
           <button id="five-rise" class="five-furniture-action" type="button" aria-keyshortcuts="F Escape" hidden><span>起身</span> <kbd>F</kbd></button>
         </div>
+        <aside id="shuttle-hud" aria-label="校车乘车控制" hidden>
+          <div class="shuttle-journey">
+            <strong id="shuttle-direction">BH207</strong>
+            <span id="shuttle-status" aria-live="polite"></span>
+            <output id="shuttle-speed" aria-label="车速"></output>
+          </div>
+          <div class="shuttle-controls">
+            <button id="shuttle-left" type="button"></button>
+            <button id="shuttle-right" type="button"></button>
+            <button id="shuttle-stand" type="button">起身走动</button>
+            <button id="shuttle-exit" type="button" aria-keyshortcuts="F Escape">下车 <kbd>Esc</kbd></button>
+            <button id="shuttle-start" type="button" aria-keyshortcuts="G"><span>启动发车</span> <kbd>G</kbd></button>
+            <button id="shuttle-cycle" type="button">换座</button>
+            <select id="shuttle-seats" aria-label="选择车内座位"></select>
+            <button id="shuttle-view" type="button" aria-keyshortcuts="V"></button>
+            <button id="shuttle-rate" type="button" aria-label="切换乘车倍速">1×</button>
+          </div>
+        </aside>
         <aside id="td-challenge" class="td-challenge" aria-label="TD 线挑战" hidden>
           <div class="td-challenge-head">
             <span>TD 线挑战</span>
@@ -214,6 +233,13 @@
         <div id="toast" role="status" aria-live="polite"></div>
       </section>
     </main>
+    <aside id="shuttle-transfer" role="status" aria-live="polite" hidden>
+      <div>
+        <strong>BH207 <span>学院路 ⇄ 沙河</span></strong>
+        <p id="shuttle-transfer-text">正在接续校车行程</p>
+        <i aria-hidden="true"></i>
+      </div>
+    </aside>
     <footer>
       <span class="status"><b></b><span id="state">学院路校区</span></span
       ><span class="coords" id="coords"></span
