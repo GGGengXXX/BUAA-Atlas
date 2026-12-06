@@ -4,6 +4,8 @@ import { roads as sourceRoads } from "../client/src/campus/data/geography.js";
 import { canWalkSegment } from "../client/src/campus/engine/walk-network.js";
 import { roadEdgeWidth } from "../client/src/campus/kit/paving.js";
 import { campusWalkingRoads } from "../client/src/campus/places/main/main-passages.js";
+import { roads as shaheRoads, shaheBusStop, site } from "../client/src/shahe/data/campus.ts";
+import { canWalkSegment as canWalkShaheSegment, edgeDistance } from "../client/src/shahe/navigation.ts";
 
 function checkCrossSection(canWalk, road, axis, station, span) {
   const endIndex = road.points.findIndex((end, i) =>
@@ -29,5 +31,33 @@ test("学院路校准断面沿用原路网，车行面与步行带可连续横�
     assert.equal(road.width, width);
     assert.equal(road.width + roadEdgeWidth(road), pavedWidth);
     checkCrossSection(canWalkSegment, road, axis, station, pavedWidth);
+  }
+});
+
+test("沙河主路与支路的尺度可区分，主路横断面保持连通", () => {
+  for (const [id, axis, station, width, pavedWidth] of [
+    ["791195279", 1, 468, 9, 15],
+    ["992727793", 0, 605, 10, 15],
+    ["992742376", 0, 894, 11, 14],
+    ["992742375", 1, 578, 7.5, 14],
+    ["992742374", 1, 677, 9, 13],
+  ]) {
+    const road = shaheRoads.find((entry) => entry.id === id);
+    assert.equal(road.width, width);
+    assert.equal(road.width + road.edgeWidth, pavedWidth);
+    checkCrossSection(canWalkShaheSegment, road, axis, station, pavedWidth);
+  }
+  assert.equal(shaheRoads.find(({ id }) => id === "446085861").width, 4.5);
+});
+
+test("沙河校车站台沿街侧位于车行铺面边缘之外", () => {
+  const [left, north, , south] = shaheBusStop.platform;
+  for (const id of ["992742375", "992742374"]) {
+    const road = shaheRoads.find((entry) => entry.id === id);
+    for (const v of [north, (north + south) / 2, south]) {
+      const point = site(left, v);
+      assert.ok(road.points.slice(1).every((end, i) =>
+        edgeDistance(point, [road.points[i], end]) > road.width / 2), id);
+    }
   }
 });
