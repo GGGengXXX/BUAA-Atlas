@@ -1,0 +1,93 @@
+#drink-shop {
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  color: #172d49;
+  background: #f6f9ff;
+  box-shadow: 0 16px 65px #071b3b55;
+}
+#drink-shop::backdrop {
+  background: #08182f85;
+}
+#drink-shop header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: linear-gradient(115deg, #102863, #175fbd);
+  color: white;
+}
+#drink-shop h2 {
+  margin: 5px 0 0;
+  font-size: 22px;
+}
+#drink-shop small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+#drink-shop section {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#drink-shop section button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px;
+  text-align: left;
+  background: white;
+  border: 2px solid #dde6f2;
+  border-radius: 10px;
+  font-weight: 700;
+}
+#drink-shop section button:hover,
+#drink-shop section button[aria-pressed="true"] {
+  border-color: #2266c9;
+  background: #e7f2ff;
+}
+#drink-shop canvas {
+  width: 32px;
+  height: 74px;
+}
+#drink-shop .checkout {
+  padding: 0 18px 16px;
+  text-align: center;
+}
+#drink-shop .checkout div:not(:empty) {
+  color: #006450;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+#drink-shop .confirm {
+  width: 100%;
+  background: #114da7;
+  color: white;
+  padding: 13px;
+  border-radius: 8px;
+  margin: 10px 0;
+  font-weight: bold;
+}
+#drink-shop .confirm:disabled {
+  background: #566b85;
+}
+#drink-shop .bag-link {
+  color: #164fa0;
+  padding: 6px;
+}
+@media (max-width: 385px) {
+  #drink-shop section button {
+    flex-direction: column;
+    text-align: center;
+    gap: 3px;
+  }
+  #drink-shop canvas {
+    width: 22px;
+    height: 51px;
+  }
+}

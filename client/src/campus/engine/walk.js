@@ -1,5 +1,5 @@
 import {cars,cabinAt,liftDoors,liftWall} from "../places/north/dorm13-lift.ts";
-import { inside13,H } from "../places/north/dorm13-plan.ts";
+import { inside13,H,liftPoint } from "../places/north/dorm13-plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";

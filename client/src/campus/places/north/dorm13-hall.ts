@@ -1,4 +1,7 @@
+import {serviceDetails} from "./dorm13-service.ts";
+import {serviceOrigins} from "./dorm13-service-plan.ts";
 import { cars, depth } from "./dorm13-lift.ts";
+import { landing, brushed, label } from "./dorm13-landing.ts";
 import * as T from "three";
 import {
   rooms,
@@ -118,9 +121,12 @@ export function buildDorm13() {
     h: number,
     d: number,
     color: number,
+    angle = 0,
   ) {
-    if (w > 0 && h > 0 && d > 0) list.push([x, y, z, w, h, d, color]);
+    if (w > 0 && h > 0 && d > 0) list.push([x, y, z, w, h, d, color, angle]);
   }
+  const interior: number[][] = [];
+  const screens: T.Mesh[][] = [[], []];
   function panel(
     x: number,
     y: number,
@@ -161,8 +167,6 @@ export function buildDorm13() {
           ...liftDoors.flatMap((x) => [x - 0.78, x + 0.78]),
           441.45,
           456.15,
-          475.99,
-          482.01,
           413,
           419,
           ...stairs.flatMap((s) => [s.x - 0.86, s.x + 0.86]),
@@ -192,11 +196,14 @@ export function buildDorm13() {
           const u = side < 0 ? a : b,
             v = side < 0 ? c : d;
           if (
-            !has(u + side * 0.01, z) &&
+            !(side < 0
+              ? i > 1 && has((xs[i - 2] + a) / 2, z)
+              : i + 1 < xs.length && has((b + xs[i + 1]) / 2, z)) &&
             !(!f && Math.abs(u - 449) < 8 && z > 189.98 && z < 192)
           )
             box(u, y + 1.59, z, 0.09, 3.18, l, cream);
           if (has(x, v + side * 0.01)) continue;
+          if (v === 188 && x > 487.6 && x < 490.8) continue;
           if (
             stairs.some(
               (s) =>
@@ -227,30 +234,14 @@ export function buildDorm13() {
         box((a + b) / 2, y + 0.017, z, b - a, 0.002, 0.009, 0xbcb7ad);
     }
     // 东厅左侧两台电梯沿东西方向并排，门面朝南（+z），与寝室门相对。
-    const z = liftWall;
-    for (const x of liftDoors) {
-      for (const side of [-1, 1])
-        box(x + side * 0.86, y + 1.2, z + 0.055, 0.18, 2.4, 0.09, metal);
-      box(x, y + 2.34, z + 0.055, 1.55, 0.16, 0.09, metal);
-      box(x, y + 2.76, z, 1.56, 0.85, 0.09, cream);
-      box(x, y + 0.025, z + 0.16, 1.58, 0.025, 0.23, metal);
-      box(x, y + 2.6, z + 0.09, 0.54, 0.23, 0.09, 0x263240);
-      panel(x, y + 2.6, z + 0.14, 0.46, 0.19, "sign", f + 1 + "F");
-      box(x, y + 3.1, z + 1.2, 0.24, 0.04, 0.88, 0xfffce6);
-    }
-    const center = (liftDoors[0] + liftDoors[1]) / 2;
-    box(center, y + 1.17, z + 0.09, 0.16, 0.41, 0.07, metal);
-    for (const dy of [-1, 1])
-      if (f + dy >= 0 && f + dy < levels.length)
-        box(
-          center,
-          y + 1.17 + dy * 0.07,
-          z + 0.135,
-          0.055,
-          0.055,
-          0.024,
-          0xffb458,
-        );
+    mats.set("sign" + (f + 1) + "F", artwork("sign", f + 1 + "F"));
+    landing(
+      group,
+      (x, y, z, w, h, d, c, r = 0) => interior.push([x, y, z, w, h, d, c, r]),
+      f,
+      mats,
+      screens,
+    );
     if (!f) {
       for (const x of [480.9, 481.7])
         box(x, 2.99, 187.87, 0.02, 0.31, 0.02, metal);
@@ -260,9 +251,9 @@ export function buildDorm13() {
     for (let x = 395; x < 505; x += 3.45) {
       if (f < 2 && x > 440.8 && x < 457) continue;
       box(x, y + 3.11, 191, 1.12, 0.035, 0.29, 0xfffbe0);
-      if (Math.abs(x - 479) > 4.8) door(x, y, 192.16, true);
+      if (Math.abs(x - 479) > 4.8 && !serviceOrigins.some(t=>Math.abs(x-t)<1.55 || (f===1 && x>t && x<t+3.25))) door(x, y, 192.16, true);
       if (
-        !(x > 481.45 && x < 488.15) &&
+        !(x > 481.45 && x < 491.35) &&
         !halls.some((t) => Math.abs(x - t) < 3.55) &&
         ![...spines, ...stairs.map((s) => s.x)].some(
           (t) => Math.abs(x - t) < 1.95,
@@ -398,22 +389,48 @@ export function buildDorm13() {
       panel(x + dx, 0.32, z - 0.115, 0.31, 0.14, "number", "小心地滑", true);
     }
   }
-  const mesh = new T.InstancedMesh(
-    new T.BoxGeometry(),
-    new T.MeshLambertMaterial(),
-    list.length,
-  );
-  list.forEach(([x, y, z, w, h, d, c], i) => {
-    mesh.setMatrixAt(
-      i,
-      new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z),
-    );
-    mesh.setColorAt(i, new T.Color(c));
-  });
-  group.add(mesh);
+  function batch(
+    parts: number[][],
+    geometry: T.BoxGeometry,
+    material: T.Material,
+  ) {
+    const mesh = new T.InstancedMesh(geometry, material, parts.length);
+    parts.forEach(([x, y, z, w, h, d, c, angle], i) => {
+      mesh.setMatrixAt(
+        i,
+        new T.Matrix4()
+          .makeRotationX(angle)
+          .scale(new T.Vector3(w, h, d))
+          .setPosition(x, y, z),
+      );
+      mesh.setColorAt(i, new T.Color(c));
+    });
+    group.add(mesh);
+  }
+  serviceDetails(group,interior);
+  batch(list, new T.BoxGeometry(), new T.MeshLambertMaterial());
+  // 室内用顶点明暗模拟顶灯漫射，避免室外日照把背光墙染成深蓝。
+  const tile = new T.BoxGeometry(),
+    colors: number[] = [];
+  const { normal, position } = tile.attributes;
+  for (let i = 0; i < normal.count; i++) {
+    const light =
+      normal.getY(i) > 0
+        ? 1
+        : normal.getY(i) < 0
+          ? 0.66
+          : normal.getX(i)
+            ? 0.78
+            : position.getY(i) > 0
+              ? 0.65
+              : 0.95;
+    colors.push(light, light, light);
+  }
+  tile.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  batch(interior, tile, new T.MeshBasicMaterial({ vertexColors: true }));
   // 层门固定在各楼层，轿门和内饰随轿厢连续升降。门片缩入两侧门套。
   const unit = new T.BoxGeometry();
-  const steel = new T.MeshLambertMaterial({ color: 0xb5c0c9 });
+  const steel = brushed();
   const leaves = new T.InstancedMesh(
     unit,
     steel,
@@ -470,7 +487,7 @@ export function buildDorm13() {
   });
   let previous = "";
   group.userData.updateLifts = () => {
-    const key = cars.map((c) => [c.y, c.gap].join("/")).join(",");
+    const key = cars.map((c) => [c.y, c.gap, c.target].join("/")).join(",");
     if (key === previous) return;
     previous = key;
     let slot = 0;
@@ -478,6 +495,9 @@ export function buildDorm13() {
       const { cab, display, front } = cabins[i];
       cab.position.y = car.y;
       display.material = front.material = mats.get("sign" + car.level + "F")!;
+      const arrow = car.target > car.y ? "▲" : car.target < car.y ? "▼" : "";
+      for (const screen of screens[i])
+        screen.material = label(mats, "led", arrow + " " + car.level);
       function doors(y: number, z: number, gap: number) {
         const w = Math.max(0.001, 0.774 * (1 - gap));
         for (const side of [-1, 1])

@@ -1,3 +1,4 @@
+import {setupDrinks} from "./campus/ui/drinks.js";
 import { travelMap } from "./campus/engine/travel-map.js";
 import { buildingView } from "./campus/engine/building-entry.js";
 import { neighborhoodViews, neighborhoodMapViews, closeViews } from "./campus/data/neighborhoods.js";
@@ -113,6 +114,7 @@ dialog.addEventListener("keydown", (e) => {
 $("#layers").onclick = () => {
   $("#layer-menu").hidden = !$("#layer-menu").hidden;
 };
+const drinkPrompt=setupDrinks();
 const lift = $("#five-lift"), liftOpen = $("#five-lift-open");
 const liftStatus = $("#five-lift-status"), liftDisplay = $("#five-lift-level");
 const liftClose = $("#five-lift-close");
@@ -322,7 +324,9 @@ window.addEventListener("keydown", (event) => {
   if (event.repeat || event.defaultPrevented || event.target.isContentEditable ||
       ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
-  if (key === "f" && !liftOpen.hidden && !liftOpen.disabled) openLift();
+  if(document.querySelector("dialog[open]"))return;
+  if(key==="f" && explorer.mode==="walk" && !$("#drink-buy").hidden)$("#drink-buy").click();
+  else if (key === "f" && !liftOpen.hidden && !liftOpen.disabled) openLift();
   else if ((key === "f" || key === "escape") && !rise.hidden) useFurniture("stand");
   else if (key === "f" && !chair.hidden) useFurniture("sit");
   else if (key === "r" && !bed.hidden) useFurniture("sleep");
@@ -342,6 +346,7 @@ const explorer = startMap({
       pitch: flight?.pitch,
       roll: flight?.roll,
     });
+    drinkPrompt(x, z, flight ? Infinity : floor);
     if (flight) liftOpen.hidden = true;
     else liftPrompt(x, z, floor, riding);
     newMainLevelsOpen.hidden = Boolean(flight) || !(x > 805 && x < 1066 && z > 565 && z < 803);

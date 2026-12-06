@@ -1,3 +1,4 @@
+import { gardenCorners, cornerCrossing, buildCorner } from "./garden-stairs.js";
 import { addDormBasement } from "./north-dorm-b1.js";
 import * as T from "three";
 import { roads, buildings } from "../../data/geography.js";
@@ -32,6 +33,7 @@ export const northDormPoint = world;
 const rect = (a, b, c, d) => ({ a, b, c, d });
 const has = (r, u, v) => u >= r.a && u <= r.b && v >= r.c && v <= r.d;
 const court = rect(-0.85, 56.8, -1, 50.1);
+export const gardenStairs = gardenCorners(court, floorY, world);
 const westStair = { start: -20.05, end: 0.02, v: 24.31 };
 const eastStair = { start: 76.53, end: 55.8, v: 22.9 };
 const stairs = [westStair, eastStair];
@@ -84,6 +86,13 @@ export function drawDormBasementPlan(ctx) {
     fillRect(rect(a, b, s.v - halfStair, s.v + halfStair), "#c2afa0");
     for (let u = a; u <= b; u += 1.35)
       fillRect(rect(u, u + 0.25, s.v - halfStair, s.v + halfStair), "#797f71");
+  }
+  for (const c of gardenStairs) {
+    ctx.beginPath();
+    c.path.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
+    ctx.strokeStyle = "#86634c";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -191,6 +200,10 @@ export function northPlazaFloor(x, z, previousY = 0) {
   if (!near(x, z)) return 0;
   const [u, v] = local(x, z),
     st = stairAt(u, v);
+  for (const c of gardenStairs) {
+    const stair = c.sample(u, v);
+    if (stair) return stair.height;
+  }
   if (st) {
     // The short bottom section is covered by the ground-level promenade.
     const covered =
@@ -222,7 +235,22 @@ export function canTraverseNorthPlaza(from, to, previousY = 0) {
   let y = northPlazaFloor(from[0], from[1], previousY);
   if (y < -1.9 && crossesDormFixture(local(...from), local(...to)))
     return false;
+  const start = local(...from),
+    end = local(...to);
+  const nearby = gardenStairs.filter(
+    (c) =>
+      Math.min(start[0], end[0]) <= c.u + 1.8 &&
+      Math.max(start[0], end[0]) >= c.u - 1.8 &&
+      Math.min(start[1], end[1]) <= c.v + 5.1 &&
+      Math.max(start[1], end[1]) >= c.v - 5.1,
+  );
+  let last = start;
   for (let i = 1; i <= n; i++) {
+    if (nearby.length) {
+      const next = local(from[0] + (dx * i) / n, from[1] + (dz * i) / n);
+      if (nearby.some((c) => !cornerCrossing(c, last, next, y))) return false;
+      last = next;
+    }
     const next = northPlazaFloor(
       from[0] + (dx * i) / n,
       from[1] + (dz * i) / n,
@@ -291,12 +319,17 @@ const basementRing = [
   [412, 151.3],
   [412.2, 162.3],
   [412.5, 175.7],
+  world(1, 51.7),
+  world(28, 51.7),
   [452, 175],
+  world(41, 51.7),
+  world(55, 51.7),
   [468.4, 174.6],
   [467.9, 148.7],
   [467.7, 142.4],
   [467.4, 125.8],
-  [424.1, 126.6],
+  world(55, -2.4),
+  world(1, -2.4),
   [411.6, 126.8],
   [412, 151.3],
 ];
@@ -367,7 +400,10 @@ function makePlazaNetwork() {
   }
   function line(points, level, validate = false) {
     for (let i = 1; i < points.length; i++) {
-      if (validate && !sameStorey([points[i - 1], points[i]], level, true))
+      if (
+        (validate || level === floorY) &&
+        !sameStorey([points[i - 1], points[i]], level, true)
+      )
         continue;
       connect(index(points[i - 1], level), index(points[i], level));
     }
@@ -405,6 +441,7 @@ function makePlazaNetwork() {
       [412.5, 175.7],
       [412.4, 178.15],
       [415.5, 178.3],
+      world(28, 51.7),
       [452, 175],
     ],
     floorY,
@@ -457,6 +494,24 @@ function makePlazaNetwork() {
     connect(high, low);
     return { high, low, stair: stairs[i] };
   });
+  for (const c of gardenStairs) {
+    const ids = c.path.map((p, i) =>
+      index(p, i === 0 ? 0 : i === c.path.length - 1 ? floorY : "turn"),
+    );
+    for (let i = 1; i < ids.length; i++) connect(ids[i - 1], ids[i]);
+    const high = ids[0],
+      low = ids.at(-1);
+    for (const [id, n] of nodes.entries()) {
+      if (
+        n.level !== floorY ||
+        id === low ||
+        separation(n.p, nodes[low].p) > 23
+      )
+        continue;
+      if (sameStorey([n.p, nodes[low].p], floorY, true)) connect(low, id);
+    }
+    exits.push({ high, low, corner: c, ids });
+  }
   // A few paired surveys differ by one rounding unit. Deduplicate their
   // topological vertices without connecting superimposed storeys.
   for (let i = 0; i < nodes.length; i++)
@@ -469,7 +524,7 @@ function makePlazaNetwork() {
   return (plazaNetwork = { nodes, links, exits });
 }
 
-// Same contract as the ordinary campus router. Only the two mapped stairs
+// Same contract as the ordinary campus router. Broad and corner stairs
 // connect the above-ground and B1 networks. The callback is the original
 // at-grade route function (do not pass the wrapped routeBetween).
 export function northPlazaRoute(
@@ -498,6 +553,15 @@ export function northPlazaRoute(
     const nodesTo = [],
       [u, v] = local(...p),
       st = stairAt(u, v);
+    const turn = exits.find((e) => e.corner?.sample(u, v));
+    if (turn)
+      return turn.ids
+        .filter((id) => canTraverseNorthPlaza(p, nodes[id].p, y))
+        .map((id) => ({
+          id,
+          path: [p, nodes[id].p],
+          cost: separation(p, nodes[id].p),
+        }));
     if (st && y < -0.1 && y > floorY + 0.14) {
       const exit = exits.find((q) => q.stair === st);
       return [exit.high, exit.low].map((id) => ({
@@ -890,7 +954,12 @@ export function addNorthPlaza(scene) {
     if (b <= a) return;
     const y = 0.011;
     quad(
-      promenade, [a, y, c], [b, y, c], [b, y, d], [a, y, d], paving.sidewalk.repeat,
+      promenade,
+      [a, y, c],
+      [b, y, c],
+      [b, y, d],
+      [a, y, d],
+      paving.sidewalk.repeat,
     );
   }
   soffit(court.a, court.b, outer.c, court.c);
@@ -969,8 +1038,16 @@ export function addNorthPlaza(scene) {
       rot,
     ]);
   }
-  rail(court.a, court.c, court.b, court.c);
-  rail(court.a, court.d, court.b, court.d);
+  for (const v of [court.c, court.d]) {
+    let start = court.a;
+    for (const c of gardenStairs.filter((c) => c.v === v)) {
+      const x = c.u - c.side * 0.98;
+      rail(start, v, x - 0.82, v);
+      start = x + 0.82;
+      buildCorner(c, boxes, glass, post);
+    }
+    rail(start, v, court.b, v);
+  }
   rail(court.a, court.c, court.a, court.d);
   rail(court.b, court.c, court.b, court.d);
   for (const [i, st] of stairs.entries()) {

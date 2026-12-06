@@ -1,3 +1,4 @@
+import {buildShops} from "../places/drinks-model.js";
 import { buildDorm13 } from "../places/north/dorm13-hall.ts";
 import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
@@ -907,8 +908,10 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
     );
     return { zone, group, cx, cz, reach: 140 + Math.hypot(zone.layout.cols, zone.layout.rows) * zone.layout.tile };
   });
+  const shops=buildShops();scene.add(...shops);
   const hall13=buildDorm13();scene.add(hall13);
   function showZones(x, z) {
+    for(const shop of shops)shop.visible=x!==null&&Math.hypot(x-shop.position.x,z-shop.position.z)<65;
     hall13.visible=x!==null&&Math.hypot(x-449,z-190)<130;
     for (const g of zoneGroups) g.group.visible = x !== null && Math.hypot(g.cx - x, g.cz - z) < g.reach;
   }

@@ -1,3 +1,4 @@
+import {shopViews} from "../places/drinks.js";
 import { rackStop } from "../../basketball/ball-rack.ts";
 import { liftPoint } from "../places/north/dorm13-plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
@@ -44,6 +45,7 @@ export const neighborhoodViews = [
   {id:"garden-circle",name:"绿园 · 中央圆坪",category:"绿园",point:[453,315],heading:.05,pitch:.44,explicitCamera:"eye",detail:"沿南北主路走到雪松下，顺环形铺装绕过树池。景观尺度为估算。"},
   {id:"garden-south-hut",name:"绿园 · 南花廊",aliases:"南亭 小亭子 藤架",category:"绿园",...southArbor[0],explicitCamera:"eye",detail:"白色方柱托着木格栅，路口可向左右穿行。位置和长度为估算。"},
   {id:"garden-north-hut",name:"绿园 · 北花廊",aliases:"北亭 小亭子 藤架",category:"绿园",...northArbor[0],explicitCamera:"eye",detail:"沿主路向南可到中央圆坪。两处花廊暂按同一组实景照片绘制。"},
+  ...shopViews,
   {
     id: "741501052",
     name: "五号楼",
@@ -239,6 +241,11 @@ export const neighborhoodViews = [
     detail: "东侧蓝白攀岩墙的南端设有玻璃入口。沿楼外向南走，可以到两处南门。",
     source: "https://zwb.buaa.edu.cn/info/1308/3500.htm",
   },
+  {
+    id:"north-garden-stairs",name:"十三公寓 · 花园转角楼梯",category:"新北区 · 台阶",
+    point:northDormPoint(52.1,51.55),heading:.29,pitch:-.14,explicitCamera:"eye",
+    detail:"下沉花园四角各有一座玻璃护栏折返梯。走到圆弧平台后绕过石墙，沿另一侧下到负一层环廊。"
+  },
   ...Object.entries(northPlazaViews).map(([key, view]) => ({
     ...view,
     category: {
@@ -334,7 +341,7 @@ export const neighborhoodViews = [
     category: "新北区 · 学生宿舍",
     aliases: "新北宿舍 新北南楼 十三公寓",
     detail:
-      "南侧两层高的门洞通往下沉庭院上沿。门洞尺寸和窗列按建设照片估算。新北南楼设有地下一层公共空间。可由庭院两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
+      "南侧两层高的门洞通往下沉庭院上沿。门洞尺寸和窗列按建设照片估算。新北南楼设有地下一层公共空间。可由庭院四角折返梯或两侧大台阶下到负一层，经南侧环廊参观十三楼纪念门斗和洗衣房。",
     source: "https://m.thepaper.cn/newsDetail_forward_2567683",
     point: [462.6, 214.2],
     heading: 0.46,
@@ -343,7 +350,17 @@ export const neighborhoodViews = [
     id:"dorm13-court",name:"学生13公寓 · 东厅门前",category:"新北区 · 公共空间",point:[479,179.5],heading:Math.PI,pitch:.34,explicitCamera:"eye",detail:"向南进入东厅。"
   },
   {
-    id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.22,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
+    id:"dorm13-entry-left",name:"学生13公寓 · 进门左侧",category:"新北区 · 公共空间",point:[479.9,187.15],heading:-1.07,pitch:.06,explicitCamera:"eye",detail:"一楼东厅直接通向双电梯，穿过候梯厅可到楼梯间。"
+  },{
+    id:"dorm13-tea",name:"学生13公寓 · 茶水间入口",aliases:"垃圾存放处 开水房 分类回收",category:"新北区 · 公共空间",point:[484.5,190.15],heading:Math.PI,pitch:.12,explicitCamera:"eye",detail:"看橙色图标进入短廊。右手边是垃圾存放间，直走到窗边是茶水间。一至七层均可进入。"
+  },{
+    id:"dorm13-waste",name:"学生13公寓 · 垃圾存放间",category:"新北区 · 公共空间",point:[484.06,193.47],heading:1.87,pitch:.025,explicitCamera:"eye",detail:"短廊右侧的分类垃圾间。"
+  },{
+    id:"dorm13-water",name:"学生13公寓 · 窗边饮水区",category:"新北区 · 公共空间",point:[484.77,195.69],heading:2.32,pitch:.07,explicitCamera:"eye",detail:"窗边有绿植和暖气，右墙并排放着直饮机和开水器。"
+  },{
+    id:"dorm13-stair",name:"学生13公寓 · 东厅楼梯",category:"新北区 · 公共空间",point:[488.4,189.55],heading:0,pitch:.05,explicitCamera:"eye",detail:"从电梯厅右侧进入楼梯间，上到平台后向右折返。"
+  },{
+    id:"dorm13-lift",name:"学生13公寓 · 东厅电梯",category:"新北区 · 公共空间",point:liftPoint,heading:0,pitch:.07,explicitCamera:"eye",detail:"从庭院进入东厅后往左走，回身朝北，靠近任一梯门按 F 呼梯。开门后走入轿厢，再按 F 选层，到站开门后走出。也可点击屏幕按钮。四至七层暂按三层布局。"
   },
   {
     id: "dorm13-hall", name:"学生13公寓 · 东厅", category:"新北区 · 公共空间",point:[479,182.35],heading:Math.PI,pitch:.51,explicitCamera:"eye",detail:"东厅挑空与航空主题墙。依据现场参考示意建模，尺寸待核对。"
