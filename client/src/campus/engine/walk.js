@@ -121,6 +121,7 @@ function setupMiniMap(campus, places) {
     b.fillRect(0, 0, w, h);
     b.drawImage(staticLayer.canvas, Math.round(w / 2 + (staticLayer.x0 - x) * k), Math.round(h / 2 + (staticLayer.z0 - z) * k));
     b.setTransform(k, 0, 0, k, w / 2 - x * k, h / 2 - z * k);
+    campus?.drawWalkPlan?.(b, x, z, floor);
     if (!campus && floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
     const level = !campus && newMainConcourseFloorAtHeight(floor);
     if (level && newMainConcourseContains(x, z, level)) {
@@ -575,7 +576,7 @@ export function startWalking({
     const before = [x, z];
     if (dx || dz) {
       [x, z] = move([x, z], dx, dz, floor);
-      floor = floorAt(x, z, floor);
+      floor = campus?.continuousHeight?.(before, [x, z], floor) ?? floorAt(x, z, floor);
       if (
         path.length &&
         dt > 0 &&
@@ -669,7 +670,8 @@ export function startWalking({
       const mainLevel = !campus && newMainConcourseFloorAtHeight(floor);
       const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
       const teachingThree = !campus && threeLocation(x, z, floor);
-      $("#walk-location").textContent = teachingThree
+      const campusLocation = campus?.walkLocation?.(x, z, floor);
+      $("#walk-location").textContent = campusLocation || (teachingThree
         ? `三号楼 · ${teachingThree.level ? `${teachingThree.level} 层 · ` : ""}${teachingThree.label}`
         : inConcourse
         ? `新主楼 · ${mainLevel} 层连廊`
@@ -688,9 +690,9 @@ export function startWalking({
             (nearest[0].id === "north-dorm-b1"
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
-          : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
-      document.querySelector("#walk-title").textContent = teachingThree ? "三号楼" : inConcourse ?
-        `新主楼 · ${mainLevel} 层连廊` : lastZone;
+          : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近");
+      document.querySelector("#walk-title").textContent = campusLocation || (teachingThree ?
+        "三号楼" : inConcourse ? `新主楼 · ${mainLevel} 层连廊` : lastZone);
     }
     const live = Boolean(
       shotCamera || (!campus && cars.some(car=>car.live)) || walking ||

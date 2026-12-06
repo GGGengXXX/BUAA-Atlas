@@ -20,7 +20,7 @@ export interface Road {
 export interface Stop {
   id: string; name: string; point: Point; mapPoint: Point; x: number; y: number;
   heading: number; buildingId?: string; pitch?: number; distance?: number;
-  explicitCamera?: "eye"; mapMarker?: boolean;
+  explicitCamera?: "eye"; mapMarker?: boolean; floor?: number;
 }
 
 export const campusOutline = osm.campusOutline as Point[];
@@ -135,7 +135,7 @@ addBuilding("wind-tunnel", "风洞实验室", "lab", 16, 3, "estimated", [
 
 export const library = {
   id: "741602101", left: 99.8, right: 170.4, north: 5.3, south: 109.4,
-  arcade: 106.1, center: [135.2, 58.5] as Point, domeRadius: 12.6,
+  arcade: 109.7, center: [140.0, 57.3] as Point, domeRadius: 12.6,
   // 西门是 v 范围，南北门是 u 范围。
   westDoor: [53.3, 63.7] as Point, southDoor: [129.5, 141.4] as Point,
   northDoor: [132, 141.5] as Point,
@@ -232,11 +232,11 @@ export const stops: Stop[] = [
   approach("mirror", "天空之镜", 17.1, 57.7, 16, -78, { pitch: 0.26, distance: 5, explicitCamera: "eye" }),
   approach("main", "沙河主楼", 16, -27, 16, -65, { buildingId: "741597038", pitch: 0.38 }),
   approach("library", "沙河校区图书馆", 152, 143, 130, 58, { buildingId: library.id, pitch: 0.56, explicitCamera: "eye" }),
-  approach("library-west", "图书馆 · 西侧檐廊", 78, 76, 123, 55, {
-    pitch: 0.61, explicitCamera: "eye", mapPoint: site(100, 58), mapMarker: false,
+  approach("library-west", "图书馆 · 西侧檐廊", 91, 58.3, 123, 58.3, {
+    pitch: 0.40, explicitCamera: "eye", mapPoint: site(100, 58), mapMarker: false,
   }),
-  approach("library-atrium", "图书馆 · 一层中庭", 134.8, 69.5, 137, 53, {
-    pitch: 0.83, explicitCamera: "eye", mapPoint: site(136, 60), mapMarker: false,
+  approach("library-atrium", "图书馆 · 一层中庭", 139.55, 69.6, 140, 50, {
+    pitch: 0.72, explicitCamera: "eye", mapPoint: site(136, 60), mapMarker: false,
   }),
   approach("library-dome", "图书馆 · 采光穹顶", 134.8, 66.7, 137, 53, {
     pitch: 1.04, explicitCamera: "eye", mapPoint: site(136, 60), mapMarker: false,
