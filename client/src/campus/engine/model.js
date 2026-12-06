@@ -52,7 +52,7 @@ import { replacesZhixingPlanting, zhixingFloor, zhixingIds, zhixingTerraces } fr
 import { walkingHeight } from "./walking-height.js";
 import { addBakeryDetail } from "../places/bakery-detail.js";
 import { addEastDining } from "../places/east-dining.js";
-import { mainPassages, passageArchTriangles } from "../places/main/main-passages.js";
+import { campusWalkingRoads, mainPassages, passageArchTriangles } from "../places/main/main-passages.js";
 import { addMonumentDetails } from "../places/monument-detail.js";
 import {
   addNeighborhoodDetails,
@@ -84,6 +84,7 @@ import {
   newMainConcourseFacadeCuts, newMainConcourseFloorAtHeight,
 } from "../places/newmain/newmain-concourse.js";
 import { podiumParts, northBridge, northPortalSupports } from "../places/newmain/podium.js";
+import { createWeatherSystem } from "../../weather/scenery.ts";
 
 function texture(canvas, renderer, repeat = false) {
   const t = new T.CanvasTexture(canvas);
@@ -1107,19 +1108,23 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
   const daylight = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(),
     ambient: hemi.intensity, sun: sun.intensity };
   const defaultSunOffset = alternate?.sunOffset ?? [540, 690, -425];
-  let direction = defaultSunOffset,
+  let direction = [...defaultSunOffset],
     shading = "overview",
     shadowX = 0,
     shadowZ = 0;
   function lightView(x, z, walk, offset = defaultSunOffset) {
     if (
-      offset === direction &&
+      Math.hypot(
+        offset[0] - direction[0],
+        offset[1] - direction[1],
+        offset[2] - direction[2],
+      ) < 14 &&
       shading === (walk ? "walk" : "overview") &&
       (!walk || Math.hypot(x - shadowX, z - shadowZ) < 12)
     )
       return;
     shading = walk ? "walk" : "overview";
-    direction = offset;
+    direction = [offset[0], offset[1], offset[2]];
     shadowX = x;
     shadowZ = z;
     const reach = walk ? 93 : 790;
@@ -1138,9 +1143,18 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
   // 其余静态的大型 InstancedMesh 也分块（近景树木组会改实例数量，标记为 dynamic 跳过）。
   nearTrees.group.traverse((o) => (o.userData.dynamic = true));
   chunkStaticInstances(scene);
+  const weather = createWeatherSystem({
+    scene,
+    renderer: r,
+    sun,
+    hemi,
+    defaultSunOffset,
+    roads: alternate?.roads ?? campusWalkingRoads,
+    buildings: alternate?.buildings ?? buildings,
+    excludedRoots: [avatar.group, egoRig.group, breadcrumbs],
+    onNeedsRender: refresh,
+  });
   const haze = new T.FogExp2("#c6dcf0", 0.0009);
-  const hazeIso = new T.FogExp2("#c8d9ee", 0.00038);
-  const hazeFlight = new T.FogExp2("#c6dcf0", 0.0009);
   const aircraftQuat = new T.Quaternion(),
     cockpitLookQuat = new T.Quaternion(),
     cockpitEuler = new T.Euler(0, 0, 0, "YXZ"),
@@ -1163,62 +1177,76 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     /** 校园场景（远端玩家等需要往场景里加物体的模块使用）。 */
     scene,
     /** 调试与性能统计用（如 window.__atlas.explorer），业务代码不要依赖。 */
-    debug: { scene, renderer: r },
+    debug: { scene, renderer: r, weather },
+    setWeather(state, immediate = false) {
+      weather.setState(state, immediate);
+    },
+    weatherSnapshot() {
+      return weather.getSnapshot();
+    },
     resize(w, h) {
       r.setSize(w, h, false);
     },
     // 固定机位的画面和漫游使用同一份场景，不受玩家、路线和上一个机位影响。
     renderReference(view, width, height) {
-      const { eye, aim, fov, span, trees = true, range = 620, sunOffset, roll = 0,
-        verticalShift = 0, stairArtwork = true, overcast, lightLevels } = view;
-      const aspect = width / height;
-      const camera = span ? referenceTop : referenceCamera;
-      if (span) {
-        Object.assign(camera, { left: -span * aspect / 2, right: span * aspect / 2,
-          top: span / 2, bottom: -span / 2 });
-      } else {
-        Object.assign(camera, { aspect, fov });
-        // 模拟原片的移轴校正。正值把地物在画面中下移相应的画幅高度比例。
-        if (verticalShift) camera.setViewOffset(width, height, 0, -height * verticalShift, width, height);
-        else camera.clearViewOffset();
-      }
-      camera.far = range;
-      camera.position.set(...eye);
-      camera.lookAt(...aim);
-      if (roll) camera.rotateZ(T.MathUtils.degToRad(roll));
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-      avatar.group.visible = false;
-      egoRig.group.visible = false;
-      breadcrumbs.visible = false;
-      if (paintedRisers) paintedRisers.visible = stairArtwork;
-      cutaway?.(false);
-      residence?.show(1);
-      showZones?.(eye[0], eye[2]);
-      foliage(trees);
-      updateTrees(eye[0], eye[2], trees && eye[1] < 18);
-      lightView(aim[0], aim[2], true, sunOffset);
-      scene.background = overcast ? overcastSky : skyMap;
-      scene.fog = span ? null : overcast ? overcastHaze : haze;
-      if (overcast) {
-        hemi.color.set("#f3edf2");
-        hemi.groundColor.set("#b7aeb1");
-        hemi.intensity = 1.57;
-        sun.intensity = 0.53;
-      } else if (lightLevels) {
-        [hemi.intensity, sun.intensity] = lightLevels;
-      }
+      const restoreWeather = weather.beginReferenceRender();
       try {
-        r.render(scene, camera);
-      } finally {
-        if (overcast || lightLevels) {
+        const { eye, aim, fov, span, trees = true, range = 620, sunOffset, roll = 0,
+          verticalShift = 0, stairArtwork = true, overcast, lightLevels } = view;
+        const aspect = width / height;
+        const camera = span ? referenceTop : referenceCamera;
+        if (span) {
+          Object.assign(camera, { left: -span * aspect / 2, right: span * aspect / 2,
+            top: span / 2, bottom: -span / 2 });
+        } else {
+          Object.assign(camera, { aspect, fov });
+          // 模拟原片的移轴校正。正值把地物在画面中下移相应的画幅高度比例。
+          if (verticalShift) camera.setViewOffset(width, height, 0, -height * verticalShift, width, height);
+          else camera.clearViewOffset();
+        }
+        camera.far = range;
+        camera.position.set(...eye);
+        camera.lookAt(...aim);
+        if (roll) camera.rotateZ(T.MathUtils.degToRad(roll));
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        avatar.group.visible = false;
+        egoRig.group.visible = false;
+        breadcrumbs.visible = false;
+        if (paintedRisers) paintedRisers.visible = stairArtwork;
+        cutaway?.(false);
+        residence?.show(1);
+        showZones?.(eye[0], eye[2]);
+        foliage(trees);
+        updateTrees(eye[0], eye[2], trees && eye[1] < 18);
+        lightView(aim[0], aim[2], true, sunOffset);
+        scene.background = overcast ? overcastSky : skyMap;
+        scene.fog = span ? null : overcast ? overcastHaze : haze;
+        if (overcast) {
+          hemi.color.set("#f3edf2");
+          hemi.groundColor.set("#b7aeb1");
+          hemi.intensity = 1.57;
+          sun.intensity = 0.53;
+        } else if (lightLevels) {
+          [hemi.intensity, sun.intensity] = lightLevels;
+        } else {
           hemi.color.copy(daylight.sky);
           hemi.groundColor.copy(daylight.ground);
           hemi.intensity = daylight.ambient;
           sun.intensity = daylight.sun;
         }
+        try {
+          r.render(scene, camera);
+        } finally {
+          hemi.color.copy(daylight.sky);
+          hemi.groundColor.copy(daylight.ground);
+          hemi.intensity = daylight.ambient;
+          sun.intensity = daylight.sun;
+        }
+        return { ...r.info.render };
+      } finally {
+        restoreWeather();
       }
-      return { ...r.info.render };
     },
     render(v, w, h) {
       showZones?.(null, null);
@@ -1226,12 +1254,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       cutaway?.(false);
       if (paintedRisers) paintedRisers.visible = true;
       breadcrumbs.visible = false;
-      scene.background = mapSky;
-      scene.fog = null;
       avatar.group.visible = false;
       egoRig.group.visible = false;
       updateTrees(0, 0, false);
-      lightView(...(alternate?.center ?? [550, 480]), false);
+      const overviewLive = weather.applyOverviewFrame();
+      lightView(...(alternate?.center ?? [550, 480]), false, weather.sunOffset);
       const a = w / h;
       camera.left = (-v.span * a) / 2;
       camera.right = (v.span * a) / 2;
@@ -1248,6 +1275,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       foliage(v.trees);
       campus.updateView?.(v.x, v.y, false);
       r.render(scene, camera);
+      return overviewLive;
     },
     renderWalk(s, w, h, trees) {
       lastPlayer = [s.x, s.z];
@@ -1424,27 +1452,32 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       }
       walkingCamera.updateProjectionMatrix();
       walkingCamera.updateMatrixWorld();
-      scene.background = skyMap;
-      if (flight && !iso) {
-        hazeFlight.density = T.MathUtils.lerp(0.0009, 0.00032, T.MathUtils.clamp(agl / 55, 0, 1));
-        scene.fog = hazeFlight;
-      } else {
-        scene.fog = iso ? (s.distance > 42 ? hazeIso : haze) : haze;
-      }
       updateTrees(s.x, s.z, trees && agl < 32);
-      lightView(s.x, s.z, agl < 28);
       foliage(trees);
       campus.updateView?.(s.x, s.z, !iso);
       const lightLevels = alternate?.walkLightLevels?.(surfaceY);
-      if (lightLevels) {
-        [hemi.intensity, sun.intensity] = lightLevels;
-        try {
-          r.render(scene, walkingCamera);
-        } finally {
-          hemi.intensity = daylight.ambient;
-          sun.intensity = daylight.sun;
-        }
-      } else r.render(scene, walkingCamera);
+      const weatherActive = weather.applyWalkFrame({
+        camera: walkingCamera,
+        iso,
+        flight: Boolean(flight),
+        agl,
+        indoors: Boolean(indoors),
+        lightLevels,
+        player: {
+          x: s.x,
+          y: altitude + (s.jumpHeight || 0),
+          groundY: surfaceY,
+          z: s.z,
+          yaw: s.avatarYaw ?? s.bearing,
+          speed: s.speed || 0,
+          rideMode: s.rideMode ?? "walk",
+          airborne: Boolean(flight?.airborne || (s.jumpHeight && s.jumpHeight > 0.04)),
+          indoors: Boolean(indoors),
+        },
+      });
+      lightView(s.x, s.z, agl < 28, weather.sunOffset);
+      r.render(scene, walkingCamera);
+      return weatherActive;
     },
     groundPoint(px, py, w, h, playerFloor = 0) {
       ray.setFromCamera(
