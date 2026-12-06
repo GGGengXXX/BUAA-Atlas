@@ -115,7 +115,7 @@ export const courtPassageRoads = routeLines.map((points, i) => ({
 
 // Bake the original diamond weave once. Alpha-weighted mipmaps preserve the
 // green cast at distance without a grid of aliased lines or a solid wall.
-function wireTexture() {
+export function wireTexture() {
   const size = 128;
   const data = new Uint8Array(size * size * 4);
   const seam = (n) => Math.abs(n - Math.round(n));

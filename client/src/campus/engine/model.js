@@ -15,6 +15,11 @@ import { addCourtFences } from "../places/court-fences.js";
 import { addTDCourse } from "../places/td-course.js";
 import { addMainFront } from "../places/main/main-front.js";
 import { mainVolumes } from "../places/main/main-front-plan.js";
+import { addOldMainUpper } from "../places/main/old-main-upper.js";
+import { addOldMainInterior } from "../places/main/old-main-interior.js";
+import { oldMainBridgeTreeRadius, oldMainBridgeWindows, oldMainFacadeCuts, oldMainLocation,
+  oldMainSecondFloor, oldMainWalkSurface } from "../places/main/old-main-plan.ts";
+import { oldMainLevels } from "../places/main/old-main-upper-plan.ts";
 import { addAxisRefinements } from "../places/axis/axis-refinements.js";
 import {
   addLibraryFrontage,
@@ -65,6 +70,10 @@ import { addStreetSurfaces } from "../places/street-surfaces.js";
 import { addVenueDetail } from "../places/venue-detail.js";
 import { museumWestFrontage } from "../places/museum-access.js";
 import { addSportsDetail, dedicatedSportsBuildingIds } from "../places/sports-detail.js";
+import {
+  decks as grandstandDecks, grandstandCrossing, grandstandWalkSurface, replacesGrandstandPlanting,
+  stepRise as grandstandStepRise,
+} from "../places/stadium/grandstand-plan.ts";
 import { addGardenDetail, replacesGardenTree } from "../places/garden-detail.js";
 import { canWalkSegment, isWalkable } from "./walk-network.js";
 import { addLandmarkDetails, alumniHouseVolumes } from "../places/landmark-detail.js";
@@ -84,7 +93,10 @@ import {
   NEW_MAIN_CONCOURSE_FLOORS, buildNewMainConcourse, newMainConcourseContains,
   newMainConcourseFacadeCuts, newMainConcourseFloorAtHeight,
 } from "../places/newmain/newmain-concourse.js";
-import { podiumParts, northBridge, northPortalSupports } from "../places/newmain/podium.js";
+import { podiumParts, northBridge, northPortalSupports, newMainANorthDoorCuts } from "../places/newmain/podium.js";
+import { addNewMainBusStop } from "../places/newmain/newmain-bus-stop.ts";
+import { createRideableCoach } from "../shuttle/coach-mesh.ts";
+import { shuttleStops } from "../shuttle/routes.ts";
 import { createWeatherSystem } from "../../weather/scenery.ts";
 
 function texture(canvas, renderer, repeat = false) {
@@ -310,6 +322,13 @@ function volumeData(walls, roofs, b) {
       // Cut walk-through portals and full balcony openings while retaining the
       // wall texture's UVs over the solid sections between them.
       const openings = [];
+      if (points === ring) {
+        if (windowWall && baseHeight === 0) openings.push(...newMainANorthDoorCuts(id, points, i, h));
+        openings.push(...oldMainFacadeCuts(id, [x, z], [a, d]));
+        if (id === "1390953496" || id === "1390953493")
+          for (const { left, right, bottom, top } of oldMainBridgeWindows([x, z], [a, d]))
+            openings.push([left, right, bottom, top]);
+      }
       if (points === ring && i === 0 && id === "190444425")
         openings.push([len - museumWestFrontage, len, baseHeight, h]);
       if (points === ring && windowWall && baseHeight === 0)
@@ -861,12 +880,15 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
   addFiveLobby(scene);
   const residence = addFiveResidence(scene);
   const forecourtTrees = addMainFront(scene, refresh);
+  addOldMainInterior(scene);
+  addOldMainUpper(scene);
   addLibraryFrontage(scene);
   addNorthDining(scene);
   addAxisRefinements(scene);
   addTDCourse(scene);
   addCourtFences(scene);
   const newMainStairs = addNewMainStairs(scene);
+  addNewMainBusStop(scene);
   const paintedRisers = newMainStairs.getObjectByName("彩绘踢面");
   const structure = [...passageArchTriangles];
   for (const { supports } of mainPassages)
@@ -930,10 +952,11 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
   const axisTrees = addAxisScene(axisGroup);
   scene.add(axisGroup);
   const surveyedTrees = new Set(recordedTrees.map((p) => p.join(",")));
-  function blocksEntrance(x, z) {
+  function blocksEntrance(x, z, radius) {
     if (x > 775 && x < 800 && z > 448 && z < 484) return true;
     if (surveyedTrees.has([x, z].join(","))) return false;
-    if (replacesFiveLobbyTree(x, z) || nearMarketExitTree(x, z)) return true;
+    if (replacesFiveLobbyTree(x, z) || nearMarketExitTree(x, z) ||
+        replacesGrandstandPlanting(x, z, radius)) return true;
     // Keep the central approach clear of representative planting at these two entrances.
     return (
       (x > 553 && x < 579 && z > 521 && z < 541) ||
@@ -942,8 +965,8 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
     );
   }
   const surrounding = treePoints.filter(
-    ([x, z]) =>
-      !blocksEntrance(x, z) &&
+    ([x, z, radius]) =>
+      !blocksEntrance(x, z, radius) &&
       !replacesZhixingPlanting(x, z) &&
       !(x > 613 && x < 729 && z > 86 && z < 185) &&
       !replacesNewMainTree(x, z) &&
@@ -955,7 +978,7 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
         x < 1048 &&
         Math.abs(z - (266.05 - 0.03634 * (x - 945.05))) < 32
       ),
-  );
+  ).map(([x, z, radius, variation]) => [x, z, oldMainBridgeTreeRadius(x, z, radius), variation]);
   addStreetLife(scene, surrounding);
 
   return {
@@ -1011,6 +1034,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
   const campus = alternate
     ? { ...alternate.buildScene(scene), surrounding: treePoints }
     : buildXueyuanScene(scene, r, skins, refresh, treePoints);
+  const shuttleStop = shuttleStops[alternate ? "shahe" : "xueyuan"];
+  const coach = createRideableCoach({ name: "BH207", plate: "京A·HK207", routeText: "学院路 ⇄ 沙河" });
+  coach.group.position.set(shuttleStop.point[0], 0, shuttleStop.point[1]);
+  coach.group.rotation.y = shuttleStop.yaw;
+  coach.group.traverse((object) => { object.userData.dynamic = true; });
+  scene.add(coach.group);
   const { surrounding, trees: placeTrees, showZones, residence, paintedRisers, cutaway, hall13 } = campus;
   const avatar = createStudent();
   const egoRig = createEgoRig();
@@ -1173,6 +1202,53 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
   }
 
   let lastPlayer = [0, 0];
+  const coachEye = new T.Vector3(), coachAim = new T.Vector3();
+  let lastDoor = 0, lastCoachShadow = 0;
+  function renderShuttle(state, clock, width, height, trees) {
+    walkingCamera = perspective;
+    perspective.aspect = width / height;
+    perspective.near = 0.055;
+    perspective.far = 1700;
+    perspective.fov = width / height < 0.8 ? 76 : 70;
+    coach.group.updateMatrixWorld(true);
+    const { lookYaw, lookPitch, point } = state;
+    const cos = Math.cos(lookYaw), sin = Math.sin(lookYaw);
+    if (state.view === "chase") {
+      coachEye.set(9.8 * cos, 4.2 + Math.sin(lookPitch) * 3.1, -9.8 * sin);
+      coachAim.set(-0.75, 1.7, 0);
+      coach.group.localToWorld(coachEye);
+      coach.group.localToWorld(coachAim);
+    } else {
+      const [x, y, z] = state.eye, level = Math.cos(lookPitch);
+      coachEye.set(x, y, z);
+      coachAim.set(x - cos * 8 * level, y + Math.sin(lookPitch) * 8, z + sin * 8 * level);
+      coach.body.localToWorld(coachEye);
+      coach.body.localToWorld(coachAim);
+    }
+    perspective.position.copy(coachEye);
+    perspective.lookAt(coachAim);
+    perspective.updateProjectionMatrix();
+    perspective.updateMatrixWorld();
+    avatar.group.visible = egoRig.group.visible = false;
+    cutaway?.(false);
+    updateTrees(point[0], point[1], trees);
+    foliage(trees);
+    campus.updateView?.(point[0], point[1], true);
+    const weatherActive = weather.applyWalkFrame({
+      camera: perspective, iso: false, flight: false, agl: 0, indoors: false,
+      player: {
+        x: point[0], y: 0, groundY: 0, z: point[1], yaw: state.yaw,
+        speed: 0, rideMode: "walk", airborne: true, indoors: false,
+      },
+    });
+    lightView(point[0], point[1], true, weather.sunOffset);
+    if (state.speed > 0.1 && clock - lastCoachShadow > 0.14) {
+      lastCoachShadow = clock;
+      r.shadowMap.needsUpdate = true;
+    }
+    r.render(scene, perspective);
+    return weatherActive;
+  }
   const referenceCamera = new T.PerspectiveCamera(54, 1, 0.16, 620);
   const referenceTop = new T.OrthographicCamera(-1, 1, 1, -1, 0.16, 620);
   referenceTop.up.set(0, 0, -1);
@@ -1282,21 +1358,35 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     },
     renderWalk(s, w, h, trees) {
       lastPlayer = [s.x, s.z];
+      if (s.shuttle) {
+        const shuttle = s.shuttle;
+        coach.group.position.set(shuttle.point[0], 0, shuttle.point[1]);
+        coach.group.rotation.y = shuttle.yaw;
+        coach.body.rotation.z = shuttle.lean;
+        coach.setDoorOpen(shuttle.doorOpen);
+        coach.setWheels(shuttle.travelled / 0.5, shuttle.steer);
+        if (shuttle.doorOpen !== lastDoor) {
+          lastDoor = shuttle.doorOpen;
+          r.shadowMap.needsUpdate = true;
+        }
+        if (shuttle.onboard) return renderShuttle(shuttle, s.clock, w, h, trees);
+      }
       const surfaceY = s.floor ?? floorAt(s.x, s.z, 0);
       const floor = residence && (fiveResidenceLevel(surfaceY) ||
         (inFiveStairwell(s.x, s.z) && fiveWalkStorey(surfaceY)));
       const newMainLevel = residence && newMainConcourseFloorAtHeight(surfaceY);
       const inConcourse = newMainLevel && newMainConcourseContains(s.x, s.z, newMainLevel);
+      const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
+      const inOldMain = !alternate && oldMainLocation(s.x, s.z, surfaceY);
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence?.show(1);
       const flight = s.rideMode === "plane" ? s.flight : null;
       const altitude = flight ? flight.altitude : surfaceY;
       const agl = flight ? Math.max(0, altitude - surfaceY) : 0;
-      const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
       const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
       const indoors = flight ? false : alternate ? alternate.indoors?.(s.x, s.z, surfaceY) :
-        inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
+        inOldMain || inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones?.(s.x, s.z);
       if (hall13?.visible) hall13.userData.updateLifts();
@@ -1498,8 +1588,20 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;
       const teachingThree = threeLocation(...lastPlayer, playerFloor);
+      const oldMain = oldMainLocation(...lastPlayer, playerFloor);
+      if (oldMain || teachingThree?.level === 2) {
+        const oldLevels = oldMain ? [playerFloor, ...oldMainLevels.filter(y => Math.abs(y - playerFloor) <= 1.65)] :
+          [oldMainSecondFloor];
+        for (const floor of oldLevels) {
+          plane.constant = -floor;
+          const hit = ray.ray.intersectPlane(plane, vector);
+          if (!hit || hit.distanceTo(cam) >= 120) continue;
+          const target = oldMainWalkSurface(hit.x, hit.z, floor);
+          if (target != null) return { point: [hit.x, hit.z], floor: target };
+        }
+      }
       if (!teachingThree || teachingThree.level) {
-        const storey = teachingThree?.level ?? 1;
+        const storey = teachingThree?.level ?? (oldMain && playerFloor >= threeFloors[1].y - 0.2 ? 2 : 1);
         const floor = threeFloors[storey - 1].y;
         plane.constant = -floor;
         const hit = ray.ray.intersectPlane(plane, vector);
@@ -1507,6 +1609,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
             isWalkable([hit.x, hit.z], floor)) return { point: [hit.x, hit.z], floor };
       }
       if (teachingThree && teachingThree.level !== 1) return null;
+      if (oldMain) return null;
 
       if(playerFloor>=-.45 && Math.hypot(cam.x-449,cam.z-190)<95) for(const y of [...levels].sort((a,b)=>Math.abs(a-playerFloor)-Math.abs(b-playerFloor))){
         plane.constant=-y;
@@ -1579,6 +1682,20 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       }
       plane.constant = 0;
       const top = ray.ray.intersectPlane(plane, vector);
+      if (top && top.distanceTo(cam) < 450 &&
+          grandstandCrossing([cam.x, cam.z], [top.x, top.z])) {
+        const highest = grandstandDecks.at(-1).y;
+        for (let step = Math.round(highest / grandstandStepRise); step > 0; step--) {
+          const floor = step * grandstandStepRise;
+          plane.constant = -floor;
+          const hit = ray.ray.intersectPlane(plane, vector);
+          if (hit && Math.abs((grandstandWalkSurface(hit.x, hit.z, floor) ?? 0) - floor) < 0.001)
+            return { point: [hit.x, hit.z], floor };
+        }
+        // 所有射线求交共用同一个向量，恢复后续地面拾取使用的交点。
+        plane.constant = 0;
+        ray.ray.intersectPlane(plane, vector);
+      }
       if (
         top &&
         (fiveFloor(top.x, top.z) ||

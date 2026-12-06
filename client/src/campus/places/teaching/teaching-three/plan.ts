@@ -53,6 +53,11 @@ const corridorMid = (corridorNorth + corridorSouth) / 2;
 const [bodyWest, bodyNorth, bodyEast, bodySouth] = threeEnvelopes[0];
 const [shaftWest, shaftNorth, shaftEast, shaftSouth] = threeLiftRect;
 const elevations = source.floors.map(({ finishedY }) => finishedY);
+// 主北连廊贴在西翼中廊端部。此处的踏步和门口高度随连廊模型估算。
+export const threeBridgeDoor = {
+  u: threeEnvelopes[1][0], v: corridorMid, width: 2.64,
+  floor: elevations[1], top: elevations[2] - threeSlab - 0.06,
+};
 
 export function threeWorld(u: number, v: number): Point {
   return [x0 + cos * u + sin * v, z0 - sin * u + cos * v];
@@ -229,7 +234,14 @@ function designFloor(floor: (typeof source.floors)[number]) {
     .reduce((pieces, cut) => pieces.flatMap((rect) => subtractRect(rect, cut)), envelopes);
   const desks = rooms.filter((room) => room.kind === "classroom").flatMap(classroomDesks);
   const exteriorWalls = exteriorEdges(number === 1 ? threeEnvelopes : envelopes)
-    .map((wall) => number === 1 ? wall : { ...wall, doors: [] });
+    .map((wall) => {
+      if (number === 1) return wall;
+      const bridge = number === 2 && wall.axis === "v" &&
+        Math.abs(wall.fixed - wall.thickness / 2 - threeBridgeDoor.u) < eps &&
+        wall.from < threeBridgeDoor.v && wall.to > threeBridgeDoor.v;
+      return { ...wall, doors: bridge ?
+        [roomDoor("v", wall.fixed, threeBridgeDoor.v, 1, threeBridgeDoor.width)] : [] };
+    });
   const blockers = [...walls.flatMap((wall) => [...wallParts(wall), ...wall.doors.flatMap((door) => {
     const leaf = doorLeaf(wall, door);
     return leaf ? [leaf] : [];

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { oldMainEastWindows } from "./old-main-upper-plan.ts";
 import { addLeafClusters, furnishingBatch } from "../../kit/site-furniture.js";
 import {
   forecourtTrees,
@@ -226,6 +227,10 @@ export function addMainFront(scene, refresh) {
     base = "#b6aca3",
     ash = "#a59888",
     trim = "#dcd4c4";
+  const clearPane = new T.MeshLambertMaterial({
+    color: "#9cafb4", transparent: true, opacity: 0.26, depthWrite: false,
+    side: T.DoubleSide,
+  });
   function eave(u, v, y, w, depth) {
     block(u, y - 0.25, v, w, 0.37, depth, "#b4aa9c");
     block(u, y + 0.005, v + 0.05, w + 0.33, 0.15, depth + 0.35, "#403930");
@@ -254,7 +259,19 @@ export function addMainFront(scene, refresh) {
         const pale = k === 0 ? base : cream,
           win = bay * (k === levels - 1 ? 0.62 : 0.59),
           wh = rise * 0.61;
-        block(u, y, v - 0.02, bay - 0.028, rise - 0.025, 0.18, pale);
+        const opening = oldMainEastWindows.some((window) =>
+          window.level === k + 1 && Math.abs(window.x - v) < 0.01 && Math.abs(window.u - u) < 0.01);
+        if (opening) {
+          const jamb = (bay - win) / 2;
+          const sill = (rise - wh) / 2 + 0.025;
+          for (const side of [-1, 1])
+            block(u + side * (win + jamb) / 2, y, v - 0.02, jamb, rise - 0.025, 0.18, pale);
+          block(u, y - rise / 2 + sill / 2, v - 0.02, win, sill, 0.18, pale);
+          const head = rise - wh - sill;
+          block(u, y + rise / 2 - head / 2, v - 0.02, win, head, 0.18, pale);
+          for (const side of [-1, 1])
+            block(u + side * win / 2, y + 0.025, v + 0.14, 0.095, wh + 0.02, 0.15, "#a49e91");
+        } else block(u, y, v - 0.02, bay - 0.028, rise - 0.025, 0.18, pale);
         // The central facade has projecting stone piers. Leave the five
         // entrance bays open below the canopy, including the central doors.
         if (porch) {
@@ -266,7 +283,7 @@ export function addMainFront(scene, refresh) {
           }
           block(u, y + wh / 2 + 0.12, v + 0.19, win + 0.18, 0.14, 0.25, trim);
         }
-        block(u, y + 0.025, v + 0.13, win + 0.15, wh + 0.17, 0.12, "#a49e91");
+        if (!opening) block(u, y + 0.025, v + 0.13, win + 0.15, wh + 0.17, 0.12, "#a49e91");
         block(
           u,
           y + 0.025,
@@ -275,7 +292,7 @@ export function addMainFront(scene, refresh) {
           wh,
           0.05,
           k % 2 && j % 4 === 0 ? "#bac8c9" : "#ffffff",
-          glazing,
+          opening ? clearPane : glazing,
         );
         block(
           u,
@@ -527,24 +544,15 @@ export function addMainFront(scene, refresh) {
     block(i * 2.8, 7.91, -11.1, 0.92, 1.64, 1.25, "#f7f1e5", interior);
   }
   block(0, 7.36, -13.83, 17.3, 2.97, 0.28, "#626462", light);
-  block(0, 3.8, -14.21, 17.3, 4.4, 0.27, "#c7c3b9", interior);
+  for (const side of [-1, 1])
+    block(side * 5.02, 3.8, -14.21, 7.26, 4.4, 0.27, "#c7c3b9", interior);
+  block(0, 5.37, -14.21, 2.78, 1.26, 0.27, "#c7c3b9", interior);
   for (const side of [-1, 1]) {
     const u = side * 5.7;
     block(u, 3.04, -14, 1.8, 2.88, 0.15, "#827e77", metal);
     block(u, 3.04, -13.9, 0.05, 2.86, 0.025, "#4b4d4b", metal);
     block(u + side * 1.14, 2.87, -13.98, 0.19, 0.47, 0.07, "#7c7971", metal);
   }
-  for (let i = 0; i < 11; i++)
-    block(
-      0,
-      1.63 + i * 0.08,
-      -13.63 - i * 0.21,
-      2.4,
-      0.1 + i * 0.16,
-      0.22,
-      "#b9b5ac",
-      interior,
-    );
   const inscription = paint(1024, 88, (g, w, h) => {
     g.fillStyle = "#47423c";
     g.font = "57px Georgia,serif";
@@ -585,7 +593,7 @@ export function addMainFront(scene, refresh) {
       mesh.setColorAt(i, color.set(tint));
     });
     mesh.receiveShadow = true;
-    mesh.castShadow = mat !== light && mat !== interior;
+    mesh.castShadow = mat !== light && mat !== interior && mat !== clearPane;
     group.add(mesh);
   }
   return addForecourt(group);

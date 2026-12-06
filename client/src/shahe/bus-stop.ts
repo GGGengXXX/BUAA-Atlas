@@ -65,7 +65,7 @@ export function addBusStop(scene: T.Scene) {
     structure.block(left, v, left + 0.29, v + 0.424, 0, 0.147, row % 11 ? "#bca34e" : "#a88f49");
     for (let u = left + 0.32, col = 0; u < right - 0.08; u += 0.68, col++) {
       const end = Math.min(u + 0.666, right);
-      structure.solidRect(u, v, end, v + 0.426, 0.141, tones[(col * 7 + row * 13) % tones.length]!);
+      structure.solidRect(u, v, end, v + 0.426, plan.platformHeight, tones[(col * 7 + row * 13) % tones.length]!);
     }
   }
   // 顺着道路的白色停靠线与黄色实物路缘。

@@ -1507,3 +1507,96 @@ body[data-campus="shahe"] .travel-dialog #travel-map canvas {
   }
   .td-controls button { min-height: 42px; }
 }
+
+/* 乘车条沿下沿布置，把车窗和道路留给场景。 */
+#shuttle-hud[hidden], #shuttle-board[hidden], #shuttle-transfer[hidden], #shuttle-hud [hidden] { display: none; }
+.walk-actions #shuttle-board {
+  border-color: #8dc9ec;
+  background: #10457b;
+  box-shadow: 0 5px 18px #061b3b60;
+}
+#shuttle-hud {
+  position: absolute;
+  z-index: 13;
+  bottom: max(19px, calc(env(safe-area-inset-bottom) + 12px));
+  left: 50%;
+  width: max-content;
+  max-width: min(94%, 52rem);
+  transform: translateX(-50%);
+  padding: 9px 11px 10px;
+  color: #edf6ff;
+  background: #0b1f35eb;
+  border: 1px solid #729ec779;
+  border-top: 2px solid #65b8e9;
+  border-radius: 9px;
+  box-shadow: 0 9px 24px #091a3669;
+  backdrop-filter: blur(12px);
+}
+.shuttle-journey, .shuttle-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.shuttle-journey { gap: 10px; padding: 1px 2px 8px; font-size: .78rem; }
+#shuttle-direction { font-weight: 800; letter-spacing: .03em; color: #fff; }
+#shuttle-status { color: #c5d8ec; }
+#shuttle-speed { margin-left: auto; color: #a5e0fd; font: 700 .79rem ui-monospace, monospace; }
+.shuttle-controls button, .shuttle-controls select {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid #879eb251;
+  border-radius: 5px;
+  background: #17334e;
+  color: #eff7ff;
+  font: inherit;
+  font-size: .76rem;
+  white-space: nowrap;
+}
+.shuttle-controls button:hover, .shuttle-controls button:focus-visible, .shuttle-controls select:focus-visible {
+  border-color: #a2dcff;
+  background: #245477;
+}
+.shuttle-controls #shuttle-start { background: #1057a0; border-color: #6fb9f1; }
+.shuttle-controls kbd { margin-left: 2px; font-size: .65rem; color: #c5d8ec; }
+.is-on-shuttle .walk-actions, .is-on-shuttle .walk-hud, .is-on-shuttle .ride-select { visibility: hidden; }
+#shuttle-transfer {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  inset: 0;
+  z-index: 100;
+  padding: 22px;
+  color: #edf6ff;
+  background: radial-gradient(ellipse at 27% 65%, #174373e0, #07172af5 66%);
+  backdrop-filter: blur(13px);
+  opacity: 1;
+  animation: shuttle-fade-in 320ms ease both;
+}
+#shuttle-transfer > div {
+  width: min(100%, 31rem);
+  padding: 27px 24px 23px;
+  border: 1px solid #91bcec7d;
+  border-top: 3px solid #78c9f4;
+  border-radius: 12px;
+  background: #0c2441dc;
+  box-shadow: 0 18px 58px #030f30a8;
+}
+#shuttle-transfer strong { font: 700 clamp(1.2rem, 5vw, 1.83rem) ui-monospace, monospace; }
+#shuttle-transfer strong span { margin-left: .55rem; font: 750 .88rem system-ui, sans-serif; color: #a9d8f5; }
+#shuttle-transfer p { margin: 12px 0 18px; font-size: .88rem; line-height: 1.6; }
+#shuttle-transfer i {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, #f5c981, #65c4f5, #2c527d);
+  transform-origin: left;
+  animation: shuttle-progress 1.45s ease-out both;
+}
+#shuttle-transfer.shuttle-transfer-away { pointer-events: none; animation: shuttle-fade-out 420ms ease both; }
+@keyframes shuttle-fade-in { from { opacity: 0; } }
+@keyframes shuttle-fade-out { to { opacity: 0; } }
+@keyframes shuttle-progress { from { transform: scaleX(.03); } }
+@media (max-width: 700px) {
+  #shuttle-hud { bottom: max(34px, calc(env(safe-area-inset-bottom) + 18px)); padding: 7px; }
+  .shuttle-journey, .shuttle-controls { gap: 4px 6px; }
+  .shuttle-controls button, .shuttle-controls select { min-height: 32px; }
+  .is-on-shuttle #walk-pad { bottom: calc(118px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shuttle-transfer, #shuttle-transfer.shuttle-transfer-away, #shuttle-transfer i { animation-duration: 1ms; }
+}

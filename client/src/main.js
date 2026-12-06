@@ -89,7 +89,7 @@ function visitPoint(point) {
   return true;
 }
 function openMap() {
-  if (dialog.open) return;
+  if (dialog.open || explorer.shuttle?.isOnboard()) return;
   explorer.stopWalking();
   $("#travel-map").replaceChildren();
   $("#map-message").textContent = "";
@@ -334,7 +334,12 @@ window.addEventListener("keydown", (event) => {
 const explorer = startMap({
   skins,
   openTravel: openMap,
-  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion, rideMode, flight }) => {
+  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion, rideMode, flight, shuttle }) => {
+    if (shuttle?.onboard) {
+      drinkPrompt(x, z, Infinity);
+      liftOpen.hidden = exitLift.hidden = newMainLevelsOpen.hidden = chair.hidden = bed.hidden = rise.hidden = true;
+      return;
+    }
     session().report({
       scene: "campus",
       x,
@@ -361,6 +366,7 @@ const explorer = startMap({
   status: (t) => ($("#state").textContent = t + " · 学院路校区"),
 });
 function visitLink() {
+  if (explorer.shuttle?.isOnboard()) return;
   if (lift.open) finishLift();
   const params = new URLSearchParams(location.hash.slice(1));
   if (params.get("interior") === "teaching-three") {
