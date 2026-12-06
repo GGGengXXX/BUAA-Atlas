@@ -55,9 +55,11 @@ const walkingPlaces = [
   })),
   ...neighborhoodViews,
 ];
-function drawStaticLayer(k) {
+function drawStaticLayer(k, campus) {
+  const { planBuildings: footprints, roads: paths, areas: land, markOverhead: drawOverhead } =
+    campus ?? { planBuildings, roads, areas, markOverhead };
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-  for (const item of [...planBuildings, ...roads])
+  for (const item of [...footprints, ...paths])
     for (const [px, pz] of item.points) {
       x0 = Math.min(x0, px); z0 = Math.min(z0, pz);
       x1 = Math.max(x1, px); z1 = Math.max(z1, pz);
@@ -77,25 +79,30 @@ function drawStaticLayer(k) {
     b.closePath();
     b.fill();
   }
-  for (const a of areas)
-    if (a.kind === "water" || a.kind === "park")
-      polygon(a.points, a.kind === "water" ? "#8eb8b6" : "#a9bf9e");
-  for (const r of roads) {
+  const surfaces = campus
+    ? { park: "#a9bf9e", water: "#8eb8b6", forest: "#9db792", square: "#e9e5d3",
+      stadium: "#c18e79", soccer: "#90b888", basketball: "#8aaeb0", tennis: "#95aab5",
+      volleyball: "#c1a88d", construction: "#cabba1" }
+    : { park: "#a9bf9e", water: "#8eb8b6" };
+  for (const a of land) {
+    if (surfaces[a.kind]) polygon(a.points, surfaces[a.kind]);
+  }
+  for (const r of paths) {
     b.strokeStyle = r.kind === "path" ? "#edf0d9" : "#f5f2e5";
     b.lineWidth = Math.max(2, r.width);
     b.beginPath();
     r.points.forEach(([p, q], i) => (i ? b.lineTo(p, q) : b.moveTo(p, q)));
     b.stroke();
   }
-  for (const item of planBuildings) {
+  for (const item of footprints) {
     polygon(item.points, item.kind === "housing" ? "#c68391" : item.kind === "gym" ? "#76adb3" : "#d39a69");
     for (const hole of item.holes || []) polygon(hole, "#cbd8be");
   }
-  markOverhead(b);
+  drawOverhead?.(b);
   return { canvas, x0, z0 };
 }
-let staticLayer = null;
-function setupMiniMap() {
+function setupMiniMap(campus, places) {
+  let staticLayer;
   const cv = document.querySelector("#walk-mini"),
     ctx = cv.getContext("2d"),
     base = document.createElement("canvas");
@@ -107,14 +114,14 @@ function setupMiniMap() {
       k = 0.81;
     const b = base.getContext("2d");
     // 静态底图（绿地、道路、建筑）只栅格化一次，之后每帧按位置贴图。
-    staticLayer ??= drawStaticLayer(k);
+    staticLayer ??= drawStaticLayer(k, campus);
     b.setTransform(1, 0, 0, 1, 0, 0);
     b.fillStyle = "#cbd8be";
     b.fillRect(0, 0, w, h);
     b.drawImage(staticLayer.canvas, Math.round(w / 2 + (staticLayer.x0 - x) * k), Math.round(h / 2 + (staticLayer.z0 - z) * k));
     b.setTransform(k, 0, 0, k, w / 2 - x * k, h / 2 - z * k);
-    if (floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
-    const level = newMainConcourseFloorAtHeight(floor);
+    if (!campus && floor < -1.9 && x < 510 && z < 205) drawDormBasementPlan(b);
+    const level = !campus && newMainConcourseFloorAtHeight(floor);
     if (level && newMainConcourseContains(x, z, level)) {
       b.beginPath();
       for (const { start, end } of NEW_MAIN_CONCOURSE_LINKS) {
@@ -144,7 +151,7 @@ function setupMiniMap() {
       ctx.strokeStyle = "#f4eee0";
       ctx.fillStyle = "#4c5049";
       const occupied = [];
-      for (const p of walkingPlaces) {
+      for (const p of places) {
         if (p.mapMarker === false) continue;
         const anchor = p.labelPoint || p.point;
         const px = w / 2 + (anchor[0] - x) * k,
@@ -203,7 +210,15 @@ export function startWalking({
   groundPoint,
   notify,
   active,
+  campus,
 }) {
+  const places = campus?.stops ?? walkingPlaces;
+  const stationById = campus ? Object.fromEntries(places.map((s) => [s.id, s])) : stations;
+  const views = campus ? stationById : viewpoints;
+  const floorAt = campus?.floorAt ?? ((x, z, previous) =>
+    northPlazaFloor(x, z, previous) || walkingHeight(x, z, previous));
+  const route = campus?.routeBetween ?? routeBetween;
+  const move = campus?.slideMove ?? slideMove;
   let x = 940,
     z = 272,
     floor = 0,
@@ -241,7 +256,7 @@ export function startWalking({
     trackHeading = true,
     shotCamera = null;
   const $ = (s) => document.querySelector(s),
-    mini = setupMiniMap();
+    mini = setupMiniMap(campus, places);
   function stop() {
     shotCamera = null;
     keys.clear();
@@ -270,6 +285,7 @@ export function startWalking({
     return true;
   }
   function useFurniture(kind) {
+    if (campus) return false;
     if (kind === "stand") return stopResting();
     if (rest || jump || jumpQueued || transport !== "walk" ||
         (kind !== "sit" && kind !== "sleep")) return false;
@@ -311,7 +327,7 @@ export function startWalking({
   let riding=-1;
   const occupied=cars.map(()=>false);
   function liftAction(i,action,level){
-    if(riding>=0)return;
+    if(campus || riding>=0)return;
     const car=cars[i];
     if(action==="enter"||action==="exit"){
       setTransport("walk");
@@ -328,19 +344,17 @@ export function startWalking({
   }
   function go(id, custom) {
     riding=-1;
-    const s = stations[id];
-    const view = custom || viewpoints[id];
+    const s = stationById[id];
+    const view = custom || views[id];
     const pos = view?.point || s?.approach;
     if (!pos) return;
     rest = null;
     currentCustom = custom || null;
     [x, z] = pos;
-    floor =
-      northPlazaFloor(x, z, view?.floor || 0) ||
-      walkingHeight(x, z, view?.floor || 0);
+    floor = floorAt(x, z, view?.floor || 0);
     bearing = view?.heading ?? 0.6;
     // Face the arriving visitor at the main square; turn toward the first step.
-    avatarYaw = id === "main" ? bearing + Math.PI - 0.42 : bearing;
+    avatarYaw = !campus && id === "main" ? bearing + Math.PI - 0.42 : bearing;
     arrivalCamera(view);
     if (cameraMode === "iso") bearing += 0.53;
     stop();
@@ -398,14 +412,14 @@ export function startWalking({
     arrivalInfo = null,
     endFloor = arrivalInfo?.view?.floor || 0,
   ) {
-    const route = routeBetween([x, z], target, floor, endFloor);
-    if (!route) {
+    const waypoints = route([x, z], target, floor, endFloor);
+    if (!waypoints) {
       notify("这个位置无法步行到达，请点入口外的路面");
       return false;
     }
     stopResting();
     arrival = arrivalInfo;
-    if (route.length < 2) {
+    if (waypoints.length < 2) {
       path = [];
       finishArrival();
       notify("已在" + label);
@@ -413,7 +427,7 @@ export function startWalking({
       return true;
     }
     velocityX = velocityZ = 0;
-    path = route.slice(1);
+    path = waypoints.slice(1);
     trackHeading = true;
     destinationName = label;
     nextMini = 0;
@@ -463,28 +477,30 @@ export function startWalking({
   function tick(time) {
     const dt = last ? Math.min(0.15, Math.max(0, (time - last) / 1000)) : 0.016;
     last = time;
-    for(const [i,car] of cars.entries()){
-      // 离开门槛后再关门，人在轿厢或门口时保持开启。
-      const nearby=Math.abs(floor-car.y)<.2 && Math.abs(x-liftDoors[i])<3.7 && z<liftWall+4.1;
-      if(cabinAt(x,z,floor)===i)occupied[i]=true;
-      if(car.phase==="open" && (!nearby || (occupied[i] && z>liftWall+.65))){
-        occupied[i]=false;
-        car.close();
+    if (!campus) {
+      for(const [i,car] of cars.entries()){
+        // 离开门槛后再关门，人在轿厢或门口时保持开启。
+        const nearby=Math.abs(floor-car.y)<.2 && Math.abs(x-liftDoors[i])<3.7 && z<liftWall+4.1;
+        if(cabinAt(x,z,floor)===i)occupied[i]=true;
+        if(car.phase==="open" && (!nearby || (occupied[i] && z>liftWall+.65))){
+          occupied[i]=false;
+          car.close();
+        }
+        car.tick(dt);
       }
-      car.tick(dt);
-    }
-    if(riding>=0){
-      const car=cars[riding];
-      floor=car.y;
-      keys.clear();thumb=null;path=[];jumpQueued=false;
-      nextMini=0;
-      if(!car.passenger){
-        riding=-1;
-        history.replaceState(null,"","#walk=dorm13-lift&floor="+car.level);
-        notify("已到 "+car.level+" 层，可以走出电梯");
+      if(riding>=0){
+        const car=cars[riding];
+        floor=car.y;
+        keys.clear();thumb=null;path=[];jumpQueued=false;
+        nextMini=0;
+        if(!car.passenger){
+          riding=-1;
+          history.replaceState(null,"","#walk=dorm13-lift&floor="+car.level);
+          notify("已到 "+car.level+" 层，可以走出电梯");
+        }
       }
     }
-    if (jumpQueued && cabinAt(x,z,floor)<0) {
+    if (jumpQueued && (campus || cabinAt(x,z,floor)<0)) {
       jump = { floor, time: 0 };
       landing = 0;
     }
@@ -557,8 +573,8 @@ export function startWalking({
     }
     const before = [x, z];
     if (dx || dz) {
-      [x, z] = slideMove([x, z], dx, dz, floor);
-      floor = northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor);
+      [x, z] = move([x, z], dx, dz, floor);
+      floor = floorAt(x, z, floor);
       if (
         path.length &&
         dt > 0 &&
@@ -632,7 +648,7 @@ export function startWalking({
       } else $("#walk-progress").textContent = "";
       nextMini = time + 110;
       const nearest = (
-        currentCustom ? [currentCustom, ...walkingPlaces] : walkingPlaces
+        currentCustom ? [currentCustom, ...places] : places
       )
         .filter((s) => (s.floor || 0) < -1.9 === floor < -1.9)
         .map((s) => [
@@ -645,15 +661,15 @@ export function startWalking({
         ])
         .sort((a, b) => a[1] - b[1])[0];
       lastZone = nearest[0].name;
-      const station = tdStationAt(x, z);
-      const residence = fiveResidenceLevel(floor);
-      const onStairs = !residence && fiveWalkStorey(floor) && inFiveStairwell(x, z);
-      const shop = marketPlace(x, z, floor);
-      const mainLevel = newMainConcourseFloorAtHeight(floor);
+      const station = !campus && tdStationAt(x, z);
+      const residence = !campus && fiveResidenceLevel(floor);
+      const onStairs = !campus && !residence && fiveWalkStorey(floor) && inFiveStairwell(x, z);
+      const shop = !campus && marketPlace(x, z, floor);
+      const mainLevel = !campus && newMainConcourseFloorAtHeight(floor);
       const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
       $("#walk-location").textContent = inConcourse
         ? `新主楼 · ${mainLevel} 层连廊`
-        : (riding >= 0 || inside13(x, z, floor))
+        : (!campus && (riding >= 0 || inside13(x, z, floor)))
           ? `学生13公寓 · ${Math.round(floor / H) + 1}F`
           : onStairs
         ? `5公寓 · ${fiveRoomLabel(x, z, 0)}`
@@ -673,7 +689,7 @@ export function startWalking({
         `新主楼 · ${mainLevel} 层连廊` : lastZone;
     }
     const live = Boolean(
-      shotCamera || cars.some(car=>car.live) || walking ||
+      shotCamera || (!campus && cars.some(car=>car.live)) || walking ||
         motion ||
         jump ||
         landing ||
@@ -701,9 +717,9 @@ export function startWalking({
       vz: dt > 0 ? (z - before[1]) / dt : 0,
       floor,
       rest,
-      inLift:riding>=0||cabinAt(x,z,floor)>=0,
+      inLift: !campus && (riding>=0 || cabinAt(x,z,floor)>=0),
       riding,
-      canRest: !rest && !jump && transport === "walk" && Boolean(fiveFurnitureAt(x, z, floor)),
+      canRest: !campus && !rest && !jump && transport === "walk" && Boolean(fiveFurnitureAt(x, z, floor)),
       phase,
       motion,
       stride,
@@ -798,12 +814,12 @@ export function startWalking({
       schedule();
     },
     navigateTo(id, custom) {
-      const place = custom || viewpoints[id] || stations[id];
+      const place = custom || views[id] || stationById[id];
       const target = place?.point || place?.approach;
       if (!target) return false;
       return navigate(
         target,
-        custom?.name || stations[id]?.name || place.name,
+        custom?.name || stationById[id]?.name || place.name,
         { id, view: place },
       );
     },
