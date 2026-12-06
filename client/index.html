@@ -71,6 +71,38 @@
             <div class="ride-choices"></div>
           </div>
         </div>
+        <div id="flight-hud" class="flight-hud" aria-label="北京一号飞行仪表" hidden>
+          <svg class="flight-adi" viewBox="0 0 48 48" aria-hidden="true">
+            <defs>
+              <clipPath id="adi-clip"><circle cx="24" cy="24" r="21" /></clipPath>
+            </defs>
+            <g clip-path="url(#adi-clip)">
+              <g id="flight-horizon">
+                <rect x="-24" y="-36" width="96" height="60" fill="#4f96cb" />
+                <rect x="-24" y="24" width="96" height="60" fill="#8f6645" />
+                <line x1="-24" y1="24" x2="72" y2="24" stroke="#f6f1e2" stroke-width="1.4" />
+                <line x1="16" y1="15" x2="32" y2="15" stroke="#f6f1e2aa" stroke-width="1" />
+                <line x1="16" y1="33" x2="32" y2="33" stroke="#f6f1e2aa" stroke-width="1" />
+              </g>
+            </g>
+            <circle cx="24" cy="24" r="21.5" fill="none" stroke="#a6c0c4" stroke-width="1.5" />
+            <path d="M12 24h7l2 3 3-3 3 3 2-3h7" fill="none" stroke="#f6c95a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="flight-readouts">
+            <span class="flight-badge">北京-1</span>
+            <span><small>高度</small><b id="flight-alt">0m</b></span>
+            <span><small>空速</small><b id="flight-spd">0</b></span>
+            <span><small>俯仰</small><b id="flight-pit">0°</b></span>
+            <span><small>滚转</small><b id="flight-rol">0°</b></span>
+            <span><small>航向</small><b id="flight-hdg">000°</b></span>
+          </div>
+          <div class="flight-controls">
+            <button id="flight-up" type="button" title="上升（空格）">上升</button>
+            <button id="flight-down" type="button" title="下降（C）">下降</button>
+            <button id="flight-level" type="button" title="改平（R）">改平</button>
+            <button id="flight-view" type="button" title="切换座舱/追尾视角（V）">座舱</button>
+          </div>
+        </div>
         <div class="walk-actions">
           <button id="walk-cancel" hidden>停止寻路</button>
           <button id="dorm13-exit" type="button" hidden>走出电梯</button>

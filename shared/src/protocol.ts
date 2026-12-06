@@ -25,8 +25,12 @@ export interface PlayerState {
   heading: number;
   /** 动画状态，供远端渲染：idle / walk / run / sit 等。 */
   anim: string;
-  /** 载具：walk / bike / ... */
+  /** 载具：walk / bike / plane / ... */
   ride?: string;
+  /** 飞行俯仰角（弧度），仅飞行载具上报。 */
+  pitch?: number;
+  /** 飞行滚转角（弧度），仅飞行载具上报。 */
+  roll?: number;
 }
 
 export interface PlayerProfile {
@@ -71,7 +75,9 @@ export function isPlayerState(s: unknown): s is PlayerState {
   const p = s as Record<string, unknown>;
   return isScene(p.scene) && finite(p.x) && finite(p.z) && finite(p.y) && finite(p.heading) &&
     typeof p.anim === "string" && p.anim.length <= 16 &&
-    (p.ride === undefined || (typeof p.ride === "string" && p.ride.length <= 16));
+    (p.ride === undefined || (typeof p.ride === "string" && p.ride.length <= 16)) &&
+    (p.pitch === undefined || finite(p.pitch)) &&
+    (p.roll === undefined || finite(p.roll));
 }
 
 /** 服务器端入口校验：不可信输入一律经过这里。返回 null 表示丢弃。 */

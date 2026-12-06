@@ -74,17 +74,75 @@ export function startMap({
   }
   const remotes = model && !campus ? createRemotePlayers(model.scene) : null;
   if (!campus) session().events.on("update", () => schedule());
+  let transportPicker;
   const walker = startWalking({
     campus,
     schedule,
     onArrival,
     notify,
+    onTransportChange: (nextMode) => transportPicker?.sync(nextMode),
     active: () => mode === "walk" && document.body.dataset.surface === "map",
     groundPoint: (x, y, floor) =>
       model?.groundPoint(x, y, width, height, floor),
   });
   const solo = model && !campus ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
-  const closeTransportPicker = mountTransportPicker(area, canvas, walker.setTransport);
+  transportPicker = mountTransportPicker(area, canvas, walker.setTransport);
+  const flightHud = document.querySelector("#flight-hud");
+  const flightHorizon = document.querySelector("#flight-horizon");
+  const flightAlt = document.querySelector("#flight-alt");
+  const flightSpd = document.querySelector("#flight-spd");
+  const flightPit = document.querySelector("#flight-pit");
+  const flightRol = document.querySelector("#flight-rol");
+  const flightHdg = document.querySelector("#flight-hdg");
+  const flightViewBtn = document.querySelector("#flight-view");
+  const flightUpBtn = document.querySelector("#flight-up");
+  const flightDownBtn = document.querySelector("#flight-down");
+  const flightLevelBtn = document.querySelector("#flight-level");
+  if (flightUpBtn && flightDownBtn) {
+    for (const [btn, dir] of [[flightUpBtn, 1], [flightDownBtn, -1]]) {
+      btn.onpointerdown = (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        walker.setFlightVertical(dir);
+      };
+      btn.onpointerup = btn.onpointercancel = () => {
+        walker.setFlightVertical(0);
+        canvas.focus({ preventScroll: true });
+      };
+    }
+  }
+  if (flightLevelBtn) {
+    flightLevelBtn.onclick = () => {
+      walker.levelFlight();
+      canvas.focus({ preventScroll: true });
+    };
+  }
+  if (flightViewBtn) {
+    flightViewBtn.onclick = () => {
+      walker.toggleCockpit();
+      canvas.focus({ preventScroll: true });
+    };
+  }
+  function updateFlightHud(state) {
+    if (!flightHud) return;
+    const f = state?.rideMode === "plane" ? state.flight : null;
+    flightHud.hidden = !f;
+    if (!f) return;
+    const pitchDeg = Math.round((f.pitch * 180) / Math.PI);
+    const rollDeg = Math.round((f.roll * 180) / Math.PI);
+    const hdgDeg = (Math.round(((-f.yaw * 180) / Math.PI) % 360) + 360) % 360;
+    const pitchPx = clamp((f.pitch / 1.05) * 14, -14, 14);
+    flightHorizon?.setAttribute(
+      "transform",
+      `rotate(${(-f.roll * 180) / Math.PI} 24 24) translate(0 ${pitchPx.toFixed(1)})`,
+    );
+    if (flightAlt) flightAlt.textContent = `${Math.round(f.altitude)}m`;
+    if (flightSpd) flightSpd.textContent = `${Math.round(f.airspeed * 3.6)}km/h`;
+    if (flightPit) flightPit.textContent = `${pitchDeg > 0 ? "+" : ""}${pitchDeg}°`;
+    if (flightRol) flightRol.textContent = rollDeg === 0 ? "0°" : `${rollDeg > 0 ? "L" : "R"}${Math.abs(rollDeg)}°`;
+    if (flightHdg) flightHdg.textContent = `${String(hdgDeg).padStart(3, "0")}°`;
+    if (flightViewBtn) flightViewBtn.textContent = state.eye ? "追尾" : "座舱";
+  }
   let visible = true;
   const pins = new Map(),
     stopLookup = new Map(stops.map((s) => [s.id, s]));
@@ -188,6 +246,7 @@ export function startMap({
     canvas.style.opacity = mode === "plan" ? "0" : "1";
     if (mode === "walk") {
       const state = walker.tick(time);
+      updateFlightHud(state);
       onWalkPosition?.(state);
       const othersMoving = remotes?.update(time, session().others("campus"));
       const ballMoving = solo?.update(state, time);
@@ -330,7 +389,8 @@ export function startMap({
     if (newMode !== mode) {
       if (mode === "walk") {
         solo?.hide();
-        closeTransportPicker();
+        transportPicker.close();
+        if (flightHud) flightHud.hidden = true;
         const [x, y] = walker.overview();
         v.x = x;
         v.y = y;
@@ -588,6 +648,9 @@ export function startMap({
     setMode,
     fit,
     stopWalking: walker.stop,
+    setTransport: walker.setTransport,
+    cameraView: walker.cameraView,
+    toggleCockpit: walker.toggleCockpit,
     liftAction:walker.liftAction,
     useFurniture: walker.useFurniture,
     walkTrail: walker.walkTrail,
@@ -596,7 +659,7 @@ export function startMap({
       visible = value;
       if (!visible) {
         solo?.hide();
-        closeTransportPicker();
+        transportPicker.close();
         walker.stop();
         motion = null;
       } else schedule();

@@ -11,6 +11,10 @@ test("协议：只接受合法消息，名字与聊天被截断", () => {
   assert.equal(parseClientMessage(JSON.stringify({ t: "state", s: state("interior:Bad Id") })), null);
   assert.deepEqual(parseClientMessage(JSON.stringify({ t: "state", s: state("interior:library") })),
     { t: "state", s: state("interior:library") });
+  const flying = { ...state("campus"), y: 36, ride: "plane", pitch: 0.25, roll: -0.4 };
+  assert.deepEqual(parseClientMessage(JSON.stringify({ t: "state", s: flying })), { t: "state", s: flying });
+  assert.equal(parseClientMessage(JSON.stringify({ t: "state", s: { ...flying, pitch: "high" } })), null);
+  assert.equal(parseClientMessage(JSON.stringify({ t: "state", s: { ...flying, roll: null } })), null);
   const hello = parseClientMessage(JSON.stringify({ t: "hello", v: 1, profile: { name: "x".repeat(99), color: "red" } }));
   assert.equal(hello.profile.name.length, LIMITS.nameLength);
   assert.equal(hello.profile.color, undefined);

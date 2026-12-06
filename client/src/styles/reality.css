@@ -952,7 +952,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 }
 .ride-choices button {
   display: grid;
-  grid-template-columns: 24px 5em minmax(1.5em, 1fr) 3.4ch;
+  grid-template-columns: 24px 5em minmax(1.5em, 1fr) 3.9ch;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -1078,4 +1078,95 @@ body[data-campus="shahe"] .travel-dialog #travel-map canvas {
 @media (max-width: 700px) {
   .walk-hud .campus-switch { padding: .27rem .4rem; font-size: .7rem; }
   .shahe-map-tools select { max-width: min(185px, 45vw); }
+}
+
+.flight-hud { display: none; }
+.map-area.is-walking .flight-hud:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  top: max(11px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 11px 6px 8px;
+  border: 1px solid #8cb0b65c;
+  border-radius: 8px;
+  background: #132b3ae6;
+  color: #edf4f2;
+  box-shadow: 0 6px 22px #0b1c2648;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.flight-adi {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.flight-readouts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.flight-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #b4332e;
+  color: #fff6e8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.flight-readouts > span:not(.flight-badge) {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 34px;
+}
+.flight-readouts small {
+  font-size: 10px;
+  color: #9ec0c4;
+}
+.flight-readouts b {
+  font: 650 13px var(--mono);
+  color: #f4f8f5;
+}
+.flight-controls {
+  display: flex;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid #8cb0b63d;
+}
+.flight-controls button {
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid #89aeb070;
+  border-radius: 4px;
+  background: #1e3f4f;
+  color: #eef5f2;
+  font: 600 12px inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.flight-controls button:hover { background: #2c5769; }
+.flight-controls button:active { background: #b4332e; border-color: #df8278; }
+#flight-view { background: #254d58; }
+@media (max-width: 860px) {
+  .map-area.is-walking .flight-hud:not([hidden]) {
+    top: auto;
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    gap: 7px;
+    padding: 5px 8px;
+  }
+  .flight-adi { width: 34px; height: 34px; }
+  .flight-badge { display: none; }
+  .flight-readouts { gap: 7px; }
+  .flight-readouts > span:not(.flight-badge) { min-width: 28px; }
+  .flight-readouts b { font-size: 11px; }
+  .flight-controls button { padding: 3px 6px; font-size: 11px; }
 }

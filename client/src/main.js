@@ -330,11 +330,21 @@ window.addEventListener("keydown", (event) => {
 const explorer = startMap({
   skins,
   openTravel: openMap,
-  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion }) => {
-    session().report({ scene: "campus", x, z, y: floor, heading: avatarYaw ?? 0,
-      anim: motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle" });
-    liftPrompt(x,z,floor,riding);
-    newMainLevelsOpen.hidden = !(x > 805 && x < 1066 && z > 565 && z < 803);
+  onWalkPosition: ({ x, z, floor, riding, rest, canRest, avatarYaw, motion, rideMode, flight }) => {
+    session().report({
+      scene: "campus",
+      x,
+      z,
+      y: flight ? flight.altitude : floor,
+      heading: avatarYaw ?? 0,
+      anim: flight?.airborne ? "fly" : motion > 1 ? "run" : motion > 0.05 ? "walk" : "idle",
+      ride: rideMode ?? "walk",
+      pitch: flight?.pitch,
+      roll: flight?.roll,
+    });
+    if (flight) liftOpen.hidden = true;
+    else liftPrompt(x, z, floor, riding);
+    newMainLevelsOpen.hidden = Boolean(flight) || !(x > 805 && x < 1066 && z > 565 && z < 803);
     chair.hidden = bed.hidden = !canRest;
     rise.hidden = !rest;
     if (rest) riseLabel.textContent = rest.kind === "sleep" ? "起床" : "起身";
