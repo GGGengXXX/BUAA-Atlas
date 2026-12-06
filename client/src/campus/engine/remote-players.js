@@ -20,13 +20,47 @@ export function createRemotePlayers(scene) {
         if (!a) {
           const avatar = createStudent();
           scene.add(avatar.group);
-          a = { avatar, gait: createGait(p.state.x, p.state.z, p.state.heading), y: p.state.y };
+          a = {
+            avatar,
+            gait: createGait(p.state.x, p.state.z, p.state.heading),
+            y: p.state.y,
+            pitch: p.state.pitch ?? 0,
+            roll: p.state.roll ?? 0,
+            propAngle: 0,
+          };
           avatars.set(p.id, a);
         }
         const k = 1 - Math.exp(-10 * dt);
         stepGait(a.gait, a.gait.x + (p.state.x - a.gait.x) * k, a.gait.z + (p.state.z - a.gait.z) * k, dt, p.state.heading);
         a.y += (p.state.y - a.y) * k;
-        a.avatar.pose(a.gait, a.y);
+        a.pitch += ((p.state.pitch ?? 0) - a.pitch) * k;
+        a.roll += ((p.state.roll ?? 0) - a.roll) * k;
+        const rideMode = p.state.ride && p.state.ride !== "walk" ? p.state.ride : null;
+        const isPlane = rideMode === "plane";
+        if (isPlane) a.propAngle = (a.propAngle + (p.state.anim === "fly" ? 36 : 8) * dt) % (Math.PI * 2);
+        const flight = isPlane
+          ? {
+              airborne: p.state.anim === "fly" || a.y > 0.4,
+              altitude: a.y,
+              pitch: a.pitch,
+              roll: a.roll,
+              yaw: a.gait.avatarYaw,
+              propAngle: a.propAngle,
+              gearDeploy: a.y > 3.5 ? 0 : 1,
+              pitchInput: 0,
+              rollInput: 0,
+              yawInput: 0,
+            }
+          : null;
+        a.avatar.pose(
+          {
+            ...a.gait,
+            rideMode,
+            rideBlend: rideMode ? 1 : 0,
+            flight,
+          },
+          isPlane ? 0 : a.y,
+        );
       }
       for (const [id, a] of avatars)
         if (!seen.has(id)) {

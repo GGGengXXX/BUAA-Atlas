@@ -309,3 +309,102 @@ test("沙河步行控制使用独立地标、碰撞与高度", (t) => {
   assert.deepEqual(planned, [main.point, target.point]);
   assert.deepEqual([end.x, end.z, end.floor], [440, 502, 0]);
 });
+
+test("airplane supports ascent, descent, pitch, roll, yaw, hover, indoor guard and safe dismount", (t) => {
+  const { walker, tick, key } = campusControls(t);
+  // Cannot take off indoors inside Student 5 residence.
+  walker.go("five-room", { point: fiveRoomPoint, floor: fiveResidenceHeight(7), heading: Math.PI });
+  assert.equal(walker.setTransport("plane"), false);
+
+  // Switch to airplane outdoors at Main Building square.
+  walker.go("main");
+  assert.equal(walker.setTransport("plane"), true);
+  const parked = tick();
+  assert.equal(parked.rideMode, "plane");
+  assert.equal(parked.flight.airborne, false);
+  assert.equal(parked.flight.gearDeploy, 1);
+
+  // Ascend with Space and retract tricycle landing gear above 3.5m.
+  key("keydown", " ", { code: "Space" });
+  for (let i = 0; i < 45; i++) tick();
+  const climbed = tick();
+  assert.ok(climbed.flight.airborne);
+  assert.ok(climbed.flight.altitude > 6, `altitude ${climbed.flight.altitude}`);
+  assert.ok(climbed.flight.gearDeploy < 0.7);
+  key("keyup", " ", { code: "Space" });
+
+  // Pitch up (W) and pitch down (S).
+  key("keydown", "w");
+  for (let i = 0; i < 20; i++) tick();
+  const pitchedUp = tick();
+  assert.ok(pitchedUp.flight.pitch > 0.25, `pitch up ${pitchedUp.flight.pitch}`);
+  key("keyup", "w");
+
+  key("keydown", "s");
+  for (let i = 0; i < 40; i++) tick();
+  const pitchedDown = tick();
+  assert.ok(pitchedDown.flight.pitch < -0.15, `pitch down ${pitchedDown.flight.pitch}`);
+  key("keyup", "s");
+
+  // Roll left (A) and roll right (D), with coordinated bank turn.
+  const yawBeforeRoll = pitchedDown.flight.yaw;
+  key("keydown", "a");
+  for (let i = 0; i < 20; i++) tick();
+  const rolledLeft = tick();
+  assert.ok(rolledLeft.flight.roll > 0.35, `roll left ${rolledLeft.flight.roll}`);
+  assert.ok(rolledLeft.flight.yaw > yawBeforeRoll, "left roll carves left turn");
+  key("keyup", "a");
+
+  key("keydown", "d");
+  for (let i = 0; i < 40; i++) tick();
+  const rolledRight = tick();
+  assert.ok(rolledRight.flight.roll < -0.25, `roll right ${rolledRight.flight.roll}`);
+  key("keyup", "d");
+
+  // Level quickly with R, then test pure yaw left (Q) and yaw right (E).
+  key("keydown", "r");
+  for (let i = 0; i < 30; i++) tick();
+  const levelled = tick();
+  assert.ok(Math.abs(levelled.flight.pitch) < 0.08 && Math.abs(levelled.flight.roll) < 0.08);
+  key("keyup", "r");
+
+  const yawStart = levelled.flight.yaw;
+  key("keydown", "q");
+  for (let i = 0; i < 15; i++) tick();
+  const yawedLeft = tick();
+  assert.ok(yawedLeft.flight.yaw > yawStart + 0.25);
+  key("keyup", "q");
+
+  key("keydown", "e");
+  for (let i = 0; i < 30; i++) tick();
+  const yawedRight = tick();
+  assert.ok(yawedRight.flight.yaw < yawStart - 0.15);
+  key("keyup", "e");
+
+  // Boost (Shift) and brake/hover (X).
+  key("keydown", "Shift");
+  for (let i = 0; i < 40; i++) tick();
+  const boosted = tick();
+  assert.ok(boosted.flight.airspeed > 25, `boosted speed ${boosted.flight.airspeed}`);
+  key("keyup", "Shift");
+
+  key("keydown", "x");
+  for (let i = 0; i < 50; i++) tick();
+  const hovered = tick();
+  assert.ok(hovered.flight.airspeed < 2, `hover speed ${hovered.flight.airspeed}`);
+  key("keyup", "x");
+
+  // Descend with C reduces altitude cleanly.
+  const altBeforeDescend = hovered.flight.altitude;
+  key("keydown", "c");
+  for (let i = 0; i < 20; i++) tick();
+  const descended = tick();
+  assert.ok(descended.flight.altitude < altBeforeDescend - 1.5);
+  key("keyup", "c");
+
+  // Switching to walk while airborne safely returns player to walkable ground.
+  assert.equal(walker.setTransport("walk"), true);
+  const dismounted = tick();
+  assert.equal(dismounted.flight, null);
+  assert.ok(isWalkable([dismounted.x, dismounted.z], dismounted.floor));
+});
