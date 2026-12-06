@@ -1,7 +1,16 @@
 import * as T from "three";
-import { center, huts, posts, polar, seats } from "./garden-axis-plan.ts";
+import {
+  center,
+  huts,
+  posts,
+  half,
+  bay,
+  bays,
+  polar,
+  seats,
+} from "./garden-axis-plan.ts";
 
-// 对照 HiBUAA 公开漫游画面独立绘制。铺地分格、树高、亭式和尺度均为示意。
+// 对照 HiBUAA 公开漫游画面独立绘制。铺地分格、树高、花廊尺度均为示意。
 export function addGardenAxis(base: T.Group, trees: T.Group) {
   const [cx, cz] = center,
     pi = Math.PI;
@@ -45,7 +54,6 @@ export function addGardenAxis(base: T.Group, trees: T.Group) {
     batches.clear();
   }
   const pale = 0xd6cebc,
-    wood = 0x885036,
     slate = 0x495962;
   const verts: number[] = [],
     colors: number[] = [];
@@ -161,78 +169,178 @@ export function addGardenAxis(base: T.Group, trees: T.Group) {
     part(round, u, 3.64, v, 0.26, 0.095, 0.26, 0xffedbf);
     part(cone, u, 3.77, v, 0.39, 0.19, 0.39, slate);
   }
+  // 现场三个方向共用一个十字路口。交汇处只铺一层木枋，四面留通道。
+  const end = half + bay * bays,
+    white = 0xf6f6ed;
+  const twig = new T.CylinderGeometry(1, 1, 1, 5);
+  function branch(a: T.Vector3, b: T.Vector3, r: number) {
+    const delta = b.clone().sub(a);
+    const q = new T.Quaternion().setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      delta.clone().normalize(),
+    );
+    const m = new T.Matrix4().compose(
+      a.clone().lerp(b, 0.5),
+      q,
+      new T.Vector3(r, delta.length() + 0.008, r),
+    );
+    if (!batches.has(twig)) batches.set(twig, []);
+    batches.get(twig)!.push([m, 0x534330]);
+  }
   for (const [x, z] of huts) {
-    part(cube, x, 0.074, z, 6.4, 0.014, 6.4, 0xcac4b4);
-    part(cube, x, 0.084, z, 4.68, 0.01, 4.68, 0xaca696);
-    for (const [u, v] of posts) {
-      part(round, x + u, 0.27, z + v, 0.21, 0.39, 0.21, 0x898780);
-      part(round, x + u, 1.72, z + v, 0.145, 2.62, 0.145, wood);
+    for (const [i, [u, v]] of posts.entries()) {
+      part(cube, x + u, 1.42, z + v, 0.19, 2.78, 0.19, white);
+      part(cube, x + u, 0.13, z + v, 0.21, 0.14, 0.21, 0xbabbb2);
+      if (i % 3 !== 1) continue;
+      // 藤干沿方柱攀爬，再分枝搭在横木上。
+      const along = Math.abs(u) > Math.abs(v);
+      let prev = new T.Vector3(x + u + 0.16, 0.07, z + v);
+      for (let j = 1; j <= 24; j++) {
+        const t = j * 0.43;
+        const next = new T.Vector3(
+          x + u + 0.155 * Math.cos(t),
+          0.07 + j * 0.12,
+          z + v + 0.155 * Math.sin(t),
+        );
+        branch(prev, next, 0.021);
+        prev = next;
+      }
+      for (const dir of [-1, 1]) {
+        let last = prev;
+        for (let j = 1; j <= 8; j++) {
+          const across = -Math.sign(along ? v : u) * j * 0.27;
+          const next = new T.Vector3(
+            x + u + (along ? dir * j * 0.18 : across),
+            2.98 + 0.06 * Math.sin(j * 2),
+            z + v + (along ? across : dir * j * 0.18),
+          );
+          branch(last, next, 0.016);
+          if (j % 2)
+            branch(
+              next,
+              next.clone().add(new T.Vector3(dir * 0.19, -0.24, 0.22)),
+              0.008,
+            );
+          last = next;
+        }
+      }
     }
-    for (let i = 0; i < 4; i++) {
-      const t = (i * pi) / 2,
-        s = Math.sin(t),
-        c = Math.cos(t);
-      part(cube, x + 1.94 * s, 2.94, z + 1.94 * c, 4.8, 0.25, 0.22, wood, t);
-      part(
-        cube,
-        x + 2.53 * s,
-        3.12,
-        z + 2.53 * c,
-        5.2,
-        0.14,
-        0.17,
-        0x633b2a,
-        t,
-      );
-      for (let k = -5; k <= 5; k++)
+    // 侧廊出口收窄为林间石板路，灌木避开四个通行方向。
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < 18; j++) {
+        const t = j / 17,
+          dx = sign * (11.53 + j * 0.43),
+          dz = -sign * 2.5 * t * t;
         part(
           cube,
-          x + s * 2.26 + k * 0.44 * c,
-          3.05,
-          z + c * 2.26 - k * 0.44 * s,
-          0.095,
-          0.1,
-          1.04,
-          wood,
-          t,
+          x + dx,
+          0.055,
+          z + dz,
+          0.45,
+          0.042,
+          1.48,
+          j % 3 ? 0xb9b7aa : 0xa9aa9d,
+          Math.atan(0.68 * t),
         );
-      // 四坡攒尖顶，檐角轻抬，沿坡分段布瓦。
-      const p = (u: number, v: number) => [
-        x + 2.81 * v * (s + u * c),
-        4.98 - 2.8 * v + v * v + 0.18 * u * u * v * v,
-        z + 2.81 * v * (c - u * s),
-      ];
-      for (let j = 0; j < 24; j++)
-        for (let k = 0; k < 10; k++) {
-          const u = j / 12 - 1,
-            U = (j + 1) / 12 - 1,
-            v = k / 10,
-            V = (k + 1) / 10;
-          face(
-            j % 3 ? slate : 0x556670,
-            p(u, v),
-            p(u, V),
-            p(U, V),
-            p(u, v),
-            p(U, V),
-            p(U, v),
-          );
-          if (k === 9) {
-            const a = p(u, 1),
-              b = p(U, 1);
-            face(
-              0x33424b,
-              a,
-              b,
-              [a[0], a[1] - 0.12, a[2]],
-              b,
-              [b[0], b[1] - 0.12, b[2]],
-              [a[0], a[1] - 0.12, a[2]],
+      }
+      const lx = x + sign * 14.6,
+        lz = z + 1.2;
+      part(round, lx, 1.48, lz, 0.045, 2.96, 0.045, 0x484b47);
+      part(round, lx, 2.98, lz, 0.15, 0.27, 0.15, 0xfff5cf);
+      part(cone, lx, 3.19, lz, 0.31, 0.16, 0.31, slate);
+      for (const side of [-1, 1])
+        for (let j = 0; j < 23; j++) {
+          const a = 2.35 + j * 0.41,
+            b = 2.38 + 0.34 * Math.sin(j * 1.37 + side);
+          for (const cross of [false, true]) {
+            const u = sign * (cross ? a : b),
+              v = side * (cross ? b : a);
+            part(
+              stone,
+              x + u,
+              0.13,
+              z + v,
+              0.5,
+              0.26 + 0.12 * Math.sin(j * 3 + sign),
+              0.48,
+              [0x507642, 0x375d36, 0x618346][j % 3],
+              j,
             );
           }
         }
     }
-    part(stone, x, 5.06, z, 0.17, 0.24, 0.17, slate);
+    for (const transverse of [false, true]) {
+      function beam(
+        u: number,
+        v: number,
+        y: number,
+        w: number,
+        h: number,
+        l: number,
+        color: number,
+      ) {
+        part(
+          cube,
+          x + (transverse ? v : u),
+          y,
+          z + (transverse ? u : v),
+          transverse ? l : w,
+          h,
+          transverse ? w : l,
+          color,
+        );
+      }
+      for (const side of [-half, half]) {
+        for (const sign of [-1, 1])
+          beam(
+            side,
+            (sign * (end + half)) / 2,
+            2.69,
+            0.2,
+            0.22,
+            end - half + 0.32,
+            white,
+          );
+        if (!transverse) beam(side, 0, 2.69, 0.2, 0.22, 2 * half, white);
+      }
+      for (let j = -20; j <= 20; j++) {
+        const v = j * 0.55;
+        if (transverse && Math.abs(v) < 1.85) continue;
+        beam(
+          0,
+          v,
+          2.87,
+          3.86,
+          0.14,
+          0.105,
+          [0x98643e, 0xb27d50, 0xa47146][Math.abs(j) % 3],
+        );
+      }
+      // 灰砖错缝铺地，两侧深色收边。
+      for (let j = -24; j <= 24; j++) {
+        const v = j * 0.46;
+        if (transverse && Math.abs(j) <= 3) continue;
+        beam(0, v, 0.073, 3.22, 0.018, 0.46, 0x817e74);
+        for (let k = 0; k < (j % 2 ? 5 : 4); k++) {
+          const small = j % 2 !== 0 && (k === 0 || k === 4);
+          const u =
+            j % 2
+              ? (k - 2) * 0.72 - (small ? Math.sign(k - 2) * 0.18 : 0)
+              : (k - 1.5) * 0.72;
+          beam(
+            u,
+            v,
+            0.085,
+            small ? 0.35 : 0.71,
+            0.009,
+            0.451,
+            [0xbcb8ac, 0xcac6ba, 0xb4b2aa, 0xc3c1b8][
+              Math.abs(j * 7 + k * 3) % 4
+            ],
+          );
+        }
+      }
+    }
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
@@ -244,7 +352,7 @@ export function addGardenAxis(base: T.Group, trees: T.Group) {
       new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     ),
   );
-  // 用同一批渐隐阴影给树池、亭檐和石凳增加接地感。
+  // 用同一批渐隐阴影给树池、花廊和石凳增加接地感。
   const shadowPos: number[] = [],
     shade: number[] = [];
   function shadow(
@@ -273,7 +381,8 @@ export function addGardenAxis(base: T.Group, trees: T.Group) {
   shadow(cx, cz, 6.1, 6.1, 0.45);
   for (const t of seats) shadow(...polar(11, t), 1.58, 0.72, 0.42, t);
   for (const [x, z] of huts) {
-    shadow(x, z, 4.1, 4.1, 0.36);
+    shadow(x, z, 2, end, 0.19);
+    shadow(x, z, end, 2, 0.19);
     for (const [u, v] of posts) shadow(x + u, z + v, 0.51, 0.51, 0.5);
   }
   const shadows = new T.BufferGeometry();

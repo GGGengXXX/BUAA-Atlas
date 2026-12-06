@@ -13,9 +13,11 @@ import {
   routeBetween,
 } from "../client/src/campus/engine/walk-network.js";
 
-test("绿园南北两亭可以穿行，柱脚和圆坪石凳不可穿越", () => {
+test("绿园南北两座花廊可以穿行，柱脚和圆坪石凳不可穿越", () => {
   for (const [x, z] of huts) {
     assert.ok(canWalkSegment([x, z - 5], [x, z + 5]));
+    assert.ok(canWalkSegment([x-11,z],[x+11,z]));
+    assert.ok(canWalkSegment([x,z-11],[x,z+11]));
     for (const [u, v] of posts) assert.equal(isWalkable([x + u, z + v]), false);
   }
   for (const t of seats) assert.equal(isWalkable(polar(11, t)), false);
