@@ -26,7 +26,7 @@ npm run check          # typecheck + test + build，提交前必须通过
 
 | 路径 | 内容 | 改动注意 |
 | --- | --- | --- |
-| `client/src/main.js` | 入口、界面、`#walk=` / `#interior=` 深链接 | |
+| `client/src/boot.js`、`client/src/main.js` | 校区入口、学院路界面和深链接 | |
 | `client/src/shahe/` | 沙河底图、校区场景、地标和步行碰撞 | 使用独立的沙河米制坐标，建筑和道路的来源见 GEOGRAPHY.md |
 | `client/src/campus/data/` | 地理数据（`geography.js` 由 OSM 生成）、门 `entrances.js`、照片来源 | 改数据要写来源 |
 | `client/src/campus/engine/` | 公共引擎：`model.js` 场景、`walk*.js` 步行/路网/高度、`zones.js` 室内注册表、`instancing.js` | 影响所有地点，需补测试和性能对比 |

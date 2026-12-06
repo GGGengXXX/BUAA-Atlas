@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学院路老主楼群 · 建筑重建推定</title>
+<style>
+:root{color-scheme:light;--ink:#243633;--forest:#244f45;--muted:#53645e;--rule:#bdc7ba;--paper:#f8f6ed;--accent:#9d582b}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:"Hiragino Sans GB","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1440px;margin:auto;padding:clamp(18px,3.5vw,55px)}
+header{display:flex;justify-content:space-between;gap:24px;align-items:end;border-top:3px solid var(--forest);padding:18px 0 15px}
+h1{font-family:"Songti SC","Noto Serif SC","SimSun",serif;font-size:clamp(29px,4.2vw,58px);font-weight:700;letter-spacing:.07em;margin:2px 0 7px;color:var(--forest)}
+.subtitle,.view-note{margin:0;color:var(--muted);line-height:1.55;font-size:.88rem}
+.links{display:flex;gap:14px;flex-wrap:wrap;padding-bottom:3px;font-size:.84rem;white-space:nowrap}
+a{color:var(--forest);text-underline-offset:4px}
+a:hover{color:var(--accent)}
+#controls{border-block:1px solid var(--rule);padding:10px 0;display:grid;gap:8px}
+.toolbar,.group,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.toolbar{justify-content:space-between}
+button,select{font:inherit;font-size:.85rem;color:var(--forest);background:transparent;border:1px solid var(--rule);padding:.45em .78em;min-height:36px;border-radius:3px}
+button:hover{border-color:var(--forest);background:#e8ebdf}
+button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.group label{font-size:.82rem}
+input{accent-color:var(--forest);max-width:41vw}
+output{min-width:5.25em;font-size:.83rem;font-variant-numeric:tabular-nums}
+#viewport{height:clamp(370px,64vh,810px);display:grid;position:relative;background:#efede3;border-bottom:1px solid var(--rule);overflow:hidden;isolation:isolate}
+canvas{width:100%;height:100%;grid-area:1/1;touch-action:none}
+#axes{position:absolute;bottom:14px;left:14px;padding:7px 10px;color:var(--ink);background:#f8f6edea;font-size:.76rem;pointer-events:none}
+footer{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:9px 18px;color:var(--muted);font-size:.78rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;display:inline-block;border:1px solid #62736b}
+[hidden]{display:none!important}
+#error{align-self:center;text-align:center}
+@media(max-width:670px){
+  header,footer{display:block}.links{margin-top:14px}
+  .view-note{margin-bottom:10px}#viewport{height:54svh;min-height:320px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>学院路老主楼群</h1>
+      <p class="subtitle">Atlas 三维重建推定 · 标高以东门外广场为基准 · 图纸供数字建模</p>
+    </div>
+    <nav class="links" aria-label="模型与图纸下载">
+      <a href="old-main-structure.glb">GLB 模型</a>
+      <a href="old-main-drawings.pdf">PDF 图册</a>
+      <a href="old-main-drawings.dxf">DXF 图纸</a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div class="toolbar">
+      <div class="tools" role="group" aria-label="模型显示方式">
+        <button data-mode="exterior" aria-pressed="true">外观</button>
+        <button data-mode="frame" aria-pressed="false">分层结构</button>
+        <button data-mode="floor" aria-pressed="false">单层</button>
+        <button data-mode="section" aria-pressed="false">剖切</button>
+      </div>
+      <div class="tools" role="group" aria-label="相机方向">
+        <button data-view="iso">轴测</button>
+        <button data-view="east">东立面</button>
+        <button data-view="top">俯视</button>
+      </div>
+    </div>
+    <div class="group" id="floor-options" hidden>
+      <label for="story">楼层</label>
+      <select id="story">
+        <option value="-1">B1 地下推定</option><option selected value="1">F1 首层</option>
+        <option value="2">F2 二层</option><option value="3">F3 三层</option>
+        <option value="4">F4 四层</option><option value="5">F5 五层</option><option value="6">F6 六层</option>
+      </select>
+    </div>
+    <div class="group" id="cut-options" hidden>
+      <label for="cut-axis">剖切方向</label>
+      <select id="cut-axis"><option value="z">东西剖面</option><option value="x">南北剖面</option></select>
+      <label for="cut-position">剖切位置</label>
+      <input id="cut-position" type="range" min="-111" max="121" value="0" step=".5">
+      <output id="cut-value" for="cut-position">0.0 m</output>
+      <button id="flip">翻转剖切</button>
+    </div>
+  </div>
+  <div id="viewport">
+    <div id="axes">拖动旋转 · 滚轮缩放 · 右键平移</div>
+    <p id="error" hidden>此浏览器未启用 WebGL</p>
+  </div>
+  <footer>
+    <p class="view-note" id="view-note" aria-live="polite"></p>
+    <div class="legend" aria-label="模型颜色">
+      <span><i style="background:#d0c6b4"></i>外壳及楼板</span>
+      <span><i style="background:#d29b6b"></i>推定内墙</span>
+      <span><i style="background:#83a8a7"></i>推定楼梯与井道</span>
+    </div>
+  </footer>
+</main>
+<!-- ATLAS_BUNDLE -->
+</body>
+</html>

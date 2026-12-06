@@ -1,6 +1,8 @@
 import * as T from "three";
 import { BASKETBALL_COURTS, COURT_WIDTH, COURT_LENGTH, RIM_OFFSET } from "../../basketball/court-layout.ts";
 import { areas } from "../data/geography.js";
+import { addGrandstand } from "./stadium/grandstand.js";
+import { addStadiumPerimeter } from "./stadium/perimeter.js";
 
 // Local metres. Blue track, west bleachers and centre roof/press box can be
 // compared with the university's Xueyuan Road Soccer Field / Athletic Track:
@@ -337,192 +339,102 @@ function trackBand(g, inner, outer, h, tint) {
   }
 }
 function athletics(g) {
-  // Least-squares capsule through the 24 surveyed points of way 749675151;
-  // 0.45 m RMS residual. Using the rectangular grandstand/track parcel would
-  // put the oval on top of the bleachers.
-  const f = trackFrame,
-    loop = stadiumLoop(trackRadius + 0.06);
-  for (let i = 0; i < loop.length; i++) {
-    const p = loop[i],
-      q = loop[(i + 1) % loop.length];
-    g.verts(
-      g.surface,
-      [f.p(0, 0.053, 0), f.p(p[0], 0.053, p[1]), f.p(q[0], 0.053, q[1])],
-      "#56833a",
-    );
-  }
-  trackBand(
-    g,
-    trackRadius,
-    trackRadius + 8 * trackWidth + 0.55,
-    0.065,
-    "#577da7",
-  );
-  for (let i = 0; i <= 8; i++) {
-    const r = trackRadius + i * trackWidth;
-    trackBand(g, r - 0.055, r + 0.055, 0.091, "#dce8e3");
-    if (i < 8) {
-      const x = -r - trackWidth / 2;
-      stripe(g, f, x - trackWidth / 2, 37, x + trackWidth / 2, 37, 0.14);
-      stripe(
-        g,
-        f,
-        x - trackWidth / 2,
-        -35 + i * 1.1,
-        x + trackWidth / 2,
-        -35 + i * 1.1,
-        0.12,
-      );
+  // 椭圆轴线沿用 OSM 749675151 拟合线，颜色和设施对照校方体育场改造实拍。
+  // https://zwb.buaa.edu.cn/info/1167/2246.htm
+  const f = trackFrame;
+  const outer = trackRadius + 8 * trackWidth;
+  trackBand(g, outer + 0.38, outer + 2.2, 0.061, "#c5c3b8");
+  trackBand(g, trackRadius - 0.18, trackRadius + 0.09, 0.09, "#d7d8ca");
+  trackBand(g, trackRadius, outer + 0.38, 0.068, "#2346a8");
+  for (let lane = 0; lane <= 8; lane++) {
+    const r = trackRadius + lane * trackWidth;
+    trackBand(g, r - 0.028, r + 0.028, 0.117, "#e0e7e3");
+    if (lane === 8) continue;
+    const east = r + trackWidth, west = -east;
+    const z = -34 + lane * 0.95;
+    stripe(g, f, west, z, -r, z, 0.065, "#e1e5df", 0.121);
+    stripe(g, f, r, 36, east, 36, 0.065, "#e1e5df", 0.121);
+    for (const side of [-1, 1]) {
+      const x = side * (r + trackWidth / 2);
+      stripe(g, f, x - 0.14, 30, x, 30.18, 0.05, "#b0d1cf", 0.121);
+      stripe(g, f, x, 30.18, x + 0.14, 30, 0.05, "#b0d1cf", 0.121);
     }
   }
-  for (let j = 0; j < 14; j++) {
-    patch(
-      g,
-      f,
-      0,
-      -52.5 + (j + 0.5) * 7.5,
-      68,
-      7.51,
-      0.075,
-      j % 2 ? "#53813a" : "#5c8b41",
-    );
+  // 东直道外跑道和灰色分隔带在面向看台的全景前景中可见。
+  patch(g, f, outer + 3.36, 0, 2.32, 98, 0.063, "#24469b");
+  stripe(g, f, outer + 3.36, -49, outer + 3.36, 49, 0.055, "#dfe5e2", 0.111);
+  stripe(g, f, outer + 4.48, -49, outer + 4.48, 49, 0.055, "#dfe5e2", 0.111);
+
+  // 草面贴至跑道内沿，南北半圆端露出浅灰田赛区。
+  const turfRadius = trackRadius - 0.165;
+  const edge = (z) => Math.sqrt(Math.max(0, turfRadius ** 2 - Math.max(0, Math.abs(z) - trackHalfStraight) ** 2));
+  const grassEnd = 54;
+  // 两种铺面在边缘拼合。避免在草坪底下再叠一片浅灰面，导致远处的深度冲突。
+  for (const side of [-1, 1]) {
+    const start = Math.asin((grassEnd - trackHalfStraight) / turfRadius);
+    const center = f.p(0, 0.067, side * grassEnd);
+    const capPoint = (a) => f.p(turfRadius * Math.cos(a), 0.067,
+      side * (trackHalfStraight + turfRadius * Math.sin(a)));
+    for (let i = 0; i < 48; i++) {
+      const a = start + (Math.PI - 2 * start) * i / 48;
+      const b = start + (Math.PI - 2 * start) * (i + 1) / 48;
+      const p = capPoint(a), q = capPoint(b);
+      g.verts(g.surface, side === 1 ? [center, q, p] : [center, p, q], "#c7bfb1");
+    }
+  }
+  for (let stripeId = 0; stripeId < 14; stripeId++) {
+    const start = -grassEnd + (2 * grassEnd * stripeId) / 14;
+    const tint = stripeId % 2 ? "#618739" : "#668b3d";
+    for (let j = 0; j < 8; j++) {
+      const a = start + (2 * grassEnd * j) / 112, b = start + (2 * grassEnd * (j + 1)) / 112;
+      g.quad(g.surface, f.p(-edge(a), 0.067, a), f.p(-edge(b), 0.067, b),
+        f.p(edge(b), 0.067, b), f.p(edge(a), 0.067, a), tint);
+    }
   }
   football(g, f, 68, 105);
-}
+  for (const v of [-41.5, 0, 41.5]) {
+    const dot = Array.from({ length: 9 }, (_, i) =>
+      f.p(0.11 * Math.cos(i * tau / 8), 0.113, v + 0.11 * Math.sin(i * tau / 8)));
+    for (let i = 0; i < 8; i++) g.verts(g.surface, [f.p(0, 0.113, v), dot[i], dot[i + 1]], paint);
+  }
+  for (const v of [-52.5, 52.5])
+    for (const u of [-34, 34]) {
+      g.strut(f.p(u, 0.065, v), f.p(u, 1.46, v), 0.031, "#edebe0");
+      g.verts(g.shell, [f.p(u, 1.44, v), f.p(u, 1.44, v + 0.31), f.p(u, 1.23, v)], "#e3b948");
+    }
 
-function bleachers(g) {
-  const f = frame(389.95, 702.4, Math.atan2(7.7, 174.6));
-  const length = 174.4,
-    depth = 18.7;
-  g.block(f, -depth / 2, 1.38, 0, depth, 2.76, length, "#b9bfc0");
-  for (let i = -15; i <= 15; i++) {
-    g.block(f, 0.05, 1.4, i * 5.45, 0.11, 1.4, 3.45, "#50646b");
-    g.block(f, 0.13, 1.4, i * 5.45, 0.12, 1.41, 0.11, "#b8c4c5");
+  for (const [x, pitEnd] of [[5.2, 77.3], [13.9, 75.6]]) {
+    const pitStart = pitEnd - 5, runwayStart = 54.1;
+    patch(g, f, x, (runwayStart + pitStart) / 2, 1.46, pitStart - runwayStart, 0.105, "#294994");
+    patch(g, f, x, (pitStart + pitEnd) / 2, 2.5, pitEnd - pitStart, 0.105, "#bdad8a");
+    for (const side of [-1, 1])
+      stripe(g, f, x + side * 0.68, runwayStart, x + side * 0.68, pitStart, 0.043, "#e0e3d9", 0.136);
   }
-  const rows = 15,
-    rise = 0.37,
-    tread = 1.06,
-    sections = 10,
-    section = length / sections;
-  for (let row = 0; row < rows; row++) {
-    const front = -0.64 - row * tread,
-      top = 2.76 + (row + 1) * rise;
-    g.block(
-      f,
-      (-depth + front) / 2,
-      top - rise / 2,
-      0,
-      depth + front,
-      rise,
-      length,
-      "#a9c0c7",
-    );
-    for (let j = 0; j < sections; j++) {
-      const middle = -length / 2 + (j + 0.5) * section;
-      // Blue risers mark the stairs through the unroofed seating sections.
-      g.block(
-        f,
-        front - 0.49,
-        top + 0.022,
-        middle - section / 2 + 0.82,
-        0.99,
-        0.055,
-        1.26,
-        "#467fac",
-      );
-      if (row > 8 && Math.abs(middle) < 20) continue;
-      const n = 12;
-      for (let k = 0; k < n; k++) {
-        const z =
-          middle - section / 2 + 1.75 + ((k + 0.5) * (section - 2.18)) / n;
-        const seat =
-          row < 3 ? "#85afc4" : (j + row) % 4 ? "#79b4d2" : "#67a9cd";
-        g.block(
-          f,
-          front - 0.57,
-          top + 0.097,
-          z,
-          0.52,
-          0.17,
-          (section - 2.18) / n - 0.085,
-          seat,
-        );
-        g.block(
-          f,
-          front - 0.79,
-          top + 0.264,
-          z,
-          0.1,
-          0.26,
-          (section - 2.18) / n - 0.1,
-          seat,
-        );
-      }
+  const cage = [];
+  for (let i = 0; i <= 8; i++) {
+    const angle = (0.11 + 0.22 * i) * Math.PI;
+    const u = 23 + 4.45 * Math.cos(angle), v = -57 + 4.45 * Math.sin(angle);
+    const y = i === 0 || i === 8 ? 6.1 : 5.25;
+    cage.push({ u, v, y });
+    g.strut(f.p(u, 0.056, v), f.p(u, y, v), 0.12, "#344f4d");
+  }
+  for (let i = 1; i < cage.length; i++) {
+    const a = cage[i - 1], b = cage[i];
+    for (let j = 0; j <= 13; j++) {
+      const t = j / 13;
+      g.line(f.p(a.u, a.y * t, a.v), f.p(b.u, b.y * t, b.v), "#52695c");
+      g.line(f.p(a.u + (b.u - a.u) * t, 0.08, a.v + (b.v - a.v) * t),
+        f.p(a.u + (b.u - a.u) * t, a.y + (b.y - a.y) * t, a.v + (b.v - a.v) * t),
+        "#4b6658");
     }
   }
-  const rear = -16.8;
-  g.block(f, rear, 8.73, 0, 3.1, 4.1, 36.8, "#bf8c3a");
-  for (let i = -3; i <= 3; i++)
-    g.block(f, rear + 1.59, 9.57, i * 4.65, 0.14, 1.18, 2.75, "#445f6e");
-  // Shallow, cantilevered roof over the central officials' section only.
-  const roofH = (t) => 11.8 + 2.85 * Math.sin(t * Math.PI * 0.72);
-  const roofX = (t) => -18.5 + 18.5 * t;
-  const columns = 8,
-    span = 38.4;
-  for (let j = 0; j < columns; j++) {
-    const z = -span / 2 + ((j + 0.5) * span) / columns;
-    g.strut(f.p(-17.4, 8.1, z), f.p(-17.4, 11.9, z), 0.27, "#738286");
-    for (let i = 0; i < 7; i++) {
-      const t = i / 7,
-        s = (i + 1) / 7;
-      g.strut(
-        f.p(roofX(t), roofH(t) - 0.18, z),
-        f.p(roofX(s), roofH(s) - 0.18, z),
-        0.11,
-        "#799095",
-      );
-      g.strut(
-        f.p(roofX(t), roofH(t) - 0.94, z),
-        f.p(roofX(s), roofH(s) - 0.94, z),
-        0.13,
-        "#78888a",
-      );
-      g.strut(
-        f.p(roofX(t), roofH(t) - (i % 2 ? 0.18 : 0.94), z),
-        f.p(roofX(s), roofH(s) - (i % 2 ? 0.94 : 0.18), z),
-        0.1,
-        "#87989c",
-      );
-    }
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9,
-      b = (i + 1) / 9;
-    const l = f.p(roofX(a), roofH(a), -span / 2),
-      r = f.p(roofX(a), roofH(a), span / 2);
-    const t = f.p(roofX(b), roofH(b), -span / 2),
-      q = f.p(roofX(b), roofH(b), span / 2);
-    g.quad(g.shell, l, r, q, t, i % 2 ? "#ccd1ca" : "#d9dcd4");
-  }
-  // The two red caps are visible behind the uncovered wings in the campus photo.
-  for (const z of [-55, 55]) {
-    g.block(f, -16.1, 9.18, z, 4.6, 2.0, 7.7, "#c9ccbf");
-    g.block(f, -13.72, 9.34, z, 0.13, 0.62, 4.9, "#526e78");
-    const pts = [
-      [-18.8, z - 4.25],
-      [-13.3, z - 4.25],
-      [-13.3, z + 4.25],
-      [-18.8, z + 4.25],
-    ];
-    for (let j = 0; j < 4; j++) {
-      const a = pts[j],
-        b = pts[(j + 1) % 4];
-      g.verts(
-        g.shell,
-        [f.p(a[0], 10.2, a[1]), f.p(-16.05, 11.6, z), f.p(b[0], 10.2, b[1])],
-        "#a9483b",
-      );
-    }
+  for (const [u, v] of [[-50, -65], [44, -62], [-50, 67], [44, 66]]) {
+    g.block(f, u, 0.31, v, 0.85, 0.62, 0.85, "#b1b8b1");
+    g.strut(f.p(u, 0.42, v), f.p(u, 18.1, v), 0.25, "#9ca5a6");
+    g.block(f, u, 18.05, v, 0.2, 1.1, 2.55, "#707b80");
+    for (const z of [v - 0.88, v - 0.3, v + 0.3, v + 0.88])
+      for (const y of [17.8, 18.34])
+        g.block(f, u - Math.sign(u) * 0.14, y, z, 0.17, 0.38, 0.42, "#cbd0c7");
   }
 }
 function basketballHoop(g, f, side) {
@@ -1027,7 +939,8 @@ function sportsSign(scene, name, corners) {
 export function addSportsDetail(scene) {
   for (const [name, make] of [
     ["蓝色田径场与足球内场", athletics],
-    ["运动场西看台", bleachers],
+    ["运动场西看台", (g) => addGrandstand(g, rail)],
+    ["田径场围栏与钟塔", (g, group) => addStadiumPerimeter(g, frame, group)],
     ["篮球网球排球与小足球场", trainingCourts],
     ["体育馆折面屋面与北入口", gym],
     ["游泳馆拱顶与北入口", pool],
@@ -1036,7 +949,7 @@ export function addSportsDetail(scene) {
     const g = primitives(),
       group = new T.Group();
     group.name = name;
-    make(g);
+    make(g, group);
     g.build(group);
     scene.add(group);
   }

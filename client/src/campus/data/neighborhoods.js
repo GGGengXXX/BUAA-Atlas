@@ -6,8 +6,10 @@ import { firstHallViews } from "../places/teaching/first-hall.js";
 import { teachingPairViews } from "../places/teaching/teaching-pair.js";
 import { courtFenceViews } from "../places/court-fences.js";
 import { newMainRoofHeight } from "../places/newmain/newmain-stairs.js";
+import { newMainBusStopView, newMainBusStopCloseViews } from "../places/newmain/newmain-bus-stop-plan.ts";
 import { tdCourse, tdStations } from "../places/td-course.js";
 import { mainFrontViews } from "../places/main/main-front-plan.js";
+import { oldMainViews } from "../places/main/old-main-plan.ts";
 import { libraryFrontViews } from "../places/library-frontage.js";
 import {
   fiveAisle, fiveGradeHalfStorey, fiveMarketFloor,
@@ -29,6 +31,9 @@ import {
 import { northPlazaViews, dormB1Views, northDormPoint } from "../places/north/north-plaza.js";
 import { heyiViews } from "../places/heyi-complex.js";
 import { zhixingDoorView, zhixingFloor, zhixingStreetView } from "../places/zhixing/zhixing-plan.js";
+import {
+  decks as grandstandDecks, entryRun as grandstandEntryRun, grandstandFrame, grandstandPoint,
+} from "../places/stadium/grandstand-plan.ts";
 
 const bakeryPoint = [565.4, 532.8];
 const [marketEntryX, marketEntryZ] = fiveNorthMarketEntrance.outside;
@@ -153,6 +158,14 @@ export const neighborhoodViews = [
     source: "https://hibuaa.com/",
   },
   {
+    id: "newmain-bus-stop",
+    name: "新主楼校车站",
+    category: "教学 · 新主楼",
+    aliases: "学院路校车站 两校区班车 沙河 A座北门 智慧校车",
+    ...newMainBusStopView,
+    detail: "新主楼 A 座北侧是学院路与沙河两校区校车的乘车点。站台设有候车亭、电子站牌和两条排队通道。",
+  },
+  {
     id: "newmain-stairs",
     name: "新主楼北侧大台阶",
     aliases: "新主楼楼梯 新主楼大台阶 A座 G座",
@@ -199,6 +212,7 @@ export const neighborhoodViews = [
   },
   ...dormB1Views,
   ...mainFrontViews,
+  ...oldMainViews,
   ...Object.values(libraryFrontViews).map((v) => ({
     ...v,
     category: "教学区 · 图书馆",
@@ -557,6 +571,17 @@ export const neighborhoodViews = [
     source: "https://www.buaa.edu.cn/info/1065/1759.htm",
   },
   {
+    id: "579096423",
+    name: "体育场西看台",
+    category: "体育 · 田径场",
+    point: grandstandPoint(grandstandEntryRun + 2.2, -22),
+    heading: Math.PI / 2 + grandstandFrame.angle,
+    pitch: 0.10,
+    explicitCamera: "eye",
+    detail: "从跑道西侧上地面楼梯，沿蓝色分区梯可到中通道和看台后通道。",
+    source: "https://zwb.buaa.edu.cn/info/1167/2246.htm",
+  },
+  {
     id: "courts",
     name: "东侧篮球场",
     category: "体育 · 篮球",
@@ -625,6 +650,22 @@ const washroom = fiveFacilities.find(({ id }) => id === "inner-wash");
 export const closeViews = {
   "garden-south-hut":southArbor,
   "garden-north-hut":northArbor,
+  579096423: [
+    {
+      label: "中通道 · 俯看蓝色跑道与足球场",
+      point: grandstandPoint(-9.7, -22),
+      floor: grandstandDecks[1].y,
+      heading: grandstandFrame.angle - Math.PI / 2,
+      pitch: 0.20,
+    },
+    {
+      label: "后通道 · 看西看台北翼",
+      point: grandstandPoint(-18, -46),
+      floor: grandstandDecks[2].y,
+      heading: grandstandFrame.angle - 2.1,
+      pitch: 0.23,
+    },
+  ],
   265006591: [
     { label: "校园东路 · 看知行楼前庭", point: [608.15, 447.7], heading: 1.46, pitch: 0.55 },
     { label: "前庭 · 看北楼蓝色竖窗和架空格栅", point: [592.1, 449.05],
@@ -743,6 +784,7 @@ export const closeViews = {
       pitch: 0.25,
     },
   ],
+  "newmain-bus-stop": newMainBusStopCloseViews,
   "newmain-stairs": [
     {
       label: "从北侧看连体楼与台阶",

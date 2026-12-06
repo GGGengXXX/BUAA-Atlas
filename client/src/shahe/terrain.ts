@@ -1,5 +1,5 @@
 import * as T from "three";
-import { areas, bounds, buildings, campusOutline, east, local, mirror, points, roads, shaheBusStop, site, south, track,
+import { areas, bounds, buildings, campusOutline, east, local, mirror, points, roads, shaheBusStop, site, south, southGate, track,
   type Area, type Point, type Road } from "./data/campus.ts";
 import { edgeDistance, inside, isWalkable } from "./navigation.ts";
 import { libraryFloors } from "./library-plan.ts";
@@ -184,6 +184,12 @@ export function makeGround() {
     g.strokeStyle = color;
     g.stroke();
   }
+  // 西侧门外的校车接驳道与底图共用一张地表贴图。
+  const westDrive = [site(6.5, 446), ...southGate.westDrive.map(([u, v]) => site(u, v))];
+  path(g, westDrive);
+  g.lineWidth = 4.7;
+  g.strokeStyle = "#777c75";
+  g.stroke();
   // 先铺边带，再铺连续路面，避免相邻路段的人行带盖住路口。
   for (const road of paths) strokeRoad(road, road.width + 0.4, "#c4bd9f");
   for (const road of streets) strokeRoad(road, road.width + (road.edgeWidth ?? 2), "#b9b6a8");

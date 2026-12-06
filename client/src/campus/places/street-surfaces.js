@@ -116,7 +116,10 @@ export function addStreetSurfaces(scene, renderer) {
   ])
     strip("apron", a, b, w, -0.05);
   // Old East Gate apron. Keep it inside the existing road/entrance geometry.
-  strip("gate", [1056.1, 262.5], [1069.7, 262.01], 29.4, 0.006);
+  strip("gate", [1056.1, 262.5], [1073.0, 261.9], 29.4, 0.006);
+  // 校名石两侧仅补齐车道与门外广场之间的铺装断口。
+  strip("gate", [1042.4, 253.2], [1056.2, 253.2], 4.55, 0.004);
+  strip("gate", [1043.1, 272.1], [1056.2, 272.04], 4.55, 0.004);
   // Red-brick apron between the south-road sidewalk and the sports entrances.
   strip("brick", [549, 609.9], [598, 608.1], 25, -0.018);
   const northGate = courtFenceGates.find(({ id }) => id === "north");

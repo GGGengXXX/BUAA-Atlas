@@ -1,7 +1,7 @@
 import * as T from "three";
 import { furnishingBatch } from "../../kit/site-furniture.js";
 import { addTeachingThreeInterior } from "./teaching-three/interior.ts";
-import { subtractRect, threeEnvelopes, threeId, threeLocal, threeOrigin, threeSecondaryEntryHeight,
+import { subtractRect, threeBridgeDoor, threeEnvelopes, threeId, threeLocal, threeOrigin, threeSecondaryEntryHeight,
   threeSouthDoors, threeSouthWall, threeWorld, threeYaw } from "./teaching-three/plan.ts";
 
 // BUAA's completion photographs show the shallow south portico and the
@@ -149,6 +149,13 @@ export function addTeachingThree(scene) {
           }
         }
       }
+      const bridge = i === 3 && a === threeBridgeDoor.u && {
+        center: threeBridgeDoor.v - cz, half: threeBridgeDoor.width / 2,
+        floor: threeBridgeDoor.floor, top: threeBridgeDoor.top,
+      };
+      if (bridge)
+        f.cuts.push([bridge.center - bridge.half, bridge.floor - 0.015,
+          bridge.center + bridge.half, bridge.top]);
       const count = big ? 15 : i >= 2 ? 8 : 4,
         pitch = f.span / count;
       for (let j = 0; j < count; j++) {
@@ -160,6 +167,7 @@ export function addTeachingThree(scene) {
         )
           continue;
         for (const y of [2.6, 6.54, 10.43]) {
+          if (bridge && y === 6.54 && Math.abs(u - bridge.center) < bridge.half + pitch * 0.38) continue;
           if (big && i === 0 && Math.abs(u) < 10.4 && y < 8.0) continue;
           if (big && i === 0 && y === 2.6 && threeSouthDoors.some((door) =>
             door.secondary && Math.abs(u + cx - door.u) < (door.width + Math.min(3.1, pitch * 0.68)) / 2 + 0.30)) continue;

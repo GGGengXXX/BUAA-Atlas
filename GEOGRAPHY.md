@@ -76,6 +76,10 @@
 
 校园北路、校园中路与主楼群连廊交叉的原始道路标记为 `tunnel=building_passage`。补入的廊下道路、校正后的新主楼庭院环路由 [main-passages.js](client/src/campus/places/main/main-passages.js) 统一供路面、位置图和寻路使用；两层体量分别用于上层窗廊和地面桥墩。拱券、桥墩间距和细部尺寸依据校方照片估算。[主楼群连廊实景](https://www.thepaper.cn/newsDetail_forward_34327133) · [四号楼改造](https://zwb.buaa.edu.cn/info/1538/5263.htm)。新主楼北部双层桁架的位置依据[北京市建设志第 73 页](https://zjw.beijing.gov.cn/bjjs/gcjs/sznj/zjcg/sz/10934391/2021020215490162055.pdf#page=73)修订为 37 米。
 
+老主楼从东侧大堂后方的折返梯上二层。北连廊接三号楼西翼，南连廊按地图轮廓接入一号楼西翼。桥面在 Atlas 坐标中为 5.75 米，桥底为 4.85 米。三号楼二层沿用其室内模型的 4.42 米，两段完成面通过西翼门内的短梯衔接。连廊平面来自 OSM，接头位置、楼梯和平面隔间为未实测的建模推定。楼板、门洞和步行判定共用尺寸。 [北连廊轮廓](https://www.openstreetmap.org/way/1390953496) · [南连廊轮廓](https://www.openstreetmap.org/way/1390953493) · [主楼改造与大堂实景](https://zwb.buaa.edu.cn/info/1244/3982.htm) · [老主楼步行平面](client/src/campus/places/main/old-main-plan.ts)
+
+老主楼中楼梯从二层续接三至六层，主北与主南的可走廊道延伸至五层。主 M 西门接地面，西楼梯连通一至四层，二至四层按地图交接处推定与主楼相通。层高沿用体量参考模型，楼梯和门位尚未实测。主321、主323、主M101、主M301、五层展厅与休闲区、六层会议室与报告厅的家具及装修按校方照片建模。现有东立面窗列与相应室内窗洞共用定位。 [考场示意图](https://yzb.buaa.edu.cn/kaochangjiaoshishiyi2019.pdf#page=3) · [高层平面与逐室来源](client/src/campus/places/main/old-main-upper-plan.ts) · [主楼群实景参考](art-source/old-main-building-references.md)
+
 航味星语建在东区食堂原建筑的一层西南角，店面、玻璃门窗、展柜、面包篮及吊顶均由本项目按实拍重建。窗格数、尺寸及陈列位置是近似值。食堂外围采用原始地图中的东、南、北门点位。[北航餐饮资料和内外景照片](https://www.buaa.edu.cn/info/1065/1756.htm) · [校方后勤改造记录](https://bhhq.buaa.edu.cn/info/1015/3350.htm) · [东区食堂地图](https://www.openstreetmap.org/way/190427995)。
 
 ## 生活区与教学楼的复核
