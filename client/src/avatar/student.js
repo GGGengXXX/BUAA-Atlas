@@ -469,7 +469,7 @@ export function createStudent() {
       const { x, z, avatarYaw, phase, motion, stride, clock,
         jumpHeight = 0, jumpProgress = null, landing = 0,
         rideMode, rideBlend = 0, rideDistance = 0, rideLean = 0,
-        flight = null, cockpitView = false } = state;
+        flight = null, cockpitView = false, tdPose = null } = state;
       const posture = ridePostures[rideMode];
       const mounted = posture ? smoothstep(rideBlend, 0, 1) : 0;
       const inPlane = rideMode === "plane" && mounted > 0.5;
@@ -515,11 +515,17 @@ export function createStudent() {
       const jumpBlend = air ? smoothstep(jumpProgress, 0, 0.17) : smoothstep(landing, 0, 1);
       const tuck = air ? Math.sin(Math.PI * jumpProgress) : 0;
       const impact = Math.sin(Math.PI * landing);
+      const vault = tdPose?.motion === "vault" ? Math.sin(Math.PI * tdPose.progress) : 0;
+      const hop = tdPose?.motion === "step" ? Math.sin(Math.PI * tdPose.progress) : 0;
+      const climb = tdPose?.motion === "climb";
+      const support = tdPose?.motion === "support";
+      const reach = tdPose ? Math.sin(tdPose.rhythm * Math.PI * 2) : 0;
       const lead = phase < 0.5 ? -1 : 1;
       const yawCos = Math.cos(avatarYaw), yawSin = Math.sin(avatarYaw);
       let hips = hipHeight + weight * (-0.038 - 0.027 * Math.cos(cycle * 2) + 0.042 * run);
       hips = lerp(hips, hipHeight - 0.022 * tuck, jumpBlend) - 0.075 * impact;
       if (mounted) hips = lerp(hips, posture.hips, mounted);
+      hips -= vault * 0.11 + hop * 0.064 + (climb ? 0.055 : 0);
       const kick = posture?.kickEvery ? kickPose(rideDistance, posture.kickEvery, weight) : null;
       const swivel = (posture?.yaw ?? 0) * mounted;
       for (let i = 0; i < legs.length; i++) {
@@ -531,8 +537,16 @@ export function createStudent() {
           target.ankleY = lerp(target.ankleY, ankleHeight + tuck * (0.095 + 0.032 * side), jumpBlend);
           target.pitch = lerp(target.pitch, -tuck * 0.14, jumpBlend);
         }
-        leg.position.x = (i ? 1 : -1) * 2.5 * pixel;
-        if (mounted < 1 && !air && (weight || landing) && floorAt) {
+        const side = i ? 1 : -1;
+        leg.position.x = side * 2.5 * pixel;
+        if (vault || hop || climb || support) {
+          target.ankleY = ankleHeight + 0.12 * vault + 0.095 * hop +
+            (climb ? Math.max(0, side * reach) * 0.16 : 0);
+          target.ankleZ = side * (0.13 * vault + 0.095 * hop) -
+            (climb ? 0.065 + Math.max(0, side * reach) * 0.12 : 0) + (support ? 0.085 : 0);
+          target.pitch = -0.2 * vault;
+        }
+        if (!tdPose && mounted < 1 && !air && (weight || landing) && floorAt) {
           const footX = x + leg.position.x * yawCos + target.z * yawSin;
           const footZ = z - leg.position.x * yawSin + target.z * yawCos;
           const rise = floorAt(footX, footZ, floor) - floor;
@@ -573,8 +587,10 @@ export function createStudent() {
       const forwardLean = -0.045 * weight - 0.13 * run - 0.12 * tuck - 0.21 * impact;
       const pushing = (kick?.amount ?? 0) * mounted;
       coat.rotation.x = lerp(forwardLean, posture?.lean ?? 0, mounted) - pushing * 0.10;
+      coat.rotation.x -= 0.37 * vault + (climb ? 0.16 : support ? 0.12 : 0);
       coat.rotation.y = twist * (0.075 + 0.035 * run) * (1 - jumpBlend) * (1 - mounted) + swivel;
       coat.rotation.z = sway * (0.037 - 0.015 * run) * (1 - jumpBlend) * (1 - mounted) + pushing * 0.08;
+      coat.rotation.z += 0.15 * vault + 0.11 * hop * (tdPose?.side ?? 0) + (support ? 0.045 * reach : 0);
       head.rotation.z = -coat.rotation.z * 0.8 - 0.026;
       head.rotation.x = -coat.rotation.x * 0.75;
       head.rotation.y = -coat.rotation.y * 0.78;
@@ -601,6 +617,14 @@ export function createStudent() {
         arm.rotation.z = (i ? 1 : -1) * lerp(0.08 + weight * 0.027 + 0.19 * tuck, posture?.spread ?? 0, mounted);
         const handSwing = 0.11 + 0.06 * weight + 0.59 * run + 0.10 * swing + 0.35 * tuck;
         hand.rotation.x = lerp(handSwing, posture?.hand ?? 0, mounted);
+        if (climb || support) {
+          arm.rotation.x = (climb ? 2.1 : 1.1) + (i ? 1 : -1) * reach * (climb ? 0.42 : 0.16);
+          arm.rotation.z = (i ? 1 : -1) * (climb ? 0.19 : 0.28);
+          hand.rotation.x = climb ? 0.18 : 0.32;
+        } else {
+          arm.rotation.x += (i ? 0.76 : 1.44) * vault + 0.27 * hop;
+          arm.rotation.z += (i ? 1 : -1) * (0.33 * vault + 0.56 * hop);
+        }
       }
       if (!mounted && state.basketballPose)
         poseBasketball(state.basketballPose, group, body, coat, arms, legs);

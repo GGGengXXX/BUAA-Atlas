@@ -1467,3 +1467,43 @@ body[data-campus="shahe"] .travel-dialog #travel-map canvas {
   .flight-readouts b { font-size: 11px; }
   .flight-controls button { padding: 3px 6px; font-size: 11px; }
 }
+
+.td-challenge {
+  position: absolute; z-index: 3;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(40px, calc(env(safe-area-inset-bottom) + 30px));
+  width: min(324px, calc(100% - 24px)); box-sizing: border-box;
+  padding: 11px 13px 12px; border: 1px solid #789184; border-top: 3px solid #f3c677;
+  border-radius: 4px; background: #142c25f2; color: #f0f3e4;
+  box-shadow: 0 6px 20px #101a1690;
+}
+.map-area:not(.is-walking) .td-challenge, .td-challenge [hidden], .td-challenge[hidden] { display: none; }
+.td-challenge-head { display: flex; align-items: center; gap: 10px; color: #c6d6c3; font-size: 12px; }
+#td-count { margin-left: auto; font: 600 12px var(--mono); white-space: nowrap; }
+#td-progress { display: flex; gap: 4px; }
+#td-progress span { width: 11px; height: 4px; background: #51685a; }
+#td-progress .is-current { background: #f4c57c; }
+#td-progress .is-cleared { background: #97c6a6; }
+#td-stage { display: block; margin-top: 7px; color: #fff7df; font-size: 20px; line-height: 1.24; }
+#td-hint { margin: 4px 0 9px; color: #d8e4d6; font-size: 13px; line-height: 1.44; }
+.td-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.td-controls:has(> :not([hidden])) { min-height: 32px; }
+.td-controls button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; min-height: 32px;
+  border: 1px solid #6e927d; border-radius: 3px; background: #27493c; color: #f7f3df;
+  font: inherit; font-size: 13px; cursor: pointer; touch-action: none;
+}
+.td-controls button#td-action, .td-controls button[data-next="true"] {
+  background: #f4c57c; color: #2f2819; border-color: #f4c57c;
+}
+.td-controls button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 2px; }
+.td-controls button:active { filter: brightness(0.87); }
+.td-controls kbd { font: 700 11px var(--mono); outline: 1px solid currentColor; border-radius: 2px; padding: 1px 3px; }
+.td-controls .td-leave { margin-left: auto; background: transparent; border-color: transparent; color: #c5d7c8; }
+@media (max-width: 700px), (pointer: coarse) {
+  .td-challenge {
+    top: max(130px, calc(env(safe-area-inset-top) + 122px)); bottom: auto; right: 10px;
+    width: min(284px, calc(100% - 20px));
+  }
+  .td-controls button { min-height: 42px; }
+}
