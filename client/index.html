@@ -147,6 +147,22 @@
           <button id="five-bed" class="five-furniture-action" type="button" aria-keyshortcuts="R" hidden>上床睡觉 <kbd>R</kbd></button>
           <button id="five-rise" class="five-furniture-action" type="button" aria-keyshortcuts="F Escape" hidden><span>起身</span> <kbd>F</kbd></button>
         </div>
+        <aside id="td-challenge" class="td-challenge" aria-label="TD 线挑战" hidden>
+          <div class="td-challenge-head">
+            <span>TD 线挑战</span>
+            <div id="td-progress" aria-hidden="true"></div>
+            <span id="td-count"></span>
+          </div>
+          <strong id="td-stage"></strong>
+          <p id="td-hint" aria-live="polite"></p>
+          <div class="td-controls">
+            <button id="td-action" type="button" aria-keyshortcuts="F"><kbd>F</kbd><span id="td-action-label"></span></button>
+            <button id="td-forward" type="button" aria-keyshortcuts="W ArrowUp" hidden><kbd>W</kbd>按住前进</button>
+            <button id="td-left" type="button" aria-keyshortcuts="A ArrowLeft" hidden><kbd>A</kbd>左脚</button>
+            <button id="td-right" type="button" aria-keyshortcuts="D ArrowRight" hidden><kbd>D</kbd>右脚</button>
+            <button id="td-leave" type="button" class="td-leave" aria-keyshortcuts="Escape" hidden>退出本关</button>
+          </div>
+        </aside>
         <div id="walk-pad" aria-label="移动摇杆"><b id="walk-stick"></b></div>
         <div id="markers" aria-label="地图地标"></div>
         <div class="map-title">

@@ -1,5 +1,8 @@
 import * as T from "three";
 import { areas, buildings } from "../data/geography.js";
+import { tdBars, tdHighWall, tdLadders, tdLength as length, tdLocal as local,
+  tdLowWalls, tdNorth as north, tdPoint as point, tdPosts, tdSouth as south, tdYaw as heading } from "./td-layout.ts";
+import { tdStages } from "./td-challenge.ts";
 
 // Xueyuan Road campus, east edge of the blue athletics field. The university's
 // illustrated walkthrough shows the north entrance, bronze letters on a blue
@@ -13,24 +16,6 @@ import { areas, buildings } from "../data/geography.js";
 // The mapped pair of shaped basins at stage 7 and the room/raised platform
 // near the south gate corroborate the direction. Intermediate pitches are
 // reconstructed from photographs and relative order, not an equipment survey.
-const north = [494.8, 611.8],
-  south = [502.9, 794.9];
-const length = Math.hypot(south[0] - north[0], south[1] - north[1]);
-const ux = (south[0] - north[0]) / length,
-  uz = (south[1] - north[1]) / length;
-const heading = Math.atan2(ux, uz);
-function point(x, s) {
-  return [
-    +(north[0] + uz * x + ux * s).toFixed(3),
-    +(north[1] - ux * x + uz * s).toFixed(3),
-  ];
-}
-function local(p) {
-  return [
-    (p[0] - north[0]) * uz - (p[1] - north[1]) * ux,
-    (p[0] - north[0]) * ux + (p[1] - north[1]) * uz,
-  ];
-}
 const outline = areas.find((a) => a.id === "265008351").points;
 const footprint = outline.map(local);
 const equipmentRoom = buildings.find((b) => b.id === "1215950374");
@@ -174,17 +159,15 @@ function solid(x, s, w, d) {
     ].map(([i, j]) => point(x + (i * w) / 2, s + (j * d) / 2)),
   });
 }
-for (const s of [11.6, 15.3, 19]) solid(-0.53, s, 7.25, 0.41);
-for (const s of [33.1, 34.8]) solid(-0.4, s, 6.98, 0.14);
-for (const x of [-3.48, -2.86, -1.82, -1.2, -0.16, 0.46, 1.5, 2.12])
+for (const s of tdLowWalls) solid(-0.53, s, 7.25, 0.41);
+for (const s of tdLadders) solid(-0.4, s, 6.98, 0.14);
+for (const x of tdBars.rails)
   solid(x, 47.3, 0.11, 7.16);
 for (const x of [-3.7, -1.45, 0.8, 2.9])
   for (const s of [75.4, 85.2]) solid(x, s, 0.16, 0.16);
 solid(-0.78, 99.6, 0.25, 8.86);
-for (let i = 0; i < 7; i++)
-  for (const x of [-3.28, -2.08, 0.65, 2.08])
-    solid(x, 95.7 + i * 1.22 + (x > 0 ? 0.28 : 0), 0.36, 0.36);
-for (const s of [132.8, 142, 145.5]) solid(-0.48, s, 7.14, 0.31);
+for (const [x, , s] of tdPosts.flat()) solid(x, s, 0.36, 0.36);
+for (const s of [tdHighWall.s, 142, 145.5]) solid(-0.48, s, 7.14, 0.31);
 export const tdEquipmentBarriers = equipment;
 function canvasMap(w, h, paint) {
   const c = document.createElement("canvas");
@@ -419,12 +402,12 @@ export function addTDCourse(scene) {
   // Per-station positions and colours follow the university's documentary;
   // the east-hand recess keeps a connected, inspectable bypass.
   // 1 — repeated low vault walls across the direction of travel.
-  for (const s of [11.6, 15.3, 19]) {
+  for (const s of tdLowWalls) {
     box(-0.53, 0.48, s, 7.18, 0.76, 0.38, wall);
     box(-0.53, 0.882, s, 7.25, 0.06, 0.41, "#d9c299");
   }
   // 2 — double climbing screens, each panel carrying multiple horizontal rungs.
-  for (const s of [33.1, 34.8]) {
+  for (const s of tdLadders) {
     for (const x of [-3.82, -1.5, 0.8, 3.02])
       rod([x, 0.12, s], [x, 2.46, s], 0.065, blue);
     for (const y of [0.45, 0.8, 1.15, 1.5, 1.85, 2.2, 2.45])
@@ -432,10 +415,10 @@ export function addTDCourse(scene) {
   }
   // 3 — parallel bars across a shallow, pale-floored section.
   floorAt(-0.53, 47.3, 7.15, 7.35, 0.13, "#bfbbaa");
-  for (const x of [-3.48, -2.86, -1.82, -1.2, -0.16, 0.46, 1.5, 2.12]) {
+  for (const x of tdBars.rails) {
     for (const s of [43.75, 50.85])
       rod([x, 0.14, s], [x, 1.21, s], 0.043, rail);
-    rod([x, 1.21, 43.72], [x, 1.21, 50.88], 0.055, blue);
+    rod([x, tdBars.top, tdBars.start], [x, tdBars.top, tdBars.end], 0.055, blue);
   }
   // 4 — V-shaped side slopes with an exposed red channel at the bottom.
   for (const x of [-3.65, -1.41, 0.83]) {
@@ -465,13 +448,13 @@ export function addTDCourse(scene) {
   // 6 — a narrow beam alongside staggered blue stepping posts.
   floorAt(-0.46, 99.6, 7.3, 9.25, 0.135, "#78928c");
   box(-0.78, 0.49, 99.6, 0.22, 0.19, 8.86, "#94745e");
-  for (let i = 0; i < 7; i++)
-    for (const x of [-3.28, -2.08, 0.65, 2.08]) {
-      const s = 95.7 + i * 1.22 + (x > 0 ? 0.28 : 0),
-        h = 0.42 + (i % 3) * 0.037;
-      rod([x, 0.15, s], [x, h, s], 0.195, blue);
-      rod([x, h, s], [x, h + 0.035, s], 0.195, "#aa846b");
+  for (const [i, row] of tdPosts.entries()) {
+    for (const [j, [x, top, s]] of row.entries()) {
+      rod([x, 0.15, s], [x, top - 0.035, s], 0.195, blue);
+      const target = j === (i % 2 ? 2 : 3);
+      rod([x, top - 0.035, s], [x, top, s], 0.195, target ? "#e9bd72" : "#aa846b");
     }
+  }
   // 7 — the two distinct stepped water obstacles are separate surveyed ways.
   for (const a of basins) {
     const r = a.points.map(local);
@@ -482,8 +465,8 @@ export function addTDCourse(scene) {
     }
   }
   // 8 — solid vault wall. The school photographs show both sand and blue surfaces.
-  box(-0.48, 0.96, 132.8, 7.1, 1.72, 0.28, "#88b6c2");
-  box(-0.48, 1.84, 132.8, 7.14, 0.06, 0.31, "#b5c7c4");
+  box(-0.48, 0.96, tdHighWall.s, 7.1, 1.72, 0.28, "#88b6c2");
+  box(-0.48, tdHighWall.top - 0.03, tdHighWall.s, 7.14, 0.06, 0.31, "#b5c7c4");
   // 9 — rounded cut-through openings, genuine holes in the wall geometry.
   for (const s of [142.0, 145.5]) {
     const sh = new T.Shape();
@@ -563,6 +546,11 @@ export function addTDCourse(scene) {
     rod([x + 0.46, 0.12, 165.1], [x + 0.46, deck + 1.0, 165.1], 0.055, blue);
     for (let y = 0.38; y < deck + 1; y += 0.32)
       rod([x, y, 165.11], [x + 0.46, y, 165.11], 0.034, blue);
+  }
+  // 金色短线标出游戏关卡的起脚点。
+  for (const stage of tdStages) {
+    const [x, , s] = stage.moves[0].points[0];
+    for (const side of [-1, 1]) floorAt(x + side * 0.22, s, 0.22, 0.55, 0.16, "#e9ba6b");
   }
   const fixed = new T.MeshStandardMaterial({ roughness: 0.78 });
   function inst(geo, parts) {

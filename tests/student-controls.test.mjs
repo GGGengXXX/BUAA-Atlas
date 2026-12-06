@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startWalking } from "../client/src/campus/engine/walk.js";
+import { tdForwardYaw, tdStages, tdStageStart } from "../client/src/campus/places/td-challenge.ts";
 import { fiveResidenceHeight, fiveRoomPoint } from "../client/src/campus/places/student-five/student-five-plan.js";
 import { isWalkable } from "../client/src/campus/engine/walk-network.js";
 
@@ -407,4 +408,47 @@ test("airplane supports ascent, descent, pitch, roll, yaw, hover, indoor guard a
   const dismounted = tick();
   assert.equal(dismounted.flight, null);
   assert.ok(isWalkable([dismounted.x, dismounted.z], dismounted.floor));
+});
+
+
+test("TD 线的 F 和空格逐道翻墙，退出攀爬回到起脚点", (t) => {
+  const { walker, tick, key } = campusControls(t);
+  const [vault, ladder] = tdStages;
+  function tap(k) {
+    key("keydown", k);
+    key("keyup", k);
+  }
+  function advance(frames) {
+    let state;
+    for (let i = 0; i < frames; i++) state = tick();
+    return state;
+  }
+  walker.go("ground", { point: tdStageStart(vault), heading: tdForwardYaw });
+  tap("f");
+  const first = advance(24);
+  assert.equal(first.tdPose.motion, "vault");
+  assert.ok(first.floor > 0.9);
+  advance(36);
+  key("keydown", "w");
+  advance(56);
+  key("keyup", "w");
+  tap(" ");
+  const second = advance(24);
+  assert.equal(second.tdPose.motion, "vault");
+  assert.ok(second.floor > 0.9);
+  assert.ok(second.z > first.z + 3);
+
+  const start = tdStageStart(ladder);
+  walker.go("ground", { point: start, heading: tdForwardYaw });
+  tap("f");
+  key("keydown", "w");
+  const climbing = advance(66);
+  assert.ok(climbing.floor > 1);
+  assert.equal(climbing.tdPose.motion, "climb");
+  key("keyup", "w");
+  assert.equal(advance(12).floor, climbing.floor);
+  tap("Escape");
+  const grounded = tick();
+  assert.deepEqual([grounded.x, grounded.z, grounded.floor], [...start, 0]);
+  assert.equal(grounded.tdPose, undefined);
 });
