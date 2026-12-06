@@ -69,6 +69,7 @@ import { canWalkSegment, isWalkable } from "./walk-network.js";
 import { addLandmarkDetails, alumniHouseVolumes } from "../places/landmark-detail.js";
 import { addAxisScene, makeNearbyTrees } from "../places/axis/axis-scene.js";
 import { createStudent } from "../../avatar/student.js";
+import { createEgoRig } from "../../avatar/ego-rig.ts";
 import { chunkInstancedMesh, chunkStaticInstances } from "./instancing.js";
 import { allZones, facadeOpeningsFor, zoneAt } from "./zones.js";
 import { replacesTeachingPairTree } from "../places/teaching/teaching-pair.js";
@@ -1008,10 +1009,12 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     : buildXueyuanScene(scene, r, skins, refresh, treePoints);
   const { surrounding, trees: placeTrees, showZones, residence, paintedRisers, cutaway, hall13 } = campus;
   const avatar = createStudent();
+  const egoRig = createEgoRig();
+  egoRig.group.traverse((o) => (o.userData.dynamic = true));
   const floorAt = alternate?.floorAt ?? ((x, z, floor) =>
     northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor));
   const clearSegment = alternate?.canWalkSegment ?? canWalkSegment;
-  scene.add(avatar.group);
+  scene.add(avatar.group, egoRig.group);
   const forest = vegetation(surrounding),
     nearTrees = makeNearbyTrees(surrounding);
   scene.add(nearTrees.group);
@@ -1137,6 +1140,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
   chunkStaticInstances(scene);
   const haze = new T.FogExp2("#c6dcf0", 0.0009);
   const hazeIso = new T.FogExp2("#c8d9ee", 0.00038);
+  const hazeFlight = new T.FogExp2("#c6dcf0", 0.0009);
+  const aircraftQuat = new T.Quaternion(),
+    cockpitLookQuat = new T.Quaternion(),
+    cockpitEuler = new T.Euler(0, 0, 0, "YXZ"),
+    cockpitEyeOffset = new T.Vector3();
   const ray = new T.Raycaster(),
     plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   function foliage(visible) {
@@ -1181,6 +1189,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       avatar.group.visible = false;
+      egoRig.group.visible = false;
       breadcrumbs.visible = false;
       if (paintedRisers) paintedRisers.visible = stairArtwork;
       cutaway?.(false);
@@ -1220,6 +1229,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       scene.background = mapSky;
       scene.fog = null;
       avatar.group.visible = false;
+      egoRig.group.visible = false;
       updateTrees(0, 0, false);
       lightView(...(alternate?.center ?? [550, 480]), false);
       const a = w / h;
@@ -1249,22 +1259,49 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence?.show(1);
+      const flight = s.rideMode === "plane" ? s.flight : null;
+      const altitude = flight ? flight.altitude : surfaceY;
+      const agl = flight ? Math.max(0, altitude - surfaceY) : 0;
       const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
       const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
-      const indoors = alternate ? alternate.indoors?.(s.x, s.z, surfaceY) :
+      const indoors = flight ? false : alternate ? alternate.indoors?.(s.x, s.z, surfaceY) :
         inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones?.(s.x, s.z);
       if (hall13?.visible) hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
         eye = !s.rest && (inDorm13 || inConcourse || s.eye || (inTeachingThree && !inTeachingThree.level) || (s.iso && indoors));
-      cutaway?.(iso && insideNewMainCourt(s.x, s.z));
+      const cockpitView = Boolean(eye && flight);
+      cutaway?.(!flight && iso && insideNewMainCourt(s.x, s.z));
       if (paintedRisers) paintedRisers.visible = !iso || s.distance < 26;
-      avatar.pose(s, surfaceY, floorAt);
-      avatar.group.visible = !eye;
+      avatar.pose(cockpitView ? { ...s, cockpitView: true } : s, surfaceY, floorAt);
+      avatar.group.visible = !eye || cockpitView;
+      egoRig.group.visible = eye;
+      egoRig.update({
+        active: eye,
+        mode: s.rideMode ?? null,
+        x: s.x,
+        y: surfaceY + (s.jumpHeight || 0),
+        z: s.z,
+        bearing: s.bearing,
+        cameraPitch: s.pitch,
+        avatarYaw: s.avatarYaw,
+        rideLean: s.rideLean || 0,
+        rideDistance: s.rideDistance || 0,
+        speed: s.speed || 0,
+        clock: s.clock || 0,
+        flight,
+      });
       perspective.aspect = w / h;
-      if (alternate) perspective.far = indoors ? 240 : 1650;
-      perspective.fov = eye ? 72 : w / h < 0.8 ? 65 : 52;
+      perspective.near = eye ? 0.08 : 0.13;
+      perspective.far = alternate && indoors ? 240 : flight ? 2400 : 1650;
+      perspective.fov = cockpitView
+        ? w / h < 0.8 ? 78 : 70
+        : eye
+          ? w / h < 0.8 ? 76 : 70
+          : flight
+            ? w / h < 0.8 ? 66 : 56
+            : w / h < 0.8 ? 65 : 52;
       const sx = Math.sin(s.bearing),
         sz = Math.cos(s.bearing);
       walkingCamera = iso ? oblique : perspective;
@@ -1306,21 +1343,55 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
         oblique.bottom = -span / 2;
         oblique.position.set(
           s.x + sx * back,
-          surfaceY + 1.0 + Math.tan(rise) * back,
+          altitude + 1.0 + Math.tan(rise) * back,
           s.z + sz * back,
         );
         // Frame the approach and the facade ahead of the walker.
         const lead = span * (s.distance > 28 ? 0.28 : 0.19);
         oblique.position.x -= sx * lead;
         oblique.position.z -= sz * lead;
-        oblique.lookAt(s.x - sx * lead, surfaceY + 1.0, s.z - sz * lead);
+        oblique.lookAt(s.x - sx * lead, altitude + 1.0, s.z - sz * lead);
+      } else if (cockpitView) {
+        // 第一人称北京一号座舱：机位锁定在驾驶座，与机身共享完整俯仰/滚转/偏航姿态，并支持拖动环视两翼引擎。
+        cockpitEuler.set(flight.pitch, s.avatarYaw, flight.roll, "YXZ");
+        aircraftQuat.setFromEuler(cockpitEuler);
+        cockpitEuler.set((s.flightOrbitPitch || 0) - 0.06, s.flightOrbitYaw || 0, 0, "YXZ");
+        cockpitLookQuat.setFromEuler(cockpitEuler);
+        cockpitEyeOffset.set(0, 1.29, -0.17).applyQuaternion(aircraftQuat);
+        perspective.position.set(
+          s.x + cockpitEyeOffset.x,
+          altitude + cockpitEyeOffset.y,
+          s.z + cockpitEyeOffset.z,
+        );
+        perspective.quaternion.copy(aircraftQuat).multiply(cockpitLookQuat);
       } else if (eye) {
-        const eyeY = surfaceY + 1.68 + s.jumpHeight;
+        const rideHeight =
+          s.rideMode === "ebike" ? 1.56 :
+          s.rideMode === "bike" ? 1.54 :
+          s.rideMode === "scooter" ? 1.62 :
+          s.rideMode === "skateboard" ? 1.60 :
+          s.rideMode === "balance" ? 1.68 : 1.64;
+        const walkBob = !s.rideMode && !s.jumpHeight
+          ? Math.sin(s.phase * Math.PI * 4) * 0.018 * Math.min(1, s.motion)
+          : 0;
+        const eyeY = surfaceY + rideHeight + s.jumpHeight + walkBob;
         perspective.position.set(s.x, eyeY, s.z);
         perspective.lookAt(
           s.x - sx * 14,
           eyeY + (s.pitch - 0.28) * 18,
           s.z - sz * 14,
+        );
+        if (s.rideLean) perspective.rotateZ(s.rideLean * 0.28);
+      } else if (flight) {
+        const d = s.distance;
+        const camPitch = T.MathUtils.clamp(s.pitch - flight.pitch * 0.30, -0.45, 1.05);
+        const horiz = Math.cos(camPitch) * d;
+        const camY = Math.max(surfaceY + 0.65, altitude + 1.05 + Math.sin(camPitch) * d);
+        perspective.position.set(s.x + sx * horiz, camY, s.z + sz * horiz);
+        perspective.lookAt(
+          s.x - sx * d * 0.20,
+          altitude + 0.88 + Math.sin(flight.pitch) * d * 0.16,
+          s.z - sz * d * 0.20,
         );
       } else {
         const origin = [s.x, s.z],
@@ -1354,9 +1425,14 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       walkingCamera.updateProjectionMatrix();
       walkingCamera.updateMatrixWorld();
       scene.background = skyMap;
-      scene.fog = iso ? (s.distance > 42 ? hazeIso : haze) : haze;
-      updateTrees(s.x, s.z, trees);
-      lightView(s.x, s.z, true);
+      if (flight && !iso) {
+        hazeFlight.density = T.MathUtils.lerp(0.0009, 0.00032, T.MathUtils.clamp(agl / 55, 0, 1));
+        scene.fog = hazeFlight;
+      } else {
+        scene.fog = iso ? (s.distance > 42 ? hazeIso : haze) : haze;
+      }
+      updateTrees(s.x, s.z, trees && agl < 32);
+      lightView(s.x, s.z, agl < 28);
       foliage(trees);
       campus.updateView?.(s.x, s.z, !iso);
       const lightLevels = alternate?.walkLightLevels?.(surfaceY);
