@@ -2,6 +2,9 @@ import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
 import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
+import { threeFloor } from "../places/teaching/teaching-three.js";
+import { threeEntry, threeLocation, threeOutside, threeRoute,
+  threeStairAt, threeWalkSurface } from "../places/teaching/teaching-three/plan.ts";
 import { axisBarriers } from "../places/axis/axis-refinements.js";
 import { zhixingObstacles } from "../places/zhixing/zhixing-plan.js";
 import {
@@ -204,6 +207,8 @@ function inObstacle(p, b) {
 
 export function isWalkable(p, floor = 0) {
   if (!valid(p)) return false;
+  const teachingThree = threeWalkSurface(...p, floor);
+  if (teachingThree !== undefined) return teachingThree !== null;
   return inside13(...p,floor)||outsideWalkable(p,floor);
 }
 function outsideWalkable(p,floor){
@@ -347,8 +352,24 @@ function concourseSegment(from, to, floor, level) {
   return true;
 }
 
+function touchesTeachingThree(from, to, floor) {
+  return valid(from) && valid(to) && (threeWalkSurface(...from, floor) !== undefined ||
+    threeWalkSurface(...to, floor) !== undefined);
+}
+function teachingThreeSegment(from, to, floor) {
+  const steps = Math.max(1, Math.ceil(distance(from, to) / 0.08));
+  for (let i = 0; i <= steps; i++) {
+    const point = interpolate(from, to, i / steps);
+    const support = threeWalkSurface(...point, floor);
+    if (support === null || (support === undefined && !isWalkable(point, floor))) return false;
+    floor = support ?? threeFloor(...point);
+  }
+  return true;
+}
+
 export function canWalkSegment(from, to, floor = 0) {
   if(!valid(from)||!valid(to))return false;
+  if (touchesTeachingThree(from, to, floor)) return teachingThreeSegment(from, to, floor);
   const a=inside13(...from,floor),b=inside13(...to,floor);
   if(a||b){
     if(a&&crosses(from,to,floor)!==null)return true;
@@ -374,6 +395,17 @@ export function slideMove(from, dx, dy, floor = 0) {
     return from;
   }
   const destination = [from[0] + dx, from[1] + dy];
+  if (touchesTeachingThree(from, destination, floor)) {
+    const length = Math.hypot(dx, dy);
+    // 台阶附近每帧最多横跨一级，步行高度使用上一帧的踏面。
+    if (length > 0.16 && (threeStairAt(...from) || threeStairAt(...destination))) {
+      dx *= 0.16 / length;
+      dy *= 0.16 / length;
+    }
+    for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
+      if (teachingThreeSegment(from, to, floor)) return to;
+    return from;
+  }
   const concourse = touchesNewMainConcourse(from, destination, floor);
   if (concourse || touchesZone(from, destination, floor)) {
     for (const to of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
@@ -714,6 +746,22 @@ function atGradeRoute(from, to) {
 
 export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
   if (!isWalkable(from, startFloor) || !isWalkable(to, endFloor)) return null;
+  const teachingFrom = threeLocation(...from, startFloor);
+  const teachingTo = threeLocation(...to, endFloor);
+  if (teachingFrom && teachingTo)
+    return teachingFrom.level && teachingTo.level ? threeRoute(from, to, teachingFrom.level, teachingTo.level) : null;
+  if (teachingFrom || teachingTo) {
+    const inside = teachingFrom || teachingTo;
+    if (!inside.level) return null;
+    const exterior = teachingFrom ? to : from;
+    const interior = teachingFrom ? from : to;
+    const exteriorFloor = teachingFrom ? endFloor : startFloor;
+    const street = routeBetween(exterior, threeOutside, exteriorFloor);
+    const room = threeRoute(threeEntry, interior, 1, inside.level);
+    if (!street || !room || !teachingThreeSegment(threeOutside, threeEntry, 0)) return null;
+    const points = distinct([...street, ...room]);
+    return teachingFrom ? points.reverse() : points;
+  }
   const a13=inside13(...from,startFloor),b13=inside13(...to,endFloor);
   if(a13||b13){
     if(a13&&b13)return indoorRoute(from,to,startFloor,endFloor);

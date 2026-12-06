@@ -2,6 +2,7 @@ import { buildDorm13 } from "../places/north/dorm13-hall.ts";
 import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
+import { threeFloors, threeLocation } from "../places/teaching/teaching-three/plan.ts";
 import {
   addNewMainStairs,
   newMainRoofHeight,
@@ -1245,14 +1246,15 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       residenceLevel = floor && insideFiveResidence(s.x, s.z, floor) ? floor : 0;
       if (residenceLevel) residence.show(residenceLevel, s.x, s.z);
       else residence?.show(1);
+      const inTeachingThree = !alternate && threeLocation(s.x, s.z, surfaceY);
       const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
       const indoors = alternate ? alternate.indoors?.(s.x, s.z) :
-        inDorm13 || inConcourse || residenceLevel ||
+        inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
       showZones?.(s.x, s.z);
       if (hall13?.visible) hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (s.iso && indoors));
+        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (inTeachingThree && !inTeachingThree.level) || (s.iso && indoors));
       cutaway?.(iso && insideNewMainCourt(s.x, s.z));
       if (paintedRisers) paintedRisers.visible = !iso || s.distance < 26;
       avatar.pose(s, surfaceY, floorAt);
@@ -1370,6 +1372,17 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       }
       // 人在室内时，先在室内地面上选点。
       const cam = walkingCamera.position;
+      const teachingThree = threeLocation(...lastPlayer, playerFloor);
+      if (!teachingThree || teachingThree.level) {
+        const storey = teachingThree?.level ?? 1;
+        const floor = threeFloors[storey - 1].y;
+        plane.constant = -floor;
+        const hit = ray.ray.intersectPlane(plane, vector);
+        if (hit && hit.distanceTo(cam) < 120 && threeLocation(hit.x, hit.z, floor)?.level === storey &&
+            isWalkable([hit.x, hit.z], floor)) return { point: [hit.x, hit.z], floor };
+      }
+      if (teachingThree && teachingThree.level !== 1) return null;
+
       if(playerFloor>=-.45 && Math.hypot(cam.x-449,cam.z-190)<95) for(const y of [...levels].sort((a,b)=>Math.abs(a-playerFloor)-Math.abs(b-playerFloor))){
         plane.constant=-y;
         const hit=ray.ray.intersectPlane(plane,vector);

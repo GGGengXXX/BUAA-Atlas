@@ -815,6 +815,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 #five-lift-level { font: 700 1.65rem var(--mono); }
 #five-lift-status { font-size: 0.85rem; }
 #five-lift-floors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#five-lift[data-floor-count="4"] #five-lift-floors { grid-template-columns: repeat(2, 1fr); }
 #five-lift-floors button {
   min-height: 2.65rem;
   color: #f5ecd9;

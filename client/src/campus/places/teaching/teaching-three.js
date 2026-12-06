@@ -1,28 +1,20 @@
 import * as T from "three";
-import { buildings } from "../../data/geography.js";
 import { furnishingBatch } from "../../kit/site-furniture.js";
+import { addTeachingThreeInterior } from "./teaching-three/interior.ts";
+import { subtractRect, threeEnvelopes, threeId, threeLocal, threeOrigin, threeSecondaryEntryHeight,
+  threeSouthDoors, threeSouthWall, threeWorld, threeYaw } from "./teaching-three/plan.ts";
 
 // BUAA's completion photographs show the shallow south portico and the
 // contrast between the tall top-floor frieze and the more widely spaced windows.
 // https://zwb.buaa.edu.cn/info/1098/2683.htm
-export const teachingThreeId = "265003803";
-const building = buildings.find((b) => b.id === teachingThreeId);
-const yaw = Math.atan2(0.9, 23.6),
-  c = Math.cos(yaw),
-  s = Math.sin(yaw),
-  origin = [942.73, 173.05];
-const world = (u, v) => [origin[0] + c * u + s * v, origin[1] - s * u + c * v];
-const local = (x, z) => [
-  c * (x - origin[0]) - s * (z - origin[1]),
-  s * (x - origin[0]) + c * (z - origin[1]),
-];
+export const teachingThreeId = threeId;
 const ring = (a, b, c, d) =>
   [
     [a, c],
     [b, c],
     [b, d],
     [a, d],
-  ].map((p) => world(...p));
+  ].map((p) => threeWorld(...p));
 const piers = [-10.2, -6.52, -2.19, 2.19, 6.52, 10.2];
 export function threeGroundShapes(b) {
   return [
@@ -34,8 +26,10 @@ export function threeGroundShapes(b) {
   ];
 }
 export function threeFloor(x, z) {
-  if (x < 928 || x > 958 || z < 166 || z > 179) return 0;
-  const [u, v] = local(x, z);
+  if (x < 899 || x > 987 || z < 164 || z > 179) return 0;
+  const [u, v] = threeLocal(x, z);
+  const sideEntry = threeSecondaryEntryHeight(u, v);
+  if (sideEntry) return sideEntry;
   if (Math.abs(u) > 11.7 || v < -6.15 || v > 2.38) return 0;
   if (v <= 1.1) return 0.48;
   return Math.max(0, 0.48 - 0.12 * Math.ceil((v - 1.1) / 0.32));
@@ -75,8 +69,8 @@ function sign(group, text, x, y, z, width, height) {
 export function addTeachingThree(scene) {
   const group = new T.Group();
   group.name = "三号楼 · 一九五四年教学楼";
-  group.position.set(origin[0], 0, origin[1]);
-  group.rotation.y = yaw;
+  group.position.set(threeOrigin[0], 0, threeOrigin[1]);
+  group.rotation.y = threeYaw;
   scene.add(group);
   const batch = furnishingBatch(group),
     { box } = batch;
@@ -85,11 +79,7 @@ export function addTeachingThree(scene) {
     edge = "#e7d7bd",
     ochre = "#ba996e",
     sash = "#3f4541";
-  const shell = [
-    [-37.88, 38.1, -29.5, -6.1, 17.1],
-    [-56.8, -37.83, -37.5, 2.26, 13.82],
-    [38.09, 56.53, -36.7, 2.62, 13.82],
-  ];
+  const shell = threeEnvelopes.map(([a, back, b, front], i) => [a, b, back, front, i ? 13.82 : 17.1]);
   const glazing = [];
   let index = 0;
   function frame(f, x, y, d, w, h, depth, color) {
@@ -102,12 +92,18 @@ export function addTeachingThree(scene) {
     return {
       span,
       rot,
+      cuts: [],
       pt: (u, d) => [x + u * cos + d * sin, z - u * sin + d * cos],
     };
   }
   function window(f, u, y, w, h, n) {
-    frame(f, u, y, 0.045, w + 0.25, h + 0.22, 0.13, "#bfaf96");
-    frame(f, u, y, 0.12, w + 0.065, h + 0.07, 0.067, sash);
+    f.cuts.push([u - w / 2, y - h / 2, u + w / 2, y + h / 2]);
+    for (const side of [-1, 1]) {
+      frame(f, u + side * (w / 2 + 0.038), y, 0.075, 0.16, h + 0.16, 0.12, "#bfaf96");
+      frame(f, u, y + side * (h / 2 + 0.02), 0.075, w, 0.12, 0.12, "#bfaf96");
+      frame(f, u + side * (w / 2 - 0.03), y, 0.128, 0.07, h, 0.09, sash);
+      frame(f, u, y + side * (h / 2 - 0.03), 0.128, w, 0.07, 0.09, sash);
+    }
     const [x, z] = f.pt(u, 0.18);
     glazing.push({ x, z, rot: f.rot, y, w: w - 0.07, h: h - 0.07, i: index++ });
     for (let k = 1; k < n; k++)
@@ -115,29 +111,46 @@ export function addTeachingThree(scene) {
     frame(f, u, y + h * 0.18, 0.207, w, 0.06, 0.06, sash);
     frame(f, u, y - h / 2 - 0.095, 0.17, w + 0.37, 0.115, 0.35, edge);
   }
+  function envelope(f, left, right, height) {
+    const pieces = f.cuts.reduce((parts, cut) => parts.flatMap((part) => subtractRect(part, cut)),
+      [[left, 0, right, 0.84], [left, 0.84, right, height]]);
+    for (const [a, low, b, top] of pieces)
+      frame(f, (a + b) / 2, (low + top) / 2, -0.25, b - a, top - low, 0.5,
+        top <= 0.84 ? "#afa18b" : stone);
+  }
   for (const [a, b, back, front, height] of shell) {
     const w = b - a,
       d = front - back,
       cx = (a + b) / 2,
       cz = (front + back) / 2,
       big = height > 15;
-    box(cx, height / 2, cz, w, height, d, stone);
     const faces = [
       facade(cx, front, 0, w),
       facade(cx, back, Math.PI, w),
       facade(b, cz, Math.PI / 2, d),
       facade(a, cz, -Math.PI / 2, d),
     ];
-    box(cx, 0.42, cz, w + 0.16, 0.84, d + 0.17, "#afa18b");
     box(cx, height - 0.4, cz, w + 0.6, 0.35, d + 0.61, edge);
     box(cx, height - 0.16, cz, w + 1.16, 0.19, d + 1.14, ochre);
     box(cx, height + 0.025, cz, w + 1.22, 0.17, d + 1.2, "#797c71");
     for (const [i, f] of faces.entries()) {
-      if (big && i >= 2) continue;
+      if (big && i >= 2) {
+        frame(f, 0, (height + 13.82) / 2, -0.25, d, height - 13.82, 0.50, stone);
+        continue;
+      }
+      if (big && i === 0) {
+        for (const { u, width, height, secondary } of threeSouthDoors) {
+          const top = 0.48 + height;
+          f.cuts.push([u - cx - width / 2, 0.47, u - cx + width / 2, top]);
+          if (secondary) {
+            for (const side of [-1, 1]) frame(f, u - cx + side * width / 2, (top + 0.48) / 2, 0.035,
+              0.16, height, 0.23, shade);
+            frame(f, u - cx, top, 0.03, width + 0.16, 0.17, 0.23, edge);
+          }
+        }
+      }
       const count = big ? 15 : i >= 2 ? 8 : 4,
         pitch = f.span / count;
-      for (const y of [0.88, 4.65, 8.57])
-        frame(f, 0, y, 0.067, f.span + 0.06, 0.094, 0.13, "#c9b99f");
       for (let j = 0; j < count; j++) {
         const u = (j + 0.5) * pitch - f.span / 2;
         if (
@@ -148,6 +161,8 @@ export function addTeachingThree(scene) {
           continue;
         for (const y of [2.6, 6.54, 10.43]) {
           if (big && i === 0 && Math.abs(u) < 10.4 && y < 8.0) continue;
+          if (big && i === 0 && y === 2.6 && threeSouthDoors.some((door) =>
+            door.secondary && Math.abs(u + cx - door.u) < (door.width + Math.min(3.1, pitch * 0.68)) / 2 + 0.30)) continue;
           window(f, u, y, Math.min(3.1, pitch * 0.68), big ? 2.06 : 2.18, 3);
         }
       }
@@ -186,6 +201,23 @@ export function addTeachingThree(scene) {
           } else window(f, u, 14.9, gap * 0.73, 1.72, 1);
         }
       }
+      for (const y of [0.88, 4.65, 8.57]) {
+        const spans = f.cuts.reduce((parts, cut) => parts.flatMap((part) => subtractRect(part, cut)),
+          [[-f.span / 2, y - 0.047, f.span / 2, y + 0.047]]);
+        for (const [l, low, r, top] of spans)
+          frame(f, (l + r) / 2, (low + top) / 2, 0.067, r - l, top - low, 0.13, "#c9b99f");
+      }
+      if (big && i === 0) {
+        for (const { u, secondary } of threeSouthDoors) if (!secondary) window(f, u - cx, 4.74, 2.79, 1.60, 2);
+      }
+      const joinsBody = !big && ((cx < 0 && i === 2) || (cx > 0 && i === 3));
+      if (joinsBody) {
+        const [, n, , south] = threeEnvelopes[0];
+        const componentA = i === 2 ? cz - south : n - cz;
+        const componentB = i === 2 ? cz - n : south - cz;
+        envelope(f, -f.span / 2, componentA, height);
+        envelope(f, componentB, f.span / 2, height);
+      } else envelope(f, -f.span / 2, f.span / 2, height);
     }
   }
   // 校方竣工照中六柱支承独立的翘角檐，额枋下可见成对的浅色短托。
@@ -211,14 +243,11 @@ export function addTeachingThree(scene) {
       box(u + side * (0.8 + reach) / 2, 6.31 + row * 0.14, -0.78, reach, 0.14, 1.04, edge);
     }
   }
-  for (const u of [-4.37, 0, 4.37]) {
-    box(u, 3.34, -6.025, 3.55, 5.53, 0.23, "#b7a186");
-    box(u, 3.32, -5.86, 3.03, 5.03, 0.19, "#534b3e");
-    box(u, 4.74, -5.74, 2.79, 1.67, 0.065, "#46534f");
+  for (const { u, width, height, secondary } of threeSouthDoors) {
+    if (secondary) continue;
     for (const side of [-1, 1]) {
-      box(u + side * 0.7, 2.11, -5.73, 1.32, 2.81, 0.08, "#695644");
-      box(u + side * 0.7, 2.33, -5.67, 1.05, 1.89, 0.04, "#53615b");
-      box(u + side * 0.17, 1.9, -5.6, 0.058, 0.42, 0.074, "#c1b39a");
+      box(u + side * width / 2, 0.48 + height / 2, threeSouthWall + 0.06, 0.23, height, 0.25, "#b7a186");
+      box(u + side * (width / 2 - 0.13), 1.89, threeSouthWall - 0.48, 0.10, 2.82, 0.90, "#695644");
     }
     box(u, 3.75, -5.69, 3.12, 0.19, 0.165, edge);
   }
@@ -294,6 +323,8 @@ export function addTeachingThree(scene) {
   geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geometry.computeVertexNormals();
-  group.add(new T.Mesh(geometry, new T.MeshLambertMaterial({ map: tex })));
+  group.add(new T.Mesh(geometry, new T.MeshLambertMaterial({ map: tex, transparent: true,
+    opacity: 0.44, depthWrite: false, side: T.DoubleSide })));
   batch.finish();
+  addTeachingThreeInterior(group);
 }
