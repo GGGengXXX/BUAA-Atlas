@@ -1,3 +1,4 @@
+import {serviceRooms,serviceBlocked,serviceStops} from "./dorm13-service-plan.ts";
 /** 贡献者提供的三层示意图和东厅照片。仅公共空间，尺寸、楼梯坡度及西厅为估算。
  * 与专属立面共用校园米坐标，三层起跨门洞连通，四至七层暂沿用三层布局，待现场核对。 */
 export type Point = [number, number];
@@ -7,14 +8,14 @@ export { H, levels, liftWall, liftDoors };
 export const halls = [416, 479];
 export const spines = [401, 495];
 // 从庭院向南进东厅，左手为东，梯门朝南，与朝北的寝室门相对。两台并列，候梯厅尺寸按现场示意图估算。
-export const liftPoint: Point = [484.8, liftWall + 3.2];
+export const liftPoint: Point = [484.8, 188.6];
 export function liftAt13(x: number, z: number, y: number) {
   const f = levels.findIndex((h) => Math.abs(h - y) < 0.15);
   return f >= 0 &&
     x >= 482 &&
     x <= 487.6 &&
     z >= liftWall + 0.18 &&
-    z <= liftWall + 3.4 &&
+    z <= liftPoint[1] + 0.2 &&
     flat(x, z, f)
     ? f + 1
     : 0;
@@ -39,7 +40,10 @@ export const rooms: Rect[][] = levels.map((_, f) => {
     if (f === 1) r.push([h - 3, h + 3, 187.8, 191]);
     if (f > 0) r.push([i ? 491 : x - 5, x + 5, 182.8, 185.1]);
   }
+  // 首层入口左侧一直敞开到井道边，地面、墙体与步行范围共用边界。
+  if (!f) r.push([482, 482.3, 181.6, liftWall]);
   r.push([482, 487.6, liftWall, 191], [487.6, 490.8, 188, 189.8]);
+  r.push(...serviceRooms);
   return r;
 });
 export const stairs = spines.flatMap((x) =>
@@ -62,10 +66,11 @@ export function flat(x: number, z: number, f: number) {
       (z < 183.2 && Math.abs(x - 416) < 3 && Math.abs(x - 416) > 1.27))
   )
     return false;
+  if(serviceBlocked(x,z))return false;
   return rooms[f]?.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
 }
 export function surface(x: number, z: number, y: number): number | null {
-  if (y < -0.45 || x < 392 || x > 506 || z < 165 || z > 194) return null;
+  if (y < -0.45 || x < 392 || x > 506 || z < 165 || z > 199) return null;
   if (
     x >= 486.66 &&
     x <= 487.72 &&
@@ -74,6 +79,7 @@ export function surface(x: number, z: number, y: number): number | null {
     Math.abs(z - 188.9) > 0.76
   )
     return null;
+  if (y < 0.55 && x >= 482 && x < 482.31 && z < 182.1) return null;
   if (cabinFloor(x, z, y)) return y;
   if (z >= liftWall && z < liftWall + 0.18 && x >= 482 && x <= 487.6)
     return null;
@@ -115,6 +121,7 @@ export function crosses(a: Point, b: Point, y: number) {
 type Node = [Point, number];
 const nodes: Node[] = [];
 for (const [f, y] of levels.entries()) {
+  for(const p of serviceStops)nodes.push([p,y]);
   for (const x of spines)
     for (const z of [177, 184, 191]) if (flat(x, z, f)) nodes.push([[x, z], y]);
   for (const x of liftDoors) nodes.push([[x, liftWall + 0.55], y]);

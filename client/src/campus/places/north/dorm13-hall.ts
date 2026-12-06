@@ -1,3 +1,5 @@
+import {serviceDetails} from "./dorm13-service.ts";
+import {serviceOrigins} from "./dorm13-service-plan.ts";
 import { cars, depth } from "./dorm13-lift.ts";
 import { landing, brushed, label } from "./dorm13-landing.ts";
 import * as T from "three";
@@ -165,8 +167,6 @@ export function buildDorm13() {
           ...liftDoors.flatMap((x) => [x - 0.78, x + 0.78]),
           441.45,
           456.15,
-          475.99,
-          482.01,
           413,
           419,
           ...stairs.flatMap((s) => [s.x - 0.86, s.x + 0.86]),
@@ -196,7 +196,9 @@ export function buildDorm13() {
           const u = side < 0 ? a : b,
             v = side < 0 ? c : d;
           if (
-            !has(u + side * 0.01, z) &&
+            !(side < 0
+              ? i > 1 && has((xs[i - 2] + a) / 2, z)
+              : i + 1 < xs.length && has((b + xs[i + 1]) / 2, z)) &&
             !(!f && Math.abs(u - 449) < 8 && z > 189.98 && z < 192)
           )
             box(u, y + 1.59, z, 0.09, 3.18, l, cream);
@@ -249,7 +251,7 @@ export function buildDorm13() {
     for (let x = 395; x < 505; x += 3.45) {
       if (f < 2 && x > 440.8 && x < 457) continue;
       box(x, y + 3.11, 191, 1.12, 0.035, 0.29, 0xfffbe0);
-      if (Math.abs(x - 479) > 4.8) door(x, y, 192.16, true);
+      if (Math.abs(x - 479) > 4.8 && !serviceOrigins.some(t=>Math.abs(x-t)<1.55 || (f===1 && x>t && x<t+3.25))) door(x, y, 192.16, true);
       if (
         !(x > 481.45 && x < 491.35) &&
         !halls.some((t) => Math.abs(x - t) < 3.55) &&
@@ -405,6 +407,7 @@ export function buildDorm13() {
     });
     group.add(mesh);
   }
+  serviceDetails(group,interior);
   batch(list, new T.BoxGeometry(), new T.MeshLambertMaterial());
   // 室内用顶点明暗模拟顶灯漫射，避免室外日照把背光墙染成深蓝。
   const tile = new T.BoxGeometry(),

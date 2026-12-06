@@ -250,3 +250,14 @@ test("东厅折返梯经半层平台往返，各层不能横穿扶手", () => {
     assert.ok(canWalkSegment(liftPoint, [488.4, 188.9], low));
   }
 });
+
+test("一楼进门左侧可直接斜走到两台梯前，无需绕向寝室走廊", () => {
+  const entrance = [479, 182.85];
+  for (const x of liftDoors) {
+    const landing = [x, liftWall + 2.5];
+    assert.ok(canWalkSegment(entrance, landing, 0));
+    assert.ok(canWalkSegment(landing, entrance, 0));
+  }
+  assert.ok(canWalkSegment([479, 184.4], [486, 184.4], 0));
+  assert.equal(inside13(482.6, liftWall - 0.4, 0), false);
+});

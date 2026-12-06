@@ -1,6 +1,6 @@
 export const H = 3.3;
 export const levels = Array.from({ length: 7 }, (_, f) => f * H);
-export const liftWall = 185.4;
+export const liftWall = 184.05;
 export const liftDoors = [483.42, 486.18];
 
 // 每台梯独立运行。开度同时驱动门扇、门口碰撞和进出提示。

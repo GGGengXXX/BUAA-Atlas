@@ -1,5 +1,5 @@
 import {cars,cabinAt,liftDoors,liftWall} from "../places/north/dorm13-lift.ts";
-import { inside13,H } from "../places/north/dorm13-plan.ts";
+import { inside13,H,liftPoint } from "../places/north/dorm13-plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";
@@ -450,7 +450,7 @@ export function startWalking({
     last = time;
     for(const [i,car] of cars.entries()){
       // 离开门槛后再关门，人在轿厢或门口时保持开启。
-      const nearby=Math.abs(floor-car.y)<.2 && Math.abs(x-liftDoors[i])<3.7 && z<liftWall+4.1;
+      const nearby=Math.abs(floor-car.y)<.2 && Math.abs(x-liftDoors[i])<3.7 && z<liftPoint[1]+.9;
       if(cabinAt(x,z,floor)===i)occupied[i]=true;
       if(car.phase==="open" && (!nearby || (occupied[i] && z>liftWall+.65))){
         occupied[i]=false;

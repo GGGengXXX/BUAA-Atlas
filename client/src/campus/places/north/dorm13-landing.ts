@@ -171,13 +171,23 @@ export function landing(
   box((edge + 487.6) / 2, y + 1.55, z + 0.08, 487.6 - edge, 3.1, 0.05, orange);
   box((edge + 487.6) / 2, y + 0.08, z + 0.112, 487.6 - edge, 0.14, 0.02, white);
   sign(center, 1.97, z + 0.12, 0.52, 0.52, "floor", String(f + 1));
-  box(487.54, y + 1.55, 186.7, 0.06, 3.1, 2.6, orange);
-  box(487.5, y + 0.08, 186.7, 0.025, 0.14, 2.6, white);
-  box(center, y + 3.09, 187.6, 5.6, 0.035, 4.4, 0x555452);
-  for (let j = 0; j < 44; j++)
+  const sideDepth = 188 - z;
+  box(487.54, y + 1.55, z + sideDepth / 2, 0.06, 3.1, sideDepth, orange);
+  box(487.5, y + 0.08, z + sideDepth / 2, 0.025, 0.14, sideDepth, white);
+  const ceilingDepth = 189.8 - z;
+  box(
+    center,
+    y + 3.09,
+    z + ceilingDepth / 2,
+    5.6,
+    0.035,
+    ceilingDepth,
+    0x555452,
+  );
+  for (let j = 0; j < Math.floor(ceilingDepth * 10); j++)
     box(center, y + 3.035, z + 0.05 + j * 0.1, 5.57, 0.08, 0.064, white);
   for (const x of liftDoors)
-    for (const d of [186.55, 188.55]) {
+    for (const d of [z + 1.15, 188.55]) {
       const light = new T.Mesh(
         new T.CylinderGeometry(0.075, 0.075, 0.025, 20),
         new T.MeshBasicMaterial({ color: 0xfffbed }),
