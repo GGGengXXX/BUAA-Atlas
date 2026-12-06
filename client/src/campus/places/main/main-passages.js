@@ -11,6 +11,7 @@ import {
 } from "./main-front-plan.js";
 import { podiumParts, northBridge } from "../newmain/podium.js";
 import { buildings, roads } from "../../data/geography.js";
+import { roadWidths } from "../../data/road-widths.ts";
 
 // Local east/south metres, elevation above the walking surface. OSM-derived
 // coordinates © OpenStreetMap contributors, ODbL 1.0 (see ../GEOGRAPHY.md).
@@ -244,7 +245,11 @@ export const campusWalkingRoads = roads
     }
     return { ...road, points };
   })
-  .concat(crossings, arcade);
+  .concat(crossings, arcade)
+  .map((road) => {
+    const widths = roadWidths[road.id];
+    return widths ? { ...road, ...widths } : road;
+  });
 
 // Keep overhead floors out of ground-level plans; use a dashed roof projection.
 const overheadIds = new Set(mainPassages.map((p) => p.buildingId));
