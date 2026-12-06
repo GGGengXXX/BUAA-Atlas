@@ -6,6 +6,7 @@
 | --- | --- |
 | Three.js | 本地分发的库保留上游 [MIT 许可证及版权声明](node_modules/three/LICENSE)。 |
 | 地图数据 | © OpenStreetMap contributors。建筑轮廓、道路、门点等 OSM 数据及其派生数据库依 ODbL 1.0 分发。详见[数据范围和来源](GEOGRAPHY.md)及 [OSM 署名要求](https://www.openstreetmap.org/copyright)。 |
+| 实时气象与空气质量 | [Open-Meteo](https://open-meteo.com/)（Forecast API 与 Air Quality API，依据 CC BY 4.0 许可提供）。按学院路（海淀）与沙河（昌平）校区经纬度在浏览器端实时请求北京气象数据以驱动校园天气布景，无 API Key 且支持离线回退。 |
 | 本地照片与立面贴图 | 原作者和许可因图片而异。复用时按[主照片索引](client/src/campus/data/references.js)、[补充照片索引](client/src/campus/data/additional-views.js)和[贴图加工说明](GEOGRAPHY.md)保留原作链接、作者、许可与修改说明。新主楼与博物馆的衍生贴图分别沿用 CC BY-SA 3.0 与 4.0。 |
 | 屋顶题字与校徽 | `client/public/art/main-roof-name.png` 从 rainoo 的东门照片取字并重新排列，沿用 CC BY 2.0。`client/public/art/foyer-seal.png` 来源于北航官网，标识权利归相应权利人，项目 MIT 许可不涵盖该图。详见[资料说明](GEOGRAPHY.md)。 |
 | 在线实景与参考网站 | [教学区实景索引](client/src/campus/data/teaching-photos.js)指向发布方照片；720 云全景使用原站播放器。HiBUAA 用作游览体验参考。这些原站资源的再分发取决于各自授权。 |
