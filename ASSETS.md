@@ -11,6 +11,8 @@
 | 在线实景与参考网站 | [教学区实景索引](client/src/campus/data/teaching-photos.js)指向发布方照片；720 云全景使用原站播放器。HiBUAA 用作游览体验参考。这些原站资源的再分发取决于各自授权。 |
 | 逐栋建筑对照 | [对照来源及机位](client/src/campus/data/building-comparisons.js)记录北航《漫校园》、校方或摄影者原图。`art-source/campus-comparison/references/720yun-*.jpg` 是为本地校核保留的 4:3 全景取景，原作者 360教育在线，来源为[北航《漫校园》／720 云](https://www.720yun.com/vr/b9ejzgwnvv6)。其中游泳馆 `15110338` 由公开播放器的画面投影为固定视角。截图权利归原权利人，参考图目录仅供本地查阅，未打包进发布站点。顶视影像由 [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) 按固定范围在线提供。模型取景由 Atlas 生成。 |
 
+学院路教学三号楼的建筑底模与图纸为 Atlas 原创建模，轮廓对位沿用 © OpenStreetMap contributors 的 ODbL 1.0 数据。北航考场图和修缮实拍用于核对室内布局与外观，原图由各发布方保有，交付文件仅含链接与重绘图。 [模型与资料来源](art-source/teaching-three/README.md) · [OpenStreetMap 署名与许可](https://www.openstreetmap.org/copyright)
+
 ## 提交新照片或资料
 
 只作校对时，可以直接提供公开原始链接、拍摄年份、站位和朝向。上传自己拍摄的照片供项目分发时，请写明原作者或署名方式、拍摄时间和具体许可（例如 CC BY 4.0）。使用他人素材请同时附原始授权依据。可识别的人脸、车牌或个人信息请先裁掉或打码。

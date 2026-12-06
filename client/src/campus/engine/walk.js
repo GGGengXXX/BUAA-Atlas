@@ -3,6 +3,7 @@ import { inside13,H } from "../places/north/dorm13-plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";
+import { threeLocation } from "../places/teaching/teaching-three/plan.ts";
 import { tdStationAt } from "../places/td-course.js";
 import { drawDormBasementPlan, northPlazaFloor } from "../places/north/north-plaza.js";
 import { walkingHeight } from "./walking-height.js";
@@ -667,7 +668,10 @@ export function startWalking({
       const shop = !campus && marketPlace(x, z, floor);
       const mainLevel = !campus && newMainConcourseFloorAtHeight(floor);
       const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
-      $("#walk-location").textContent = inConcourse
+      const teachingThree = !campus && threeLocation(x, z, floor);
+      $("#walk-location").textContent = teachingThree
+        ? `三号楼 · ${teachingThree.level ? `${teachingThree.level} 层 · ` : ""}${teachingThree.label}`
+        : inConcourse
         ? `新主楼 · ${mainLevel} 层连廊`
         : (!campus && (riding >= 0 || inside13(x, z, floor)))
           ? `学生13公寓 · ${Math.round(floor / H) + 1}F`
@@ -685,7 +689,7 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近";
-      document.querySelector("#walk-title").textContent = inConcourse ?
+      document.querySelector("#walk-title").textContent = teachingThree ? "三号楼" : inConcourse ?
         `新主楼 · ${mainLevel} 层连廊` : lastZone;
     }
     const live = Boolean(
