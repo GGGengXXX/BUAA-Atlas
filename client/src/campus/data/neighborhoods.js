@@ -32,7 +32,18 @@ import { zhixingDoorView, zhixingFloor, zhixingStreetView } from "../places/zhix
 const bakeryPoint = [565.4, 532.8];
 const [marketEntryX, marketEntryZ] = fiveNorthMarketEntrance.outside;
 
+function arborViews(x,z){
+  return [
+    {label:"正面看主路",point:[x,z+3.7],heading:0,pitch:.32},
+    {label:"向左看花廊",point:[x,z],heading:Math.PI/2,pitch:.34},
+    {label:"向右看花廊",point:[x,z],heading:-Math.PI/2,pitch:.34},
+  ];
+}
+const southArbor=arborViews(454.4,341),northArbor=arborViews(449.9,250);
 export const neighborhoodViews = [
+  {id:"garden-circle",name:"绿园 · 中央圆坪",category:"绿园",point:[453,315],heading:.05,pitch:.44,explicitCamera:"eye",detail:"沿南北主路走到雪松下，顺环形铺装绕过树池。景观尺度为估算。"},
+  {id:"garden-south-hut",name:"绿园 · 南花廊",aliases:"南亭 小亭子 藤架",category:"绿园",...southArbor[0],explicitCamera:"eye",detail:"白色方柱托着木格栅，路口可向左右穿行。位置和长度为估算。"},
+  {id:"garden-north-hut",name:"绿园 · 北花廊",aliases:"北亭 小亭子 藤架",category:"绿园",...northArbor[0],explicitCamera:"eye",detail:"沿主路向南可到中央圆坪。两处花廊暂按同一组实景照片绘制。"},
   {
     id: "741501052",
     name: "五号楼",
@@ -595,6 +606,8 @@ const washroom = fiveFacilities.find(({ id }) => id === "inner-wash");
 
 // Standing points use the same walkable surfaces as the in-scene controls.
 export const closeViews = {
+  "garden-south-hut":southArbor,
+  "garden-north-hut":northArbor,
   265006591: [
     { label: "校园东路 · 看知行楼前庭", point: [608.15, 447.7], heading: 1.46, pitch: 0.55 },
     { label: "前庭 · 看北楼蓝色竖窗和架空格栅", point: [592.1, 449.05],
