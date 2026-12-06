@@ -1,5 +1,5 @@
 import { areas, buildings, campusOutline, library, local, mirrorPyramids, rect, shaheBusStop, site, southGate, sportsCourtBounds, type Point } from "./data/campus.ts";
-import { libraryFurniture, libraryWalls } from "./library-plan.ts";
+import { boxAt, floorByHeight, libraryStairs, librarySupport } from "./library-plan.ts";
 
 const radius = 0.31;
 const grid = 3.2;
@@ -37,7 +37,6 @@ const shelterObstacles = [
 const obstacles = [
   ...buildings.filter(({ id }) => id !== library.id).map(({ points }) => points),
   ...areas.filter(({ kind }) => kind === "water" || kind === "construction").map(({ points }) => points),
-  ...[...libraryWalls, ...libraryFurniture].map((box) => rect(...box)),
   ...shelterObstacles,
   ...mirrorPyramids.map((u) => rect(u - 4, -17.3, u + 4, -10.7)),
   ...southGate.towers.flatMap(([u, , w]) => [
@@ -65,7 +64,7 @@ for (const ring of obstacles) {
     }
   }
 }
-export function isWalkable(p: Point) {
+function onCampusGround(p: Point) {
   if (!p.every(Number.isFinite) || !inside(p, campusOutline)) return false;
   if (campusEdges.some((edge) => edgeDistance(p, edge) < radius)) return false;
   const nearby = buckets.get(Math.floor(p[0] / cell) + "," + Math.floor(p[1] / cell));
@@ -73,26 +72,49 @@ export function isWalkable(p: Point) {
     inside(p, ring) || border.some((edge) => edgeDistance(p, edge) < radius));
 }
 const distance = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-export function canWalkSegment(from: Point, to: Point) {
-  const steps = Math.max(1, Math.ceil(distance(from, to) / 0.48));
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    if (!isWalkable([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t])) return false;
-  }
-  return true;
+const libraryEnvelope = rect(library.left-1,library.north-1,library.right+1,library.south+1);
+const libMinX=Math.min(...libraryEnvelope.map(p=>p[0])), libMaxX=Math.max(...libraryEnvelope.map(p=>p[0]));
+const libMinZ=Math.min(...libraryEnvelope.map(p=>p[1])), libMaxZ=Math.max(...libraryEnvelope.map(p=>p[1]));
+const outsideLibrary=(a:Point,b:Point)=>
+  Math.max(a[0],b[0])<libMinX || Math.min(a[0],b[0])>libMaxX ||
+  Math.max(a[1],b[1])<libMinZ || Math.min(a[1],b[1])>libMaxZ;
+function supportAt(p: Point, y: number) {
+  const height=librarySupport(...p, y);
+  return height===undefined ? (onCampusGround(p) ? 0 : null) : height;
+}
+export function isWalkable(p: Point, y = 0) {
+  return p.every(Number.isFinite) && supportAt(p,y)!==null;
 }
 
-export function slideMove(position: Point, dx: number, dz: number): Point {
+export function traceHeight(from: Point, to: Point, floor: number, levelOnly = false) {
+  if (![...from,...to,floor].every(Number.isFinite)) return null;
+  const outdoor=floor===0 && outsideLibrary(from,to);
+  const count=Math.max(1,Math.ceil(distance(from,to)/(outdoor?0.48:0.27)));
+  let height=floor;
+  for (let i=0;i<=count;i++) {
+    const t=i/count;
+    const p:Point=[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];
+    const next=outdoor ? (onCampusGround(p)?0:null):supportAt(p,height);
+    if (next===null || (levelOnly && Math.abs(floor-next)>0.018)) return null;
+    height=next;
+  }
+  return height;
+}
+export function canWalkSegment(from: Point, to: Point, y = 0) {
+  return traceHeight(from,to,y)!==null;
+}
+
+export function slideMove(position: Point, dx: number, dz: number, y = 0): Point {
   const end: Point = [position[0] + dx, position[1] + dz];
-  if (canWalkSegment(position, end)) return end;
-  // 按校区主轴分解，沿成排楼墙和水池边滑动。
+  if (canWalkSegment(position, end,y)) return end;
+  // 按校区主轴分解，沿成排楼墙、楼梯和水池边滑动。
   const [u, v] = local(position), [uEnd, vEnd] = local(end);
   const candidates = [site(uEnd, v), site(u, vEnd)].sort((a, b) => distance(b, position) - distance(a, position));
-  for (const p of candidates) if (canWalkSegment(position, p)) return p;
+  for (const p of candidates) if (canWalkSegment(position, p,y)) return p;
   let lo = 0, hi = 1;
   for (let i = 0; i < 6; i++) {
     const t = (lo + hi) / 2;
-    if (canWalkSegment(position, [position[0] + dx * t, position[1] + dz * t])) lo = t;
+    if (canWalkSegment(position, [position[0] + dx * t, position[1] + dz * t],y)) lo = t;
     else hi = t;
   }
   return [position[0] + dx * lo, position[1] + dz * lo];
@@ -129,28 +151,45 @@ class Queue {
   }
 }
 const key = (i: number, j: number) => i * 4096 + j;
-const world = ({ i, j }: { i: number; j: number }) => site(i * grid, j * grid);
-const cached = new Map<number, boolean>();
-function openCell(i: number, j: number) {
-  const cellId = key(i, j);
-  let open = cached.get(cellId);
-  if (open === undefined) {
-    open = isWalkable(world({ i, j }));
-    cached.set(cellId, open);
+const cached = new Map<string, Map<number, boolean>>();
+const libraryVicinity = [91, -10, 179, 118] as const;
+const closeToLibrary = (p:Point) => {
+  const [u,v]=local(p);
+  return u>libraryVicinity[0] && u<libraryVicinity[2] && v>libraryVicinity[1] && v<libraryVicinity[3];
+};
+
+function levelRoute(from: Point, to: Point, y:number): Point[] | null {
+  const clear = (a:Point,b:Point) => traceHeight(a,b,y,true)!==null;
+  if (clear(from,to)) return distance(from,to)<0.001 ? [from] : [from,to];
+  if (!clear(from,from) || !clear(to,to)) return null;
+  const size = y!==0 || (closeToLibrary(from) && closeToLibrary(to)) ? 1.25 : grid;
+  const world=({i,j}:{i:number;j:number})=>site(i*size,j*size);
+  const cacheId=y+":"+size;
+  const cellCache=cached.get(cacheId) ?? new Map<number,boolean>();
+  cached.set(cacheId,cellCache);
+  const openCell=(i:number,j:number)=>{
+    const id=key(i,j);
+    let result=cellCache.get(id);
+    if (result===undefined) {
+      const p=world({i,j});
+      const floor=supportAt(p,y);
+      result=floor!==null && Math.abs(y-floor)<=0.018;
+      cellCache.set(id,result);
+    }
+    return result;
+  };
+  function anchors(point: Point) {
+    const [u,v]=local(point);
+    const x=Math.round(u/size), z=Math.round(v/size);
+    const nodes=[];
+    for (let i=x-2;i<=x+2;i++) {
+      for (let j=z-2;j<=z+2;j++) {
+        const node={i,j};
+        if (openCell(i,j) && clear(point,world(node))) nodes.push(node);
+      }
+    }
+    return nodes;
   }
-  return open;
-}
-
-function anchors(point: Point) {
-  const [u, v] = local(point);
-  const i = Math.round(u / grid), j = Math.round(v / grid);
-  return [[0, 0], ...steps].map(([du, dv]) => ({ i: i + du!, j: j + dv! }))
-    .filter((p) => openCell(p.i, p.j) && canWalkSegment(point, world(p)));
-}
-
-export function routeBetween(from: Point, to: Point): Point[] | null {
-  if (canWalkSegment(from, to)) return distance(from, to) < 0.001 ? [from] : [from, to];
-  if (!isWalkable(from) || !isWalkable(to)) return null;
   const goal = new Set(anchors(to).map(({ i, j }) => key(i, j)));
   if (!goal.size) return null;
   const pending = new Queue();
@@ -170,7 +209,7 @@ export function routeBetween(from: Point, to: Point): Point[] | null {
       const smooth: Point[] = [from];
       for (let i = 0; i < chain.length - 1;) {
         let j = Math.min(i + 48, chain.length - 1);
-        while (j > i + 1 && !canWalkSegment(chain[i]!, chain[j]!)) j--;
+        while (j > i + 1 && !clear(chain[i]!, chain[j]!)) j--;
         smooth.push(chain[j]!);
         i = j;
       }
@@ -179,13 +218,80 @@ export function routeBetween(from: Point, to: Point): Point[] | null {
     const p = world(next);
     for (const [di, dj] of steps) {
       const i = next.i + di, j = next.j + dj, id = key(i, j);
-      const cost = next.cost + Math.hypot(di, dj) * grid;
+      const cost = next.cost + Math.hypot(di, dj) * size;
       if (cost >= (best.get(id) ?? Infinity) || !openCell(i, j)) continue;
       const q = world({ i, j });
-      if (!canWalkSegment(p, q)) continue;
+      if (!clear(p, q)) continue;
       best.set(id, cost);
       pending.push({ i, j, cost, rank: cost + distance(q, to), previous: next });
     }
   }
   return null;
+}
+
+// 角色在楼梯半途改选目的地时，先沿原楼梯接到某一层的前室。
+function leaveStair(point:Point, y:number, desired:number) {
+  const p=local(point);
+  for (const stair of libraryStairs) {
+    if (y<stair.lower.y-0.1 || y>stair.upper.y+0.1) continue;
+    const flightIndex=stair.flights.findIndex(({box,low,high})=>boxAt(p,box,0.04)&&y>=low-0.15&&y<=high+0.15);
+    const onLanding=stair.landing && Math.abs(y-stair.landing.y)<0.15 && boxAt(p,stair.landing.box,0.04);
+    if (flightIndex<0 && !onLanding) continue;
+    const up=desired>=y, path=stair.path.map(v=>site(...v));
+    const points=[point];
+    if (path.length===2) points.push(path[up?1:0]!);
+    else if (onLanding) {
+      points.push(...(up ? path.slice(3) : path.slice(0,3).reverse()));
+    } else if (flightIndex===0) points.push(...(up ? path.slice(1) : path.slice(0,1)));
+    else points.push(...(up ? path.slice(-1) : path.slice(0,-1).reverse()));
+    let height=y;
+    for (let i=1;i<points.length;i++) {
+      const next=traceHeight(points[i-1]!,points[i]!,height);
+      if (next===null) break;
+      height=next;
+    }
+    const expected=(up?stair.upper:stair.lower).y;
+    if (Math.abs(expected-height)<0.12) return { points, y:expected };
+  }
+  return null;
+}
+
+export function routeBetween(from: Point, to: Point, yFrom = 0, yTo = 0): Point[] | null {
+  const dest=floorByHeight(yTo);
+  let floor=floorByHeight(yFrom), at=from;
+  const chain:Point[]=[from];
+  if (Math.abs(yFrom-floor.y)>0.018) {
+    const exit=leaveStair(from,yFrom,dest.y);
+    if (!exit) return null;
+    chain.push(...exit.points.slice(1));
+    at=chain.at(-1)!;
+    floor=floorByHeight(exit.y);
+  }
+  while (floor!==dest) {
+    const up=floor.y<dest.y;
+    const candidates=libraryStairs.filter(stair=>(up?stair.lower:stair.upper)===floor)
+      .map(stair=>{
+        const path=stair.path.map(p=>site(...p));
+        if (!up) path.reverse();
+        return {next:up?stair.upper:stair.lower,path};
+      });
+    const cost=(path:Point[])=>distance(at,path[0]!)+distance(to,path.at(-1)!)*0.45;
+    candidates.sort((a,b)=>cost(a.path)-cost(b.path));
+    let found=false;
+    for (const {next,path} of candidates) {
+      const approach=levelRoute(at,path[0]!,floor.y);
+      if (!approach) continue;
+      let height:number|null=floor.y;
+      for (let i=1;i<path.length && height!==null;i++) height=traceHeight(path[i-1]!,path[i]!,height);
+      if (height===null || Math.abs(height-next.y)>0.08) continue;
+      chain.push(...approach.slice(1),...path.slice(1));
+      floor=next;
+      at=path.at(-1)!;
+      found=true;
+      break;
+    }
+    if (!found) return null;
+  }
+  const finish=levelRoute(at,to,dest.y);
+  return finish ? [...chain,...finish.slice(1)] : null;
 }

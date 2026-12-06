@@ -2,6 +2,7 @@ import * as T from "three";
 import { areas, bounds, buildings, campusOutline, east, local, mirror, points, roads, shaheBusStop, site, south, track,
   type Area, type Point, type Road } from "./data/campus.ts";
 import { edgeDistance, inside, isWalkable } from "./navigation.ts";
+import { libraryFloors } from "./library-plan.ts";
 
 const pad = 120;
 export const extent = { x: -pad, y: -pad, w: bounds.width + 2 * pad, h: bounds.height + 2 * pad };
@@ -211,8 +212,27 @@ export function makeGround() {
 }
 
 export function groundGeometry() {
-  return new T.PlaneGeometry(extent.w, extent.h).rotateX(-Math.PI / 2)
-    .translate(extent.x + extent.w / 2, 0, extent.y + extent.h / 2);
+  const {x,y,w,h}=extent;
+  const shape=new T.Shape();
+  shape.moveTo(x,-y);
+  shape.lineTo(x,-y-h);
+  shape.lineTo(x+w,-y-h);
+  shape.lineTo(x+w,-y);
+  shape.closePath();
+  for (const {ring} of libraryFloors[2].holes) {
+    const hole=new T.Path();
+    ring.forEach(([u,v],i)=>{
+      const [px,pz]=site(u,v);
+      if (i) hole.lineTo(px,-pz);
+      else hole.moveTo(px,-pz);
+    });
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  const geometry=new T.ShapeGeometry(shape).rotateX(-Math.PI/2).translate(0,-0.035,0);
+  const {position,uv}=geometry.attributes;
+  for (let i=0;i<position.count;i++) uv.setXY(i,(position.getX(i)-x)/w,1-(position.getZ(i)-y)/h);
+  return geometry;
 }
 
 export function makeTrees(): [number, number, number, number][] {
