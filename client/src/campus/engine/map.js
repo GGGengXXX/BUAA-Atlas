@@ -8,6 +8,8 @@ import { extent as defaultExtent, makeGround as defaultGround, makeTrees as defa
 import { makeModel } from "./model.js";
 import { createRemotePlayers } from "./remote-players.js";
 import { session } from "../../net/session.ts";
+import { createBeijingWeatherController } from "../../weather/beijing.ts";
+import { mountWeatherPicker } from "../../weather/hud.ts";
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const halfPi = Math.PI / 2,
@@ -87,6 +89,14 @@ export function startMap({
   });
   const solo = model && !campus ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
   transportPicker = mountTransportPicker(area, canvas, walker.setTransport);
+  const weatherController = createBeijingWeatherController(campus ? "shahe" : "xueyuan");
+  let firstWeatherSync = true;
+  weatherController.subscribe((weatherState) => {
+    model?.setWeather(weatherState, firstWeatherSync);
+    firstWeatherSync = false;
+    schedule();
+  });
+  const weatherPicker = mountWeatherPicker(area, canvas, weatherController);
   const flightHud = document.querySelector("#flight-hud");
   const flightHorizon = document.querySelector("#flight-horizon");
   const flightAlt = document.querySelector("#flight-alt");
@@ -250,7 +260,7 @@ export function startMap({
       onWalkPosition?.(state);
       const othersMoving = remotes?.update(time, session().others("campus"));
       const ballMoving = solo?.update(state, time);
-      model.renderWalk(state, width, height, v.trees);
+      const weatherLive = model.renderWalk(state, width, height, v.trees);
       document.querySelector("#coords").textContent =
         (
           projection.originLat -
@@ -262,11 +272,10 @@ export function startMap({
           state.x / projection.metersPerDegreeLon
         ).toFixed(5) +
         "° E";
-      if (state.live || othersMoving || ballMoving) schedule();
+      if (state.live || othersMoving || ballMoving || weatherLive) schedule();
       return;
     }
-    if (mode === "model") model.render(v, width, height);
-    else drawFlat();
+    const overviewLive = mode === "model" ? model.render(v, width, height) : (drawFlat(), false);
     const occupied = [],
       reserve = (el) => {
         const a = el.getBoundingClientRect(),
@@ -340,7 +349,7 @@ export function startMap({
       "° N  /  " +
       (projection.originLon + v.x / projection.metersPerDegreeLon).toFixed(5) +
       "° E";
-    if (motion) schedule();
+    if (motion || overviewLive) schedule();
   }
   function limit() {
     v.x = clamp(v.x, -15, bounds.width + 15);
@@ -390,6 +399,7 @@ export function startMap({
       if (mode === "walk") {
         solo?.hide();
         transportPicker.close();
+        weatherPicker.close();
         if (flightHud) flightHud.hidden = true;
         const [x, y] = walker.overview();
         v.x = x;
@@ -645,6 +655,15 @@ export function startMap({
     get debug() {
       return model?.debug;
     },
+    weather: {
+      get state() {
+        return weatherController.state;
+      },
+      setMode: (next) => weatherController.setMode(next),
+      setTimeMode: (next) => weatherController.setTimeMode(next),
+      refresh: () => weatherController.refresh(),
+      snapshot: () => model?.weatherSnapshot?.() ?? null,
+    },
     setMode,
     fit,
     stopWalking: walker.stop,
@@ -660,6 +679,7 @@ export function startMap({
       if (!visible) {
         solo?.hide();
         transportPicker.close();
+        weatherPicker.close();
         walker.stop();
         motion = null;
       } else schedule();

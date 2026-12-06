@@ -1,3 +1,5 @@
+import {gardenBarriers,gardenRoads} from "../places/garden-axis-plan.ts";
+import {shopWalls} from "../places/drinks.js";
 import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
 import { dorm13, wings } from "../places/north/dorm13.ts";
@@ -120,6 +122,7 @@ function applies(barrier, layer, floor) {
 // The upper bridge has no ground collision. The validated ground-level podium
 // parts remove its northern opening, the seven towers and their inner courtyard.
 const barriers = [
+  ...gardenBarriers,
   ...buildings
     .filter(
       (b) =>
@@ -142,6 +145,7 @@ const barriers = [
   ...tdFenceBarriers,
   ...tdEquipmentBarriers,
   ...courtFenceObstacles,
+  ...shopWalls,
   rackObstacle,
   ...newMainObstaclePoints.map((points) => ({ points })),
   ...mainObstacleDetails,
@@ -490,7 +494,7 @@ function getNetwork() {
     if (shared) originalNodes.set(key, id);
     return id;
   }
-  for (const road of [...roads, ...tdCourseRoads, ...courtPassageRoads]) {
+  for (const road of [...roads,...gardenRoads, ...tdCourseRoads, ...courtPassageRoads]) {
     for (let j = 1; j < road.points.length; j++) {
       const a = road.points[j - 1],
         b = road.points[j];

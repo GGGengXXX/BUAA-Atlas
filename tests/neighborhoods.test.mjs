@@ -20,7 +20,7 @@ import { buildings } from "../client/src/campus/data/geography.js";
 import { mappedDoors } from "../client/src/campus/data/entrances.js";
 import { buildingView } from "../client/src/campus/engine/building-entry.js";
 import { neighborhoodViews, neighborhoodMapViews, closeViews } from "../client/src/campus/data/neighborhoods.js";
-import { northPlazaFloor, northPlazaViews } from "../client/src/campus/places/north/north-plaza.js";
+import { gardenStairs, northPlazaFloor, northPlazaViews } from "../client/src/campus/places/north/north-plaza.js";
 import {
   canWalkSegment,
   isWalkable,
@@ -430,4 +430,15 @@ test("Zhixing's terraced forecourt connects to the street without crossing plant
   assert.equal(isWalkable([598.65, 428], 0.48), false);
   assert.equal(isWalkable([596.35, 417.4]), false);
   assert.equal(isWalkable([572, 427]), false);
+});
+
+test("下沉花园四角折返梯可双向寻路，不能横穿中墙",()=>{
+  assert.equal(gardenStairs.length,4);
+  for(const {path} of gardenStairs){
+    const top={id:"上口",point:path[0]},bottom={id:"环廊",point:path.at(-1),floor:-3.85};
+    assert.ok(routeBetween(top.point,bottom.point,0,bottom.floor)?.length>=5);
+    walkRoute(top,bottom);
+    walkRoute(bottom,top);
+    assert.equal(canWalkSegment(path[2],path[6],-1.925),false);
+  }
 });
