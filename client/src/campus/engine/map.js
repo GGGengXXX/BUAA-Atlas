@@ -2,6 +2,7 @@ import { startSoloBasketball } from "../../basketball/solo-play.js";
 import { planBuildings as defaultPlanBuildings, markOverhead as defaultMarkOverhead } from "../places/main/main-passages.js";
 import { neighborhoodMapViews } from "../data/neighborhoods.js";
 import { startWalking } from "./walk.js";
+import { setupTDPanel } from "../ui/td-panel.js";
 import { mountTransportPicker } from "./transport-picker.js";
 import { bounds as defaultBounds, buildings as defaultBuildings, stops as defaultStops, projection as defaultProjection } from "../data/geography.js";
 import { extent as defaultExtent, makeGround as defaultGround, makeTrees as defaultTrees, pathFor, inside } from "./terrain.js";
@@ -79,6 +80,7 @@ export function startMap({
   let transportPicker;
   const walker = startWalking({
     campus,
+    tdPanel: campus ? null : setupTDPanel(),
     schedule,
     onArrival,
     notify,

@@ -115,7 +115,7 @@ export const neighborhoodViews = [
     camera: "eye",
     heading: tdCourse.entranceHeading,
     pitch: 0.3,
-    detail: "从蓝色拱棚下入场，沿红色场地东侧的小道向南，依次经过十项器械。",
+    detail: "从北口按 F 开始六关挑战，也可沿东侧步道参观十项器械。",
     source: "https://www.thepaper.cn/newsDetail_forward_9650942",
   },
   {
