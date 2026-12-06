@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["shared/src", "server/src", "client/src/basketball", "client/src/core", "client/src/net", "client/src/interiors", "client/vite.config.ts"]
+  "include": ["shared/src", "server/src", "client/src/basketball", "client/src/core", "client/src/net", "client/src/interiors", "client/src/shahe", "client/src/weather", "client/src/avatar/ego-rig.ts", "client/src/campus/engine/flight.ts", "client/vite.config.ts"]
 }

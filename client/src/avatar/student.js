@@ -21,6 +21,8 @@ const ridePostures = {
     feet: [-0.19, 0.156], kickEvery: 3.6, shadow: 2.2 },
   skateboard: { hips: 0.54, lean: -0.12, arm: 0.24, hand: 0.13, spread: 0.53,
     feet: [-0.175, 0.195], kickEvery: 3.0, yaw: -0.82, shadow: 1.85 },
+  plane: { hips: 0.56, lean: -0.05, arm: 0.96, hand: 0.28, spread: -0.06,
+    seatZ: -0.26, shadow: 5.4, shadowX: 5.8 },
 };
 
 function kickPose(distance, every, weight) {
@@ -420,11 +422,15 @@ export function createStudent() {
     const sleep = rest.kind === "sleep";
     group.position.set(rest.point[0], floor + (sleep ? rest.height + 0.18 : 0), rest.point[1]);
     group.rotation.y = rest.yaw;
+    rider.position.set(0, 0, 0);
     rider.rotation.set(sleep ? Math.PI / 2 : 0, 0, 0);
+    body.visible = true;
+    shadow.material.opacity = 1;
+    shadow.scale.set(1, 1, 1);
     for (const { group } of vehicles.values()) group.visible = false;
 
     const hips = rest.height + 0.024;
-    body.position.y = sleep ? 0 : hips - hipHeight;
+    body.position.set(0, sleep ? 0 : hips - hipHeight, 0);
     for (const [i, joints] of legs.entries()) {
       const { leg, shin, foot, target } = joints;
       leg.position.x = (i ? 1 : -1) * 2.5 * pixel;
@@ -454,20 +460,29 @@ export function createStudent() {
     group,
     pose(state, floor, floorAt) {
       const rest = state.rest;
-      bag.visible = shadow.visible = silhouetteMaterial.visible = !rest;
       if (rest) {
+        bag.visible = shadow.visible = silhouetteMaterial.visible = false;
         restPose(rest, floor);
         return;
       }
-      rider.rotation.x = 0;
       head.position.z = 0;
       const { x, z, avatarYaw, phase, motion, stride, clock,
         jumpHeight = 0, jumpProgress = null, landing = 0,
-        rideMode, rideBlend = 0, rideDistance = 0, rideLean = 0 } = state;
-      group.position.set(x, floor, z);
-      group.rotation.y = avatarYaw;
+        rideMode, rideBlend = 0, rideDistance = 0, rideLean = 0,
+        flight = null, cockpitView = false, tdPose = null } = state;
       const posture = ridePostures[rideMode];
       const mounted = posture ? smoothstep(rideBlend, 0, 1) : 0;
+      const inPlane = rideMode === "plane" && mounted > 0.5;
+      const activeFlight = rideMode === "plane" ? flight : null;
+      const flightHeight = activeFlight ? Math.max(0, activeFlight.altitude - floor) : 0;
+      bag.visible = !inPlane;
+      shadow.visible = true;
+      silhouetteMaterial.visible = !inPlane;
+      body.visible = !(cockpitView && inPlane);
+      group.position.set(x, floor, z);
+      group.rotation.y = avatarYaw;
+      rider.position.set(0, flightHeight, 0);
+      rider.rotation.order = "XYZ";
       const vehicle = vehicles.get(rideMode);
       for (const candidate of vehicles.values())
         candidate.group.visible = mounted > 0 && candidate === vehicle;
@@ -479,9 +494,18 @@ export function createStudent() {
         // The side-by-side wheels stay level while the rider shifts weight.
         if (rideMode === "balance") vehicle.group.rotation.z = -bank;
         crankAngle = vehicle.roll(rideDistance);
+        vehicle.animate?.(activeFlight);
       }
-      rider.rotation.z = bank;
-      shadow.scale.y = lerp(1, posture?.shadow ?? 1, mounted);
+      // Combine group.rotation.y (yaw) with rider XYZ (pitch, 0, roll) -> YXZ intrinsic flight attitude.
+      rider.rotation.x = activeFlight ? activeFlight.pitch * mounted : 0;
+      rider.rotation.z = activeFlight ? activeFlight.roll * mounted : bank;
+      const altScale = 1 + Math.min(flightHeight, 40) * 0.015;
+      shadow.scale.set(
+        lerp(1, posture?.shadowX ?? 1, mounted) * altScale,
+        lerp(1, posture?.shadow ?? 1, mounted) * altScale,
+        1,
+      );
+      shadow.material.opacity = flightHeight > 0 ? clamp(1 - flightHeight / 55, 0.16, 1) : 1;
       const cycle = phase * Math.PI * 2,
         weight = Math.min(1, motion),
         run = Math.max(0, motion - 1),
@@ -491,11 +515,17 @@ export function createStudent() {
       const jumpBlend = air ? smoothstep(jumpProgress, 0, 0.17) : smoothstep(landing, 0, 1);
       const tuck = air ? Math.sin(Math.PI * jumpProgress) : 0;
       const impact = Math.sin(Math.PI * landing);
+      const vault = tdPose?.motion === "vault" ? Math.sin(Math.PI * tdPose.progress) : 0;
+      const hop = tdPose?.motion === "step" ? Math.sin(Math.PI * tdPose.progress) : 0;
+      const climb = tdPose?.motion === "climb";
+      const support = tdPose?.motion === "support";
+      const reach = tdPose ? Math.sin(tdPose.rhythm * Math.PI * 2) : 0;
       const lead = phase < 0.5 ? -1 : 1;
       const yawCos = Math.cos(avatarYaw), yawSin = Math.sin(avatarYaw);
       let hips = hipHeight + weight * (-0.038 - 0.027 * Math.cos(cycle * 2) + 0.042 * run);
       hips = lerp(hips, hipHeight - 0.022 * tuck, jumpBlend) - 0.075 * impact;
       if (mounted) hips = lerp(hips, posture.hips, mounted);
+      hips -= vault * 0.11 + hop * 0.064 + (climb ? 0.055 : 0);
       const kick = posture?.kickEvery ? kickPose(rideDistance, posture.kickEvery, weight) : null;
       const swivel = (posture?.yaw ?? 0) * mounted;
       for (let i = 0; i < legs.length; i++) {
@@ -507,8 +537,16 @@ export function createStudent() {
           target.ankleY = lerp(target.ankleY, ankleHeight + tuck * (0.095 + 0.032 * side), jumpBlend);
           target.pitch = lerp(target.pitch, -tuck * 0.14, jumpBlend);
         }
-        leg.position.x = (i ? 1 : -1) * 2.5 * pixel;
-        if (mounted < 1 && !air && (weight || landing) && floorAt) {
+        const side = i ? 1 : -1;
+        leg.position.x = side * 2.5 * pixel;
+        if (vault || hop || climb || support) {
+          target.ankleY = ankleHeight + 0.12 * vault + 0.095 * hop +
+            (climb ? Math.max(0, side * reach) * 0.16 : 0);
+          target.ankleZ = side * (0.13 * vault + 0.095 * hop) -
+            (climb ? 0.065 + Math.max(0, side * reach) * 0.12 : 0) + (support ? 0.085 : 0);
+          target.pitch = -0.2 * vault;
+        }
+        if (!tdPose && mounted < 1 && !air && (weight || landing) && floorAt) {
           const footX = x + leg.position.x * yawCos + target.z * yawSin;
           const footZ = z - leg.position.x * yawSin + target.z * yawCos;
           const rise = floorAt(footX, footZ, floor) - floor;
@@ -526,6 +564,9 @@ export function createStudent() {
               z = lerp(z, lerp(-0.045, 0.31, kick.push), kick.amount);
               leg.position.x += 0.13 * kick.amount * mounted;
             }
+          } else if (rideMode === "plane") {
+            y = 0.50;
+            z = -0.34;
           } else {
             const pedal = (i ? 1 : -1) * bicycleCrank.radius;
             y = rideMode === "ebike" ? 0.481 : bicycleCrank.y + pedal * Math.cos(crankAngle) + 0.012;
@@ -540,20 +581,27 @@ export function createStudent() {
         const availableRise = Math.sqrt(Math.max(0, legLength ** 2 - target.ankleZ ** 2));
         hips = Math.min(hips, target.ankleY + availableRise);
       }
-      body.position.y = hips - hipHeight + jumpHeight;
+      body.position.set(0, hips - hipHeight + jumpHeight, (posture?.seatZ ?? 0) * mounted);
       for (const leg of legs) bendLeg(leg, hips);
 
       const forwardLean = -0.045 * weight - 0.13 * run - 0.12 * tuck - 0.21 * impact;
       const pushing = (kick?.amount ?? 0) * mounted;
       coat.rotation.x = lerp(forwardLean, posture?.lean ?? 0, mounted) - pushing * 0.10;
+      coat.rotation.x -= 0.37 * vault + (climb ? 0.16 : support ? 0.12 : 0);
       coat.rotation.y = twist * (0.075 + 0.035 * run) * (1 - jumpBlend) * (1 - mounted) + swivel;
       coat.rotation.z = sway * (0.037 - 0.015 * run) * (1 - jumpBlend) * (1 - mounted) + pushing * 0.08;
+      coat.rotation.z += 0.15 * vault + 0.11 * hop * (tdPose?.side ?? 0) + (support ? 0.045 * reach : 0);
       head.rotation.z = -coat.rotation.z * 0.8 - 0.026;
       head.rotation.x = -coat.rotation.x * 0.75;
       head.rotation.y = -coat.rotation.y * 0.78;
       bag.rotation.x = 0.045 * Math.sin(cycle * 2 - 0.55) * weight * (1 - mounted);
       const scarfSway = Math.sin(cycle - 0.8) * 0.07 * weight * (1 - mounted);
-      scarf.rotation.x = -0.17 - 0.10 * weight - 0.15 * run + scarfSway;
+      const propWind = activeFlight?.airborne
+        ? 0.62 + Math.sin(clock * 22) * 0.16
+        : activeFlight
+          ? 0.14 + Math.sin(clock * 11) * 0.04
+          : 0;
+      scarf.rotation.x = -0.17 - 0.10 * weight - 0.15 * run + scarfSway - propWind * mounted;
       const blink = clock % 4.5;
       eyes.scale.y =
         blink > 3.8 && blink < 3.99
@@ -569,6 +617,14 @@ export function createStudent() {
         arm.rotation.z = (i ? 1 : -1) * lerp(0.08 + weight * 0.027 + 0.19 * tuck, posture?.spread ?? 0, mounted);
         const handSwing = 0.11 + 0.06 * weight + 0.59 * run + 0.10 * swing + 0.35 * tuck;
         hand.rotation.x = lerp(handSwing, posture?.hand ?? 0, mounted);
+        if (climb || support) {
+          arm.rotation.x = (climb ? 2.1 : 1.1) + (i ? 1 : -1) * reach * (climb ? 0.42 : 0.16);
+          arm.rotation.z = (i ? 1 : -1) * (climb ? 0.19 : 0.28);
+          hand.rotation.x = climb ? 0.18 : 0.32;
+        } else {
+          arm.rotation.x += (i ? 0.76 : 1.44) * vault + 0.27 * hop;
+          arm.rotation.z += (i ? 1 : -1) * (0.33 * vault + 0.56 * hop);
+        }
       }
       if (!mounted && state.basketballPose)
         poseBasketball(state.basketballPose, group, body, coat, arms, legs);

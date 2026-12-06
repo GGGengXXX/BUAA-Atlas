@@ -1,0 +1,96 @@
+{
+  "buildingId": "265003803",
+  "name": "北航学院路 · 教学三号楼",
+  "revision": "01",
+  "verified": false,
+  "units": "m",
+  "coordinates": {
+    "order": "u, v, y",
+    "u": "沿建筑向东",
+    "v": "沿建筑向南",
+    "y": "从室外基准向上",
+    "atlasAnchorXZ": [942.73, 173.05],
+    "atlasYawDegrees": 2.183950227676308,
+    "blenderOrder": "u, -v, y",
+    "gltfOrder": "u, y, v"
+  },
+  "confirmed": {
+    "aboveGroundFloors": 4,
+    "wingFloors": 3,
+    "buildingHeight": 17.1,
+    "yearBuilt": 1954,
+    "renovationYear": 2020,
+    "structuralSystemAsReportedByFacilities": "混合结构"
+  },
+  "sources": {
+    "plan12": "https://yzb.buaa.edu.cn/2021beihangkaodianjiaoshishiyitu.pdf#page=9",
+    "plan34": "https://yzb.buaa.edu.cn/2021beihangkaodianjiaoshishiyitu.pdf#page=10",
+    "completion": "https://zwb.buaa.edu.cn/info/1098/2683.htm",
+    "completionPhotos": "https://m.thepaper.cn/newsDetail_forward_9685220",
+    "archive": "https://xyh.buaa.edu.cn/__local/E/31/0D/B53356BBB65A8A8AD02D8AE3AA4_900191D9_106C147.pdf#page=35",
+    "footprint": "https://www.openstreetmap.org/way/265003803",
+    "atlasGeometry": "../../client/src/campus/places/teaching/teaching-three.js"
+  },
+  "dimensionsNote": "总高与层数有校方出处。平面轮廓、门廊按 Atlas 现有模型对位。完成面、净宽、洞口、墙板厚及所有梯段尺寸均为建模估算。",
+  "envelope": {
+    "body": [-37.88, -29.50, 38.10, -6.10],
+    "westWing": [-56.80, -37.50, -37.88, 2.26],
+    "eastWing": [38.10, -36.70, 56.53, 2.62],
+    "centralRoofDeck": 16.68,
+    "wingRoofDeck": 13.38,
+    "wingRoofTop": 13.82
+  },
+  "portico": {
+    "platform": [-11.70, -6.10, 11.70, 1.10],
+    "stepsReach": 2.06,
+    "roof": [-11.90, -6.82, 11.90, 1.12],
+    "roofUnderside": 6.94,
+    "roofCenterTop": 7.51,
+    "roofTop": 7.80,
+    "columnU": [-10.20, -6.52, -2.19, 2.19, 6.52, 10.20],
+    "columnV": -0.91,
+    "southWallV": -6.10,
+    "doorU": [-4.37, 0, 4.37]
+  },
+  "mainCorridorV": [-19.35, -16.25],
+  "northBandU": [-37.88, -29.00, -20.15, -11.05, -4.50, 6.30, 17.05, 27.95, 38.10],
+  "northBand": ["西楼梯", "卫生间", "图未说明", "电梯厅", "中楼梯", "图未说明", "卫生间", "东楼梯"],
+  "stairs": [
+    {"id": "west", "name": "西楼梯", "void": [-36.95, -26.40, -29.38, -19.35]},
+    {"id": "central", "name": "中楼梯", "void": [-4.15, -26.40, 5.95, -19.35]},
+    {"id": "east", "name": "东楼梯", "void": [28.40, -26.40, 36.78, -19.35]}
+  ],
+  "stairFlight": {"stepsPerFlight": 12, "run": 4.08, "centerFlightWidth": 3.70, "wingFlightWidth": 2.65},
+  "liftPlaceholder": [-9.55, -27.60, -6.64, -24.50],
+  "slabThickness": 0.26,
+  "wallSketchThickness": {"exterior": 0.50, "interior": 0.20},
+  "sectionU": 0.90,
+  "floors": [
+    {
+      "id": "F1", "number": 1, "finishedY": 0.48, "sourcePage": 9,
+      "southBand": [
+        [-37.88, -30.60, "西门斗", "vestibule"], [-30.60, -20.25, "103"], [-20.25, -11.00, "102"], [-11.00, -6.20, "101"],
+        [-6.20, 6.20, "南门厅", "hall"], [6.20, 14.32, "131"], [14.32, 22.42, "130"], [22.42, 30.82, "129"], [30.82, 38.10, "东门斗", "vestibule"]
+      ],
+      "wingGrids": [
+        {"outer": [-56.80, -50.50], "branch": [-50.50, -47.80], "inner": [-47.80, -37.88], "northOuter": ["112", "111", "", ""], "northInner": ["113", "114"], "southOuter": ["", "107", "106"], "southInner": ["104", "105"]},
+        {"outer": [50.10, 56.53], "branch": [47.50, 50.10], "inner": [38.10, 47.50], "northOuter": ["", "", "123"], "northInner": ["120", "119"], "southOuter": ["124", "125", "126"], "southInner": ["128", "127"]}
+      ]
+    },
+    {
+      "id": "F2", "number": 2, "finishedY": 4.42, "sourcePage": 9,
+      "hallVoid": [-10.10, -16.25, 12.90, -6.60],
+      "southBand": [[-37.88, -26.55, "203"], [-26.55, -17.10, "202"], [-17.10, -10.10, "201"], [-10.10, 12.90, "门厅上空", "void"], [12.90, 25.35, "215"], [25.35, 38.10, "214"]],
+      "wingRooms": [["205", "204"], ["211", "213"]]
+    },
+    {
+      "id": "F3", "number": 3, "finishedY": 8.31, "sourcePage": 10,
+      "southBand": [[-37.88, -28.22, "302"], [-28.22, -7.85, "301"], [-7.85, 5.70, "314"], [5.70, 28.20, "313"], [28.20, 38.10, "312"]],
+      "wingRooms": [["304", "303"], ["310", "311"]]
+    },
+    {
+      "id": "F4", "number": 4, "finishedY": 12.24, "sourcePage": 10,
+      "southBand": [[-37.88, -19.25, "402"], [-19.25, -1.0, "401"], [-1.0, 8.95, "410"], [8.95, 25.02, "409"], [25.02, 38.10, "408"]]
+    }
+  ]
+}

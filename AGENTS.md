@@ -4,7 +4,7 @@
 
 ## 项目一句话
 
-北航学院路校区的三维漫游（Three.js r160）。npm workspaces 单仓库：`client/`（Vite 前端）、`server/`（Node 静态托管 + `/ws` 联机）、`shared/`（前后端共用的协议）。室内与校园在**同一个三维空间**：人从门直接走进楼里，室外能透过窗户看到室内。
+北航学院路与沙河校区的三维漫游（Three.js r160）。npm workspaces 单仓库：`client/`（Vite 前端）、`server/`（Node 静态托管 + `/ws` 联机）、`shared/`（前后端共用的协议）。室内与校园在**同一个三维空间**：人从门直接走进楼里，室外能透过窗户看到室内。
 
 ## 命令（在仓库根目录执行，Node.js ≥ 24）
 
@@ -27,6 +27,7 @@ npm run check          # typecheck + test + build，提交前必须通过
 | 路径 | 内容 | 改动注意 |
 | --- | --- | --- |
 | `client/src/main.js` | 入口、界面、`#walk=` / `#interior=` 深链接 | |
+| `client/src/shahe/` | 沙河底图、校区场景、地标和步行碰撞 | 使用独立的沙河米制坐标，建筑和道路的来源见 GEOGRAPHY.md |
 | `client/src/campus/data/` | 地理数据（`geography.js` 由 OSM 生成）、门 `entrances.js`、照片来源 | 改数据要写来源 |
 | `client/src/campus/engine/` | 公共引擎：`model.js` 场景、`walk*.js` 步行/路网/高度、`zones.js` 室内注册表、`instancing.js` | 影响所有地点，需补测试和性能对比 |
 | `client/src/campus/places/<地点>/` | 各地点近景与可走区域 | 只改自己负责的地点 |
@@ -69,7 +70,7 @@ npm run check          # typecheck + test + build，提交前必须通过
 ## 验证改动
 
 1. `npm run check` 必须全绿。修堵路、错层、穿模时补一条回归测试（参考 `tests/passages.test.mjs`、`tests/interiors.test.mjs`）。
-2. 视觉或步行改动要在浏览器里实际看：`npm run dev`，用 `#walk=…` 或 `#interior=<id>` 直达，走一遍相关路线；室内改动还要从室外看窗、从门走进走出。
+2. 视觉或步行改动要在浏览器里实际看：`npm run dev`，用 `#walk=…` 或 `#interior=<id>` 直达，走一遍相关路线；室内改动还要从室外看窗、从门走进走出。沙河深链接在片段前加 `?campus=shahe`。
 3. 开发环境有调试句柄 `window.__atlas`：`explorer.playerPosition()`、`explorer.walkTo("ground", { id: "ground", name, point: [x, z], heading })` 传送、`explorer.debug.scene` 拿 Three 场景。
 
 ## Git 与协作

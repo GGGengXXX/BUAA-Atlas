@@ -1,6 +1,6 @@
 # BUAA-Atlas · 北航漫游
 
-北京航空航天大学学院路校区的交互式三维校园。戴着飞行帽的学生从老主楼台阶前出发，镜头跟随人物沿街行走。可以沿路走到主楼台阶、去图书馆南门，或从新主楼内院观察北侧高位连桥。
+北京航空航天大学学院路与沙河校区的交互式三维校园。学院路从老主楼台阶前出发，沙河从天空之镜的圆形广场出发。通过左上角的校区链接可以来回切换。
 
 - **项目主页**：https://gggengxxx.github.io/BUAA-Atlas/
 - **在线三维漫游**：https://gggengxxx.github.io/BUAA-Atlas/campus/
@@ -91,6 +91,12 @@ npm run dev     # 开发服务器，默认 http://127.0.0.1:5173/ ，改代码�
 
 从地图可以传送到航味星语、海棠咖啡厅、篮球场北门等地，也可以从新北区的楼梯步行往返地下一层。
 
+## 沙河校区
+
+从三维漫游页点击「沙河校区」，或在本地地址后添加 `?campus=shahe`。可分享 `?campus=shahe#walk=stadium` 等地标链接，`?campus=shahe#interior=shahe-library` 直达图书馆一层中庭。图书馆三个门和室外道路相接，支持手动进出与自动寻路。沙河地图提供地标传送、步行寻路、三维鸟瞰和平面地图。沙河当前提供单人游览。
+
+沙河的地理与建筑依据见[沙河校区地理数据说明](GEOGRAPHY.md#沙河校区)和[公开资料核对记录](art-source/shahe-references.md)。
+
 ## 项目结构
 
 npm workspaces 单仓库，分三个包：
@@ -100,7 +106,9 @@ client/                 浏览器端（Vite 打包，Three.js r160）
   index.html
   public/               原样拷贝的静态资源：art/ photos/ promo/
   src/
-    main.js             入口：界面、路由（#walk= / #interior= 链接）、启动地图
+    boot.js             入口：按 ?campus= 选择校区
+    main.js             学院路界面、路由与联机接入
+    shahe/              沙河底图、地标、场景、步行碰撞与入口
     core/               与业务无关的基础设施：事件总线 events.ts、画质档位 quality.ts
     net/                联机客户端：transport.ts（WebSocket 重连）、session.ts（玩家状态上报/同步）
     avatar/             人物步态等可复用逻辑

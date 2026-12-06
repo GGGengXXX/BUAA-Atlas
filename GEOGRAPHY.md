@@ -103,3 +103,17 @@
 - 三号楼的楼高采用校方公布的 17.1 米。四号楼南立面采用直线檐口、中部四层与侧翼三层，前方另建低门廊。门窗开间和台阶高度按各自竣工照估算。[三号楼项目](https://zwb.buaa.edu.cn/info/1298/3244.htm) · [三号楼实景](https://zwb.buaa.edu.cn/info/1098/2683.htm) · [四号楼实景](https://zwb.buaa.edu.cn/info/1538/5263.htm)
 - 五号楼按四层工字形主体和两层通高南门廊建模。第一馆为五层矩形楼。窗间板、顶层窗列、庭院木座和玻璃栏板均参考组团竣工照。金属板和玻璃的颜色、栏杆间距及绿化设施的位置按照片估算。[五号楼与第一馆竣工图集](https://zwb.buaa.edu.cn/info/1289/3243.htm) · [项目资料](https://zwb.buaa.edu.cn/info/1248/3242.htm)
 - 室内对位资料记录了教学一至四号楼、图书馆、体育馆和游泳馆的入口基准、可见墙洞和已核对的标高来源。两座博物馆的门槛及门框随专属几何登记。[教学楼入口](art-source/teaching-entrance-references.md) · [图书馆南立面](art-source/library-south-references.md) · [体育馆和游泳馆](art-source/sports-frontage-references.md) · [博物馆与逸夫科学馆](client/src/campus/places/museum-access.js)
+
+## 沙河校区
+
+沙河使用独立的米制平面，WGS84 原点为北纬 40.1574742°、东经 116.2571719°，向东为 x 正向，向南为 z 正向。每度纬度 111,034 米，每度经度 85,203 米。2026 年 12 月 5 日从 OpenStreetMap 公共 API 取样，按 way 353022942 导出校园边界内的建筑、道路、区域和标注点。原始快照可通过 `art-source/import-shahe-osm.py` 重新提取，OSM 数据授权为 ODbL 1.0。 [OSM API 原始范围](https://api.openstreetmap.org/api/0.6/map?bbox=116.2552,40.1467,116.272,40.1576) · [校区边界](https://www.openstreetmap.org/way/353022942) · [OSM 版权](https://www.openstreetmap.org/copyright)
+
+[沙河底图](client/src/shahe/data/osm.json)有 48 条建筑轮廓、161 段道路（含外围路段）和 37 条地面区域。结合校方 2026 年导览图与工程资料补齐西区科研楼、学生 10/11 公寓、八号楼、沙河唯实等缺失体量，并按校方用途将原标作场地的游泳馆与室内跑廊建成建筑。五至七号楼按 2026 年主体封顶后的体量和围挡呈现，施工临时交通调整未接入漫游。举例状态、拍摄年份和项目高度原文见[沙河校区重建参考](art-source/shahe-references.md)。 [校方 2026 年迎新交通图](https://news.buaa.edu.cn/info/1010/69629.htm) · [五至七号楼建设计划](https://zwb.buaa.edu.cn/info/1508/5133.htm) · [封顶实景](https://news.buaa.edu.cn/info/1002/68625.htm) · [围挡平面图](https://news.buaa.edu.cn/info/1010/70461.htm)
+
+沙河五段主路的车行面和两侧铺装依据正射影像断面校准。车行面在校车站台附近按路缘收束。 [沙河道路断面与取值](art-source/campus-road-references.md#沙河校区) · [图书馆一层建模依据](art-source/shahe-library-references.md)
+
+天空之镜保留两池、横向穿行道、圆台和北端水景构件。主楼 A/B 座依据 60 米的一期工程资料，二期已标注的高层体量依据 54 米标高。沙河图书馆最高约 32 米，直径 25.2 米的穹顶位于六层屋面庭园内。六层地上和两层地下在同一个漫游场景里，三扇外门通向首层，楼梯连接各层。首层、二层、六层以公开平面为基准，楼板标高按剖面估读。地下一、二层与三至五层结合馆方导览、房号及实拍推定局部分隔。 [主楼工程介绍](https://zwb.buaa.edu.cn/info/1252/3987.htm) · [水景设计](https://www.fx361.com/page/2021/0126/7514120.shtml) · [图书馆竣工](https://zwb.buaa.edu.cn/info/1190/5175.htm) · [图书馆楼层资料](art-source/shahe-library-references.md)
+
+东区运动场按已标注内场方向绘制赭色跑道和西看台，东区球场、南湖、蓝园、西边花园及航空航天博物馆室外草坪可步行到达。室外展机为依据公开展陈资料制作的代表性外形。路径根据校界、实体楼体、水面、施工地块和主要围栏计算。图书馆室内路径还核对楼板开洞、家具和楼梯高度。南湖与天空之镜的公共路线采用连续地面。 [北航《漫校园》原站](https://720yun.com/vr/b9ejzgwnvv6) · [校方博物馆室外展区](https://news.buaa.edu.cn/info/1004/65397.htm)
+
+沙河校车站位于教三东侧、教学区与东区球场之间道路的东侧。站点根据截图红点和 OSM 站台节点 6924452127 对位，地图图标落在候车站台的临街边缘。棚架的斜撑、玻璃背板、灯箱比例和黄漆路缘参考用户提供的照片及手册第 8 页图表 7。候车棚尺寸为照片估算，灯箱图案为原创绘制。 [OSM 站台](https://www.openstreetmap.org/node/6924452127) · [北航乘车点公告](https://news.buaa.edu.cn/info/1010/45103.htm) · [北航沙河校区留学生手册](https://global.buaa.edu.cn/__local/3/AC/4B/92F9D99881224EB99D3029CC236_9947A252_2EFC54.pdf?e=.pdf#page=8)

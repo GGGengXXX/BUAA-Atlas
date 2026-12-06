@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#162d38" />
     <meta
       name="description"
-      content="漫步北航学院路校区，点击地图即可传送到校园地点。"
+      content="漫步北航学院路校区和沙河校区，点击地图即可传送到校园地点。"
     />
     <title>北航漫游 · 学院路校区</title>
     <link rel="stylesheet" href="./src/styles/style.css" />
@@ -49,36 +49,120 @@
             ></canvas
             ><strong>地图</strong><span id="walk-location">主楼附近</span>
           </button>
+          <a class="campus-switch" data-other-campus href="?campus=shahe">沙河校区</a>
           <div class="walk-place">
             <span class="eyebrow">学院路校区</span>
             <h2 id="walk-title">教学主楼</h2>
             <span id="walk-progress"></span>
           </div>
         </div>
-        <div class="ride-select">
-          <button class="ride-toggle" type="button" aria-expanded="false" aria-controls="ride-panel">
-            <span class="ride-current"></span>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <path d="m4 6 4 4 4-4" />
-            </svg>
-          </button>
-          <div class="ride-panel" id="ride-panel" role="group" aria-labelledby="ride-heading" hidden>
-            <div class="ride-heading">
-              <h2 id="ride-heading">移动方式</h2>
-              <span>巡航速度 · km/h</span>
+        <div class="walk-top-tools">
+          <div class="weather-select" data-weather-mode="live">
+            <button class="weather-toggle" type="button" aria-expanded="false" aria-controls="weather-panel">
+              <span class="weather-current"></span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <div class="weather-panel" id="weather-panel" role="group" aria-labelledby="weather-heading" hidden>
+              <div class="weather-heading">
+                <div>
+                  <h2 id="weather-heading">北京天气布景</h2>
+                  <span class="weather-district">北京 · 海淀</span>
+                </div>
+                <button class="weather-refresh" type="button" title="刷新北京实时天气" aria-label="刷新北京实时天气">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 10a8 8 0 1 1 1.3 7M4 5v5h5" />
+                  </svg>
+                </button>
+              </div>
+              <div class="weather-live-card"></div>
+              <button class="weather-live-btn" type="button" aria-pressed="true">
+                <i aria-hidden="true"></i>
+                <span>同步北京实时天气</span>
+              </button>
+              <div class="weather-section-label">天气场景</div>
+              <div class="weather-presets"></div>
+              <div class="weather-section-label">光影时段</div>
+              <div class="weather-times"></div>
+              <p class="weather-hint"></p>
             </div>
-            <div class="ride-choices"></div>
+          </div>
+          <div class="ride-select">
+            <button class="ride-toggle" type="button" aria-expanded="false" aria-controls="ride-panel">
+              <span class="ride-current"></span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <div class="ride-panel" id="ride-panel" role="group" aria-labelledby="ride-heading" hidden>
+              <div class="ride-heading">
+                <h2 id="ride-heading">移动方式</h2>
+                <span>巡航速度 · km/h</span>
+              </div>
+              <div class="ride-choices"></div>
+            </div>
+          </div>
+        </div>
+        <div id="flight-hud" class="flight-hud" aria-label="北京一号飞行仪表" hidden>
+          <svg class="flight-adi" viewBox="0 0 48 48" aria-hidden="true">
+            <defs>
+              <clipPath id="adi-clip"><circle cx="24" cy="24" r="21" /></clipPath>
+            </defs>
+            <g clip-path="url(#adi-clip)">
+              <g id="flight-horizon">
+                <rect x="-24" y="-36" width="96" height="60" fill="#4f96cb" />
+                <rect x="-24" y="24" width="96" height="60" fill="#8f6645" />
+                <line x1="-24" y1="24" x2="72" y2="24" stroke="#f6f1e2" stroke-width="1.4" />
+                <line x1="16" y1="15" x2="32" y2="15" stroke="#f6f1e2aa" stroke-width="1" />
+                <line x1="16" y1="33" x2="32" y2="33" stroke="#f6f1e2aa" stroke-width="1" />
+              </g>
+            </g>
+            <circle cx="24" cy="24" r="21.5" fill="none" stroke="#a6c0c4" stroke-width="1.5" />
+            <path d="M12 24h7l2 3 3-3 3 3 2-3h7" fill="none" stroke="#f6c95a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="flight-readouts">
+            <span class="flight-badge">北京-1</span>
+            <span><small>高度</small><b id="flight-alt">0m</b></span>
+            <span><small>空速</small><b id="flight-spd">0</b></span>
+            <span><small>俯仰</small><b id="flight-pit">0°</b></span>
+            <span><small>滚转</small><b id="flight-rol">0°</b></span>
+            <span><small>航向</small><b id="flight-hdg">000°</b></span>
+          </div>
+          <div class="flight-controls">
+            <button id="flight-up" type="button" title="上升（空格）">上升</button>
+            <button id="flight-down" type="button" title="下降（C）">下降</button>
+            <button id="flight-level" type="button" title="改平（R）">改平</button>
+            <button id="flight-view" type="button" title="切换座舱/追尾视角（V）">座舱</button>
           </div>
         </div>
         <div class="walk-actions">
           <button id="walk-cancel" hidden>停止寻路</button>
           <button id="dorm13-exit" type="button" hidden>走出电梯</button>
+          <button id="drink-buy" class="five-furniture-action" type="button" aria-keyshortcuts="F" hidden>买饮料 <kbd>F</kbd></button>
+          <button id="drink-bag" class="five-furniture-action" type="button" hidden>饮料包</button>
           <button id="five-lift-open" type="button" hidden>选择楼层 <kbd>F</kbd></button>
           <button id="newmain-levels-open" type="button" hidden>新主楼楼层</button>
           <button id="five-chair" class="five-furniture-action" type="button" aria-keyshortcuts="F" hidden>坐下 <kbd>F</kbd></button>
           <button id="five-bed" class="five-furniture-action" type="button" aria-keyshortcuts="R" hidden>上床睡觉 <kbd>R</kbd></button>
           <button id="five-rise" class="five-furniture-action" type="button" aria-keyshortcuts="F Escape" hidden><span>起身</span> <kbd>F</kbd></button>
         </div>
+        <aside id="td-challenge" class="td-challenge" aria-label="TD 线挑战" hidden>
+          <div class="td-challenge-head">
+            <span>TD 线挑战</span>
+            <div id="td-progress" aria-hidden="true"></div>
+            <span id="td-count"></span>
+          </div>
+          <strong id="td-stage"></strong>
+          <p id="td-hint" aria-live="polite"></p>
+          <div class="td-controls">
+            <button id="td-action" type="button" aria-keyshortcuts="F"><kbd>F</kbd><span id="td-action-label"></span></button>
+            <button id="td-forward" type="button" aria-keyshortcuts="W ArrowUp" hidden><kbd>W</kbd>按住前进</button>
+            <button id="td-left" type="button" aria-keyshortcuts="A ArrowLeft" hidden><kbd>A</kbd>左脚</button>
+            <button id="td-right" type="button" aria-keyshortcuts="D ArrowRight" hidden><kbd>D</kbd>右脚</button>
+            <button id="td-leave" type="button" class="td-leave" aria-keyshortcuts="Escape" hidden>退出本关</button>
+          </div>
+        </aside>
         <div id="walk-pad" aria-label="移动摇杆"><b id="walk-stick"></b></div>
         <div id="markers" aria-label="地图地标"></div>
         <div class="map-title">
@@ -146,14 +230,25 @@
         <h2 id="modal-title">校园地图</h2>
         <button class="close" aria-label="关闭地图">×</button>
       </div>
-      <p class="map-instruction">点击地点或路面传送 · <a href="./comparison.html" target="_blank" rel="noopener">逐栋实景对照 ↗</a> · <button id="newmain-levels-map" type="button">新主楼连廊</button></p>
+      <p class="map-instruction">点击地点或路面传送 · <span id="xueyuan-map-links"><a href="./comparison.html" target="_blank" rel="noopener">逐栋实景对照 ↗</a> · <button id="newmain-levels-map" type="button">新主楼连廊</button></span><a id="shahe-panorama" href="https://720yun.com/vr/b9ejzgwnvv6" target="_blank" rel="noopener" hidden>《漫校园》全景 ↗</a></p>
+      <div id="shahe-map-tools" class="shahe-map-tools" hidden>
+        <label>地点<select id="shahe-places" aria-label="选择沙河校区地标"></select></label>
+        <button id="shahe-visit" type="button">传送</button>
+        <button id="shahe-walk" type="button">步行前往</button>
+        <span class="map-view-tools">
+          <button type="button" data-mode="model">三维鸟瞰</button>
+          <button type="button" data-mode="plan">平面地图</button>
+          <button type="button" data-mode="walk">返回漫步</button>
+        </span>
+      </div>
       <div id="travel-map"></div>
       <span id="map-message" role="status"></span>
+      <a class="campus-dialog-link" data-other-campus href="?campus=shahe">沙河校区</a>
     </dialog>
     <dialog id="five-lift" aria-labelledby="five-lift-title">
       <div class="five-lift-head">
         <div>
-          <span>5 公寓</span>
+          <span id="lift-building-name">5 公寓</span>
           <h2 id="five-lift-title">电梯</h2>
         </div>
         <button id="five-lift-close" type="button" aria-label="关闭电梯面板">×</button>
@@ -181,6 +276,6 @@
         </div>
       </form>
     </dialog>
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/boot.js"></script>
   </body>
 </html>
