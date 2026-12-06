@@ -90,6 +90,7 @@ export function pavingTexture(type, anisotropy = 6) {
 }
 
 export function roadEdgeWidth(road) {
+  if (road.edgeWidth !== undefined) return road.edgeWidth;
   if (road.kind === "path") return 0.36;
   return road.kind === "street" ? 2.6 : 1.2;
 }
