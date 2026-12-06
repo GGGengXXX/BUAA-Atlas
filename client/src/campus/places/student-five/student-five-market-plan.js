@@ -42,6 +42,8 @@ function entrance(u, top, bottom, street) {
 }
 export const fiveSouthMarketEntrance = entrance(0, 0, 3.015, -1.45);
 export const fiveNorthMarketEntrance = entrance(-49.6, 17.57, 13.92, 19.1);
+// 航味星语侧便道接现有道路南缘的铺装。
+export const northMarketPavingEnd = 26.68;
 const entrances = [fiveSouthMarketEntrance, fiveNorthMarketEntrance];
 export const fiveMarketLevels = Array.from(
   { length: marketRisers }, (_, i) => (fiveMarketFloor * (i + 1)) / marketRisers,
@@ -159,5 +161,7 @@ export function marketPlace(x, z, fromFloor) {
 }
 export function nearMarketExitTree(x, z) {
   const [u, v] = marketLocal(x, z);
-  return Math.abs(u - northEdge) < 3.2 && v >= 14.5 && v <= 21.2;
+  const lateral = Math.abs(u - northEdge);
+  return (lateral < 3.2 && v >= 14.5 && v <= 21.2) ||
+    (lateral < 1.58 && v > 21.2 && v <= northMarketPavingEnd);
 }

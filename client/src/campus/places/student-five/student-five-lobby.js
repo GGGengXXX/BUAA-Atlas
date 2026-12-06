@@ -66,11 +66,11 @@ export function addFiveLobby(scene) {
   group.rotation.y = fiveYaw;
   scene.add(group);
 
-  const cream = "#ede3cf", band = "#56768b", frame = "#294657";
-  const stone = "#8595a7", darkStone = "#586f83";
+  const cream = "#e7dec7", band = "#55758a", frame = "#294657";
+  const stone = "#8797a4", darkStone = "#586f83", rail = "#385568";
   const parts = [];
-  function box(u, y, v, w, h, d, color) {
-    parts.push([u, y, v, w, h, d, color]);
+  function box(u, y, v, w, h, d, color, pitch = 0) {
+    parts.push([u, y, v, w, h, d, color, pitch]);
   }
   function painted(width, height, paint) {
     const canvas = document.createElement("canvas");
@@ -129,11 +129,14 @@ export function addFiveLobby(scene) {
     }
   }
 
-  // The same treads supply walk heights, geometry and ground picking.
+  // 踏步几何、步行高度和拾取使用同一组标高。
   for (const [i, y] of treadHeights.entries()) {
     const v = stairStart + (i + 0.5) * stairRun;
     box(0, y / 2, v, stairWidth, y, stairRun, stone);
     box(0, y + 0.006, v - stairRun / 2 + 0.03, stairWidth - 0.55, 0.014, 0.05, "#c8d3d9");
+    box(0, y + 0.003, v - stairRun / 2 + 0.075, stairWidth - 0.55, 0.007, 0.012, darkStone);
+    for (const u of [-3.92, -1.95, 0, 1.95, 3.92])
+      box(u, y + 0.001, v + 0.038, 0.010, 0.006, 0.16, "#728695");
     for (const side of [-1, 1])
       box(side * cheekU, (y + 0.18) / 2, v, 0.28, y + 0.18, stairRun, darkStone);
   }
@@ -141,23 +144,41 @@ export function addFiveLobby(scene) {
   const frontV = (landingStart + 0.09) / 2;
   box(0, height / 2, frontV, stairWidth, height, frontDepth, stone);
   tile(stairWidth - 0.11, frontDepth, 0, frontV, height + 0.009, "#aebac3", "#7b8d9e", 0.64);
+  const firstRailV = stairStart + stairRun * 0.62;
+  const lastRailV = landingStart - stairRun * 0.36;
+  const rise = height - treadHeights[0], span = lastRailV - firstRailV;
   for (const side of [-1, 1]) {
     box(side * cheekU, height + 0.08, frontV, 0.28, 0.16, frontDepth, darkStone);
     box(side * 5.02, (height + ceiling) / 2, -0.62, 0.59, ceiling - height, 1.06, cream);
     box(side * 5.02, height + 0.28, -0.62, 0.65, 0.56, 1.12, stone);
+    const u = side * cheekU;
+    for (const i of [0, 4, 8]) {
+      const v = firstRailV + (i / (risers - 1)) * span;
+      box(u, treadHeights[i] + 0.48, v, 0.057, 0.68, 0.057, rail);
+      box(u, treadHeights[i] + 0.192, v, 0.19, 0.028, 0.13, "#a4b2b7");
+    }
+    box(u, (height + treadHeights[0]) / 2 + 0.80, (firstRailV + lastRailV) / 2,
+      0.071, 0.061, Math.hypot(span, rise), rail, -Math.atan2(rise, span));
+    box(u, height + 0.80, lastRailV + 0.275, 0.071, 0.061, 0.55, rail);
+    box(u, height + 0.48, lastRailV + 0.50, 0.057, 0.68, 0.057, rail);
   }
   box(0, ceiling + 0.038, -0.64, 10.65, 0.86, 1.55, cream);
+  box(0, ceiling + 0.494, -0.64, 10.72, 0.057, 1.62, "#c2c7bf");
   box(0, ceiling - 0.367, -0.64, 10.68, 0.075, 1.57, band);
-  plane(0, ceiling + 0.06, -1.419, 8.3, 0.71, painted(1152, 112, (g, w, h) => {
+  box(0, ceiling - 0.405, -0.67, 9.91, 0.048, 1.42, "#dce0d1");
+  plane(0, ceiling + 0.06, -1.419, 10.48, 0.70, painted(1536, 112, (g, w, h) => {
     g.fillStyle = cream;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = "#185281";
-    g.font = "800 106px sans-serif";
-    g.fillText("5", 305, 92);
-    g.font = '700 54px "PingFang SC", "Microsoft YaHei", sans-serif';
-    g.fillText("学生公寓", 396, 57);
-    g.font = "700 24px sans-serif";
-    g.fillText("S T U D E N T   R E S I D E N C E", 399, 91);
+    g.fillStyle = "#294d66";
+    g.fillRect(537, 10, 100, 92);
+    g.fillStyle = "#f3e5c5";
+    g.font = "800 87px sans-serif";
+    g.fillText("5", 561, 86);
+    g.fillStyle = "#294d66";
+    g.font = '700 55px "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText("学生公寓", 666, 61);
+    g.font = "600 25px sans-serif";
+    g.fillText("STUDENT RESIDENCE", 668, 94);
   }));
 
   const portalY = height + 1.45;
@@ -181,7 +202,7 @@ export function addFiveLobby(scene) {
   box(0, height + 0.011, 0.1, doorway * 2, 0.025, 0.18, darkStone);
   for (const u of [-2.8, 2.8]) box(u, ceiling - 0.37, -0.8, 1.1, 0.055, 0.13, "#fcf7db");
 
-  // The front is painted as illuminated shelves, set into a full-depth cabinet.
+  // 商品陈列使用贴图，付款面板、取货口和通风槽使用实体构件。
   const { u, v, w, d, h } = vendor;
   box(u, height + h / 2, v, w, h, d, "#c85e47");
   box(u, height + 0.06, v, w + 0.035, 0.12, d + 0.025, frame);
@@ -219,13 +240,24 @@ export function addFiveLobby(scene) {
     g.fillText("取货口", 113, 534);
   });
   plane(u, height + h / 2, v - d / 2 - 0.006, w - 0.07, h - 0.08, frontMap);
+  const front = v - d / 2;
+  for (const side of [-1, 1])
+    box(u + side * (w / 2 - 0.031), height + h / 2, front - 0.012,
+      0.042, h - 0.14, 0.037, "#702f32");
+  box(u - 0.455, height + 1.30, front - 0.013, 0.073, 0.095, 0.030, "#344f57");
+  box(u - 0.455, height + 1.30, front - 0.030, 0.041, 0.047, 0.010, "#7ac3bb");
+  box(u + 0.086, height + 0.35, front - 0.016, 0.73, 0.034, 0.042, "#78898c");
+  for (let i = 0; i < 6; i++)
+    box(u - w / 2 - 0.003, height + 0.20 + i * 0.041, v + d * 0.12,
+      0.014, 0.013, 0.26, "#673b39");
 
   const boxes = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), parts.length);
   const transform = new T.Object3D();
   const color = new T.Color();
-  parts.forEach(([u, y, v, w, h, d, tint], index) => {
+  parts.forEach(([u, y, v, w, h, d, tint, pitch], index) => {
     transform.position.set(u, y, v);
     transform.scale.set(w, h, d);
+    transform.rotation.x = pitch;
     transform.updateMatrix();
     boxes.setMatrixAt(index, transform.matrix);
     boxes.setColorAt(index, color.set(tint));

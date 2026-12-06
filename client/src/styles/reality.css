@@ -765,7 +765,7 @@ body.is-walking[data-surface="map"] footer {
 }
 body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 
-#five-lift-open {
+#five-lift-open, #newmain-levels-open {
   padding: 0.6rem 0.85rem;
   color: #f6edd5;
   background: #203a4b;
@@ -781,7 +781,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
   background: #152837;
   border-radius: 3px;
 }
-#five-lift {
+#five-lift, #newmain-levels {
   width: min(330px, calc(100vw - 32px));
   padding: 18px;
   color: #f5ecd9;
@@ -796,7 +796,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 }
 .five-lift-head h2 { margin: 1px 0 0; font-size: 1.3rem; }
 .five-lift-head span { color: #bad1c7; font-size: 0.77rem; }
-#five-lift-close {
+#five-lift-close, .newmain-levels-close {
   width: 2.1rem;
   height: 2.1rem;
   background: #334e59;
@@ -815,6 +815,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 #five-lift-level { font: 700 1.65rem var(--mono); }
 #five-lift-status { font-size: 0.85rem; }
 #five-lift-floors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#five-lift[data-floor-count="4"] #five-lift-floors { grid-template-columns: repeat(2, 1fr); }
 #five-lift-floors button {
   min-height: 2.65rem;
   color: #f5ecd9;
@@ -828,6 +829,33 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 #five-lift-floors button:disabled:not([aria-current]) { opacity: 0.55; }
 #five-lift.is-riding .five-lift-display { box-shadow: inset 3px 0 #c2dfad; }
 @media (pointer: coarse) { #five-lift-open kbd { display: none; } }
+
+#newmain-levels-map {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#newmain-levels p { margin: 0.7rem 0; color: #d1e3dc; }
+.newmain-levels-fields, .newmain-levels-actions {
+  display: flex;
+  gap: 0.7rem;
+}
+.newmain-levels-fields label { flex: 1; }
+.newmain-levels-fields select, .newmain-levels-actions button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #83a39a;
+  border-radius: 4px;
+  color: #f5ecd9;
+  background: #365761;
+}
+.newmain-levels-fields select { margin-top: 0.25rem; }
+.newmain-levels-actions { position: static; padding: 0; margin: 1rem 0 0; background: none; }
+#newmain-levels-go { color: #213842; background: #d2e7c1; }
 
 .ride-select {
   display: none;
@@ -924,7 +952,7 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 }
 .ride-choices button {
   display: grid;
-  grid-template-columns: 24px 5em minmax(1.5em, 1fr) 3.4ch;
+  grid-template-columns: 24px 5em minmax(1.5em, 1fr) 3.9ch;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -997,3 +1025,148 @@ body.is-walking[data-surface="map"] footer a { text-decoration:none; }
 .walk-actions .five-furniture-action:focus-visible { background: #345665; }
 #five-rise { background: #dfebc8; border-color: #aabc9d; color: #233a3a; }
 @media (pointer: coarse) { .five-furniture-action kbd { display: none; } }
+
+.walk-hud .campus-switch {
+  pointer-events: auto;
+  align-self: start;
+  justify-self: start;
+  width: fit-content;
+  padding: .35rem .55rem;
+  border: 1px solid #a8bab4;
+  border-radius: 4px;
+  background: #203944ed;
+  color: #f4f3ea;
+  font-size: .75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.campus-switch::after, .campus-dialog-link::after { content: " ↗"; }
+.campus-switch:hover { background: #34504f; }
+.campus-switch:focus-visible, .campus-dialog-link:focus-visible { outline: 2px solid #d69f64; outline-offset: 2px; }
+.campus-dialog-link {
+  display: inline-block;
+  margin: 7px 0 1px;
+  color: #275747;
+  font-size: .83rem;
+  font-weight: 650;
+}
+.shahe-map-tools:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 8px;
+  color: #284039;
+}
+.shahe-map-tools label { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; }
+.shahe-map-tools select, .shahe-map-tools button {
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid #a9b8a2;
+  border-radius: 4px;
+  color: #234a40;
+  background: #edf1e5;
+  font: inherit;
+  font-size: .78rem;
+}
+.shahe-map-tools select { max-width: min(215px, 61vw); }
+.shahe-map-tools button:hover, .shahe-map-tools button[aria-pressed="true"] { background: #d5e3d4; }
+.map-view-tools { display: flex; gap: 5px; }
+body[data-campus="shahe"] .travel-dialog #travel-map canvas {
+  width: min(86vw, 65dvh);
+}
+@media (max-width: 700px) {
+  .walk-hud .campus-switch { padding: .27rem .4rem; font-size: .7rem; }
+  .shahe-map-tools select { max-width: min(185px, 45vw); }
+}
+
+.flight-hud { display: none; }
+.map-area.is-walking .flight-hud:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  top: max(11px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 11px 6px 8px;
+  border: 1px solid #8cb0b65c;
+  border-radius: 8px;
+  background: #132b3ae6;
+  color: #edf4f2;
+  box-shadow: 0 6px 22px #0b1c2648;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.flight-adi {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.flight-readouts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.flight-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #b4332e;
+  color: #fff6e8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.flight-readouts > span:not(.flight-badge) {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 34px;
+}
+.flight-readouts small {
+  font-size: 10px;
+  color: #9ec0c4;
+}
+.flight-readouts b {
+  font: 650 13px var(--mono);
+  color: #f4f8f5;
+}
+.flight-controls {
+  display: flex;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid #8cb0b63d;
+}
+.flight-controls button {
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid #89aeb070;
+  border-radius: 4px;
+  background: #1e3f4f;
+  color: #eef5f2;
+  font: 600 12px inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.flight-controls button:hover { background: #2c5769; }
+.flight-controls button:active { background: #b4332e; border-color: #df8278; }
+#flight-view { background: #254d58; }
+@media (max-width: 860px) {
+  .map-area.is-walking .flight-hud:not([hidden]) {
+    top: auto;
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    gap: 7px;
+    padding: 5px 8px;
+  }
+  .flight-adi { width: 34px; height: 34px; }
+  .flight-badge { display: none; }
+  .flight-readouts { gap: 7px; }
+  .flight-readouts > span:not(.flight-badge) { min-width: 28px; }
+  .flight-readouts b { font-size: 11px; }
+  .flight-controls button { padding: 3px 6px; font-size: 11px; }
+}

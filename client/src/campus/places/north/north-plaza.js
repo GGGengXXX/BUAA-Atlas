@@ -7,6 +7,9 @@ import { paving, pavingTexture } from "../../kit/paving.js";
 
 // BUAA's completion photos, especially the lower walk, planting and lights:
 // https://zwb.buaa.edu.cn/info/1308/3500.htm
+// 北航官方报道中的阶梯扶手及地面层收边：
+// https://image.thepaper.cn/depository/image/11/654/554.jpg
+// https://image.thepaper.cn/depository/image/11/654/570.jpg
 // The current café is in B1, below the east stairs, at the southeast corner.
 // https://www.buaa.edu.cn/info/1065/1758.htm
 // https://zwb.buaa.edu.cn/info/1193/4632.htm
@@ -830,8 +833,8 @@ export function addNorthPlaza(scene) {
     glass = [],
     crowns = [],
     obj = new T.Object3D();
-  const box = (x, y, z, w, h, d, color, rot = 0) =>
-    boxes.push([x, y, z, w, h, d, color, rot]);
+  const box = (x, y, z, w, h, d, color, rot = 0, roll = 0) =>
+    boxes.push([x, y, z, w, h, d, color, rot, 0, roll]);
   const post = (x, y, z, w, h, d, col) =>
     poles.push([x, y, z, w, h, d, col, 0]);
   const floor = quadBuffer(),
@@ -939,7 +942,7 @@ export function addNorthPlaza(scene) {
     eastStair.v + halfStair,
   );
   surface(group, walls, skin);
-  const alloy = "#a6a99e",
+  const alloy = "#a8b0b8",
     concrete = "#b4b3a9";
   const promenade = quadBuffer();
   // The tops stay beneath grade. Only the two documented open stair flights
@@ -969,8 +972,25 @@ export function addNorthPlaza(scene) {
   soffit(court.b, stairHoles[1].a, stairHoles[1].c, stairHoles[1].d);
   soffit(stairHoles[1].b, 84, stairHoles[1].c, stairHoles[1].d);
   surface(group, promenade, pavingTexture("sidewalk"));
-  // Ground-level promenade curb and clear glass/metal balustrades in the
-  // completion photographs. There are no handrails down the middle of either stair.
+  // 下沉庭院开口正面用分块的灰色金属板包边，背后承接原有地面层顶板。
+  function fascia(x1, z1, x2, z2) {
+    const length = Math.hypot(x2 - x1, z2 - z1);
+    const count = Math.ceil(length / 1.36);
+    const rot = -Math.atan2(z2 - z1, x2 - x1);
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      box(
+        x1 + (x2 - x1) * t, -0.39, z1 + (z2 - z1) * t,
+        length / count - 0.018, 0.76, 0.095, "#aeb8c3", rot,
+      );
+    }
+  }
+  fascia(court.a, court.c - 0.04, court.b, court.c - 0.04);
+  fascia(court.a, court.d + 0.04, court.b, court.d + 0.04);
+  fascia(court.a - 0.04, court.c, court.a - 0.04, court.d);
+  fascia(court.b + 0.04, court.c, court.b + 0.04, court.d);
+
+  // 地面层围护为通透玻璃栏杆，宽阶梯的两侧各有随坡下降的扶手。
   function rail(x1, z1, x2, z2, base = 0) {
     const len = Math.hypot(x2 - x1, z2 - z1),
       n = Math.ceil(len / 2.25),
@@ -1068,6 +1088,21 @@ export function addNorthPlaza(scene) {
         0.16,
         "#aaa99f",
       );
+    }
+    const run = st.end - st.start;
+    const countPosts = Math.ceil(Math.abs(run) / 1.82);
+    const slope = Math.atan(floorY / run);
+    for (const v of [st.v - halfStair + 0.22, st.v + halfStair - 0.22]) {
+      for (let j = 0; j <= countPosts; j++) {
+        const t = j / countPosts;
+        post(st.start + run * t, floorY * t + 0.48, v, 0.032, 0.96, 0.032, "#8a969e");
+      }
+      for (const y of [0.48, 0.96]) {
+        box(
+          (st.start + st.end) / 2, floorY / 2 + y, v,
+          Math.hypot(run, floorY), 0.052, 0.067, alloy, 0, slope,
+        );
+      }
     }
     for (const off of [-halfStair - 0.48, halfStair + 0.48]) {
       post(st.start, 0.995, st.v + off, 0.055, 1.95, 0.055, "#565d56");
@@ -1330,9 +1365,9 @@ export function addNorthPlaza(scene) {
   }
   function batch(geometry, items, material, shadows) {
     const mesh = new T.InstancedMesh(geometry, material, items.length);
-    items.forEach(([x, y, z, w, h, d, color, rot, pitch = 0], i) => {
+    items.forEach(([x, y, z, w, h, d, color, rot, pitch = 0, roll = 0], i) => {
       obj.position.set(x, y, z);
-      obj.rotation.set(pitch, rot, 0, "YXZ");
+      obj.rotation.set(pitch, rot, roll, "YXZ");
       obj.scale.set(w, h, d);
       obj.updateMatrix();
       mesh.setMatrixAt(i, obj.matrix);

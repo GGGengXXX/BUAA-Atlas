@@ -6,4 +6,5 @@ export const transports = new Map([
   ["balance", { label: "九号平衡车", speed: 5.9 }],
   ["bike", { label: "自行车", speed: 6.5 }],
   ["ebike", { label: "电动车", speed: 8.3 }],
+  ["plane", { label: "飞机", speed: 18 }],
 ]);

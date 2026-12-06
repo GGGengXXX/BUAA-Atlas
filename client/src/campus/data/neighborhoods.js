@@ -412,7 +412,7 @@ export const neighborhoodViews = [
     pitch: 0.41,
     shotCamera: "eye",
     detail:
-      "北航最早一批教学楼之一，地上四层，高17.1米。南面浅米色仿石灰泥、顶层窄窗和暗红格扇、六根方柱的门廊均参照修缮后照片。",
+      "北航最早一批教学楼之一，地上四层，高17.1米。南面浅米色仿石灰泥、顶层窄窗和暗红格扇、六根方柱的门廊均参照修缮后照片。可从南门廊步入教学楼，搭电梯或走楼梯到各层教室。",
     source: "https://zwb.buaa.edu.cn/info/1098/2683.htm",
   },
   {
@@ -463,6 +463,8 @@ export const neighborhoodViews = [
     aliases: "学五 学生5公寓 五公寓 北门",
     category: "生活区 · 宿舍",
     point: fiveLobbyOutside,
+    // 图钉居中，避开正对北门的烘焙坊标签。
+    labelPoint: [584.65, 553.87],
     heading: fiveLobbyHeading,
     distance: 5.8,
     pitch: 0.15,
@@ -470,6 +472,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-lobby",
+    mapMarker: false,
     name: "5公寓 · 一楼走廊",
     category: "生活区 · 可参观室内",
     point: fiveLobbyInside,
@@ -481,6 +484,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-elevator",
+    mapMarker: false,
     name: "5公寓 · 电梯",
     category: "生活区 · 宿舍",
     point: fiveElevatorPoint,
@@ -492,6 +496,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-room",
+    mapMarker: false,
     name: "5公寓 · 四人宿舍",
     category: "生活区 · 宿舍",
     point: fiveRoomPoint,
@@ -515,6 +520,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-market-hall",
+    mapMarker: false,
     name: "学五地下商业走廊",
     category: "生活区 · 商业街",
     point: fiveMarketHallView,
@@ -537,6 +543,7 @@ export const neighborhoodViews = [
   },
   {
     id: "five-market-aisle",
+    mapMarker: false,
     name: "学五物美 · 半地下层",
     category: "生活区 · 超市",
     point: fiveAisle,
@@ -607,6 +614,9 @@ export const neighborhoodViews = [
     detail: "杨为民半身像，底座正面有姓名及生卒年。",
   },
 ];
+
+// 室内观察点仍可通过原有链接到达，大地图优先标注实际入口。
+export const neighborhoodMapViews = neighborhoodViews.filter((view) => view.mapMarker !== false);
 
 const toiletAcross518 = fiveFacilities.find(({ id }) => id === "toilet-518");
 const washroom = fiveFacilities.find(({ id }) => id === "inner-wash");

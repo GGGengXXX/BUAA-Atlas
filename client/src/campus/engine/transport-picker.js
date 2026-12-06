@@ -7,6 +7,7 @@ const symbols = {
   balance: '<rect x="2" y="12" width="4" height="8" rx="1"/><rect x="18" y="12" width="4" height="8" rx="1"/><path d="M6 16h12m-6 0V7m-3 0h6l1-3H8l1 3Z"/>',
   bike: '<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="M5 16l4-8 4 8H5m4-6h7m-3 6 4-8 2 8M7 8h5m5 0-1-3h4"/>',
   ebike: '<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="m5 17 4-5h3v5H5m7-2h3l2-7 2 9M8 9h5m4-1-1-3h4"/><path d="m13 8-2 3h3l-2 3"/>',
+  plane: '<path d="M12 2.5v19M12 8 3 12.5v2l9-2 9 2v-2L12 8ZM8 7.5v3.6M16 7.5v3.6M8.5 19.5l3.5-1.4 3.5 1.4"/>',
 };
 
 function icon(mode) {
@@ -51,9 +52,23 @@ export function mountTransportPicker(area, canvas, setTransport) {
     toggle.setAttribute("aria-label", `选择载具，当前${label}`);
     for (const [key, button] of options)
       button.setAttribute("aria-pressed", String(key === mode));
-    jumpHint.hidden = mode !== "walk";
-    canvas.setAttribute("aria-label", mode === "walk" ? walkingLabel :
-      "校园骑行。方向键移动，拖动环视，按 M 打开传送地图。");
+    if (mode === "plane") {
+      jumpHint.hidden = false;
+      jumpHint.innerHTML =
+        "<kbd>空格</kbd>/<kbd>C</kbd> 上升下降 · <kbd>W</kbd><kbd>S</kbd> 俯仰 · <kbd>A</kbd><kbd>D</kbd> 滚转 · <kbd>Q</kbd><kbd>E</kbd> 偏航 · <kbd>Shift</kbd> 加速 · <kbd>X</kbd> 悬停 · <kbd>R</kbd> 改平 · <kbd>V</kbd> 座舱视角";
+      canvas.setAttribute(
+        "aria-label",
+        "北京一号飞行模式。空格与 C 上升下降，W/S 俯仰，A/D 滚转，Q/E 偏航，V 切换座舱视角，M 打开地图。",
+      );
+    } else if (mode === "walk") {
+      jumpHint.hidden = false;
+      jumpHint.innerHTML = "<kbd>空格</kbd> 跳跃 · <kbd>V</kbd> 视角";
+      canvas.setAttribute("aria-label", walkingLabel);
+    } else {
+      jumpHint.hidden = false;
+      jumpHint.innerHTML = "<kbd>V</kbd> 切换第一人称视角";
+      canvas.setAttribute("aria-label", "校园骑行。方向键移动，拖动环视，按 V 切换视角，按 M 打开传送地图。");
+    }
   }
   function open(value) {
     panel.hidden = !value;
@@ -88,5 +103,5 @@ export function mountTransportPicker(area, canvas, setTransport) {
     if (event.relatedTarget && !picker.contains(event.relatedTarget)) open(false);
   });
   select("walk");
-  return () => open(false);
+  return { close: () => open(false), sync: select };
 }
