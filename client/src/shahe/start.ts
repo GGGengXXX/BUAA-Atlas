@@ -7,8 +7,8 @@ import {
 } from "./data/campus.ts";
 import { addLandscape } from "./landscape.ts";
 import { addLibrary } from "./library.ts";
-import { boxRing, floorByHeight, libraryDestinations, libraryFloorAt, libraryIndoors, libraryLocation } from "./library-plan.ts";
-import { canWalkSegment, isWalkable, routeBetween, slideMove, traceHeight } from "./navigation.ts";
+import { boxRing, floorByHeight, libraryDestinations, libraryIndoors, libraryLocation } from "./library-plan.ts";
+import { canWalkSegment, isWalkable, routeBetween, shaheFloorAt, slideMove, traceHeight } from "./navigation.ts";
 import { extent, groundGeometry, makeGround, makeTrees, paintSky } from "./terrain.ts";
 
 const startId = "mirror";
@@ -50,7 +50,7 @@ const campus = {
   makeGround, makeTrees, groundGeometry, paintSky, startId, name,
   planBuildings: buildings,
   sunOffset: [-430, 640, 590],
-  floorAt: libraryFloorAt,
+  floorAt: shaheFloorAt,
   walkLocation: libraryLocation,
   drawWalkPlan,
   isWalkable,
@@ -131,7 +131,7 @@ function visitPoint(point: Point) {
   return true;
 }
 function openTravel() {
-  if (dialog.open) return;
+  if (dialog.open || explorer.shuttle?.isOnboard()) return;
   explorer.stopWalking();
   $("#travel-map").replaceChildren();
   $("#map-message").textContent = "";
@@ -190,6 +190,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("#shahe-map-to
 }
 
 function visitLink() {
+  if (explorer.shuttle?.isOnboard()) return;
   const params = new URLSearchParams(location.hash.slice(1));
   const coords = params.get("point");
   if (coords && /^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(coords)) {

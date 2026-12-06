@@ -13,6 +13,7 @@
 import * as T from "three";
 import { buildings } from "../../data/geography.js";
 import { paving, pavingTexture } from "../../kit/paving.js";
+import { oldMainFacadeCuts } from "../main/old-main-plan.ts";
 
 const unitHeight = 4.06;
 const pierU = [-10.75, -6.44, -2.14, 2.14, 6.44, 10.75];
@@ -531,12 +532,21 @@ export function addTeachingPair(scene) {
         hi = Math.max(a[0], c[0]);
       const cut = side === "north" ? [0, 11.75] : [rearU, 3.18];
       const cuts = side ? [lo, cut[0] - cut[1], cut[0] + cut[1], hi] : [];
+      const length = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const [portal] = oldMainFacadeCuts(b.id, b.world(...a), b.world(...c));
       for (let f = 0; f < n; f++) {
         const bottom = f * unitHeight,
           top = (f + 1) * unitHeight,
           style = f === 3 ? "top" : "normal";
         if (!side) {
-          wall(a, c, bottom, top, style);
+          if (portal && bottom < portal[3] && top > portal[2]) {
+            const [left, right, sill, head] = portal;
+            const l = slice(a, c, left / length), r = slice(a, c, right / length);
+            if (left > 0.001) wall(a, l, bottom, top, style);
+            if (right < length - 0.001) wall(r, c, bottom, top, style);
+            if (sill > bottom) wall(l, r, bottom, sill, style);
+            if (head < top) wall(l, r, head, top, style);
+          } else wall(a, c, bottom, top, style);
           continue;
         }
         for (let j = 1; j < cuts.length; j++) {

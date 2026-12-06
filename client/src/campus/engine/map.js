@@ -11,6 +11,10 @@ import { createRemotePlayers } from "./remote-players.js";
 import { session } from "../../net/session.ts";
 import { createBeijingWeatherController } from "../../weather/beijing.ts";
 import { mountWeatherPicker } from "../../weather/hud.ts";
+import {
+  createShuttleController, readShuttleArrival, saveShuttleTransfer, shuttleTransferUrl,
+} from "../shuttle/controller.ts";
+import { fadeShuttleTransfer, mountShuttleHud, showShuttleTransfer } from "../shuttle/hud.ts";
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const halfPi = Math.PI / 2,
@@ -77,9 +81,16 @@ export function startMap({
   }
   const remotes = model && !campus ? createRemotePlayers(model.scene) : null;
   if (!campus) session().events.on("update", () => schedule());
+  const shuttleCampus = campus ? "shahe" : "xueyuan";
+  const incomingShuttle = readShuttleArrival(shuttleCampus, {
+    getItem: (key) => sessionStorage.getItem(key),
+    removeItem: (key) => sessionStorage.removeItem(key),
+  }, new URLSearchParams(location.search));
+  const shuttle = model ? createShuttleController(shuttleCampus, incomingShuttle) : null;
   let transportPicker;
   const walker = startWalking({
     campus,
+    shuttle,
     tdPanel: campus ? null : setupTDPanel(),
     schedule,
     onArrival,
@@ -91,7 +102,25 @@ export function startMap({
   });
   const solo = model && !campus ? startSoloBasketball(model.scene, area, schedule, walker.frameTarget) : null;
   transportPicker = mountTransportPicker(area, canvas, walker.setTransport);
+  const shuttleAction = (action) => (...args) => {
+    const result = action?.(...args);
+    schedule();
+    return result;
+  };
+  const shuttleActions = {
+    board: walker.boardShuttle, leave: walker.leaveShuttle,
+    sit: shuttleAction(shuttle?.sit), stand: shuttleAction(shuttle?.stand),
+    depart: shuttleAction(shuttle?.depart), cycle: shuttleAction(shuttle?.cycleSeat),
+    view: shuttleAction(shuttle?.toggleView), speed: shuttleAction(shuttle?.toggleSpeed),
+  };
+  const shuttleHud = mountShuttleHud(shuttleCampus, shuttleActions, canvas);
+  let resumeShuttle = Boolean(incomingShuttle);
+  let changingCampus = false;
   const weatherController = createBeijingWeatherController(campus ? "shahe" : "xueyuan");
+  if (incomingShuttle?.weather) {
+    weatherController.setMode(incomingShuttle.weather.weather);
+    weatherController.setTimeMode(incomingShuttle.weather.timeOfDay);
+  }
   let firstWeatherSync = true;
   weatherController.subscribe((weatherState) => {
     model?.setWeather(weatherState, firstWeatherSync);
@@ -244,6 +273,13 @@ export function startMap({
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  function completeShuttleArrival() {
+    resumeShuttle = false;
+    const url = new URL(location.href);
+    url.searchParams.delete("shuttle");
+    history.replaceState(null, "", url);
+    fadeShuttleTransfer();
+  }
   function draw(time) {
     frame = 0;
     if (!width || !height || !visible) return;
@@ -256,13 +292,28 @@ export function startMap({
     }
     flat.hidden = mode !== "plan";
     canvas.style.opacity = mode === "plan" ? "0" : "1";
+    if (resumeShuttle && mode !== "walk") completeShuttleArrival();
     if (mode === "walk") {
       const state = walker.tick(time);
       updateFlightHud(state);
+      shuttleHud.update(state.shuttle, Boolean(walker.canBoardShuttle()), true);
       onWalkPosition?.(state);
       const othersMoving = remotes?.update(time, session().others("campus"));
-      const ballMoving = solo?.update(state, time);
+      const ballMoving = state.shuttle?.onboard ? (solo?.hide(), false) : solo?.update(state, time);
       const weatherLive = model.renderWalk(state, width, height, v.trees);
+      if (resumeShuttle) completeShuttleArrival();
+      if (!changingCampus && state.shuttle?.phase === "transfer") {
+        const { weather, timeOfDay } = weatherController.state;
+        const transfer = shuttle.transfer({ weather, timeOfDay });
+        changingCampus = true;
+        try {
+          saveShuttleTransfer(sessionStorage, transfer);
+        } catch {
+          notify("浏览器未允许保存座位，将用默认座位接续行程。");
+        }
+        showShuttleTransfer(transfer.from, transfer.to);
+        window.setTimeout(() => location.replace(shuttleTransferUrl(location.href, transfer)), 1500);
+      }
       document.querySelector("#coords").textContent =
         (
           projection.originLat -
@@ -277,6 +328,7 @@ export function startMap({
       if (state.live || othersMoving || ballMoving || weatherLive) schedule();
       return;
     }
+    shuttleHud.update(undefined, false, false);
     const overviewLive = mode === "model" ? model.render(v, width, height) : (drawFlat(), false);
     const occupied = [],
       reserve = (el) => {
@@ -393,6 +445,7 @@ export function startMap({
     schedule();
   }
   function setMode(newMode) {
+    if (shuttle?.isOnboard() && model && newMode !== "walk") return;
     if (newMode !== "plan" && !model) {
       notify("当前设备使用平面地图，可继续查看全部地标。");
       return;
@@ -641,6 +694,7 @@ export function startMap({
     if (
       e.key.toLowerCase() !== "m" ||
       e.repeat ||
+      shuttle?.isOnboard() ||
       document.body.dataset.surface !== "map" ||
       document.querySelector("dialog[open]") ||
       ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)
@@ -657,6 +711,12 @@ export function startMap({
     get debug() {
       return model?.debug;
     },
+    shuttle: shuttle ? {
+      ...shuttleActions,
+      isOnboard: shuttle.isOnboard,
+      snapshot: shuttle.snapshot,
+      seek: shuttleAction(shuttle.seek),
+    } : null,
     weather: {
       get state() {
         return weatherController.state;
@@ -692,6 +752,7 @@ export function startMap({
       return walker.navigateTo(id, view);
     },
     walkTo(id, view) {
+      if (shuttle?.isOnboard()) return;
       if (!model) {
         setMode("plan");
         walker.go(id, view);

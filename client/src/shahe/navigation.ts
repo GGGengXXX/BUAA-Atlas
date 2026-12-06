@@ -1,5 +1,6 @@
 import { areas, buildings, campusOutline, library, local, mirrorPyramids, rect, shaheBusStop, site, southGate, sportsCourtBounds, type Point } from "./data/campus.ts";
-import { boxAt, floorByHeight, libraryStairs, librarySupport } from "./library-plan.ts";
+import { boxAt, floorByHeight, libraryFloorAt, libraryStairs, librarySupport } from "./library-plan.ts";
+import { newMainBusStopPlan } from "../campus/places/newmain/newmain-bus-stop-plan.ts";
 
 const radius = 0.31;
 const grid = 3.2;
@@ -24,6 +25,15 @@ export function edgeDistance([x, z]: Point, [[a, b], [c, d]]: Edge) {
 }
 const campusEdges = edges(campusOutline);
 const stop = shaheBusStop;
+const [busU, busV] = stop.parking;
+const { width: busWidth, length: busLength } = newMainBusStopPlan.coach;
+function stopHeight(point: Point) {
+  const [u, v] = local(point), [left, north, right, south] = stop.platform;
+  return left <= u && u <= right && north <= v && v <= south ? stop.platformHeight : 0;
+}
+export function shaheFloorAt(x: number, z: number, previous = 0) {
+  return stopHeight([x, z]) || libraryFloorAt(x, z, previous);
+}
 const shelterObstacles = [
   rect(stop.back - 0.11, stop.center - 7.28, stop.back + 0.12, stop.center + 7.28),
   ...stop.benches.map(([a, b]) => rect(stop.back - 0.62, stop.center + a, stop.back, stop.center + b)),
@@ -38,6 +48,7 @@ const obstacles = [
   ...buildings.filter(({ id }) => id !== library.id).map(({ points }) => points),
   ...areas.filter(({ kind }) => kind === "water" || kind === "construction").map(({ points }) => points),
   ...shelterObstacles,
+  rect(busU - busWidth / 2, busV - busLength / 2, busU + busWidth / 2, busV + busLength / 2),
   ...mirrorPyramids.map((u) => rect(u - 4, -17.3, u + 4, -10.7)),
   ...southGate.towers.flatMap(([u, , w]) => [
     rect(u! - w! / 2, southGate.v - 2.2, u! - w! / 2 + 1.72, southGate.v + 2.2),
@@ -98,7 +109,7 @@ export function traceHeight(from: Point, to: Point, floor: number, levelOnly = f
     if (next===null || (levelOnly && Math.abs(floor-next)>0.018)) return null;
     height=next;
   }
-  return height;
+  return levelOnly || height !== 0 ? height : stopHeight(to);
 }
 export function canWalkSegment(from: Point, to: Point, y = 0) {
   return traceHeight(from,to,y)!==null;
@@ -257,6 +268,8 @@ function leaveStair(point:Point, y:number, desired:number) {
 }
 
 export function routeBetween(from: Point, to: Point, yFrom = 0, yTo = 0): Point[] | null {
+  if (yFrom === stopHeight(from)) yFrom = 0;
+  if (yTo === stopHeight(to)) yTo = 0;
   const dest=floorByHeight(yTo);
   let floor=floorByHeight(yFrom), at=from;
   const chain:Point[]=[from];

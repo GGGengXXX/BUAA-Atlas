@@ -63,7 +63,8 @@ function walkRoute(from, to) {
     assert.ok(canWalkSegment(position, next, floor), "segment to " + to.id);
     const dx = next[0] - position[0],
       dz = next[1] - position[1],
-      n = Math.ceil(Math.hypot(dx, dz) / 0.65);
+      // 按步行帧采样，让标高在跨到下一级前落到当前的踏面。
+      n = Math.ceil(Math.hypot(dx, dz) / 0.13);
     for (let i = 0; i < n; i++) {
       position = slideMove(position, dx / n, dz / n, floor);
       floor =

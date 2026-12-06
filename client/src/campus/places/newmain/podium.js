@@ -1,3 +1,8 @@
+import { mappedDoors } from "../../data/entrances.js";
+import { buildings } from "../../data/geography.js";
+import { newMainBusStopLocal } from "./newmain-bus-stop-plan.ts";
+import { newMainPodiumHeight } from "./newmain-shell.js";
+
 // New Main Building, Beihang Xueyuan Road campus. Local east/south metres.
 // Footprints © OpenStreetMap contributors (ODbL 1.0), see ../GEOGRAPHY.md.
 // The north portal runs from the campus road to the open courtyard, between G and A.
@@ -13,6 +18,46 @@ export const podiumParts = [
   {"points":[[829.7802,749.75],[827.9326,749.75],[828.7455,772.2],[830.1591,772.2]],"holes":[]},
   {"points":[[1053.4,787.8],[1052.8351,772.2],[1045.7981,772.2],[1046.0,785.4],[1008.9,786.0],[1008.6892,772.2],[1005.5364,772.2],[1005.9,787.7],[876.6,790.8],[876.1636,772.2],[870.0709,772.2],[870.4,791.7],[830.5,792.4],[830.1591,772.2],[828.7455,772.2],[829.6,795.8],[941.5,791.8]],"holes":[]},
 ];
+
+// A 座北门位于裙房外墙之后。首层留出短门廊，门槛后的塔楼仍阻挡步行。
+const aTower = buildings.find(({ id }) => id === "553445438");
+const [, [doorX]] = mappedDoors[aTower.id];
+const doorWest = doorX - 1.82, doorEast = doorX + 1.82, doorHeight = 3.28;
+const eastPodium = podiumParts[1].points;
+const [eastNorth, westNorth, westSouth, eastSouth] = eastPodium;
+const onEdge = (a, b, x) => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])];
+const nwDoor = onEdge(westNorth, eastNorth, doorWest);
+const neDoor = onEdge(westNorth, eastNorth, doorEast);
+const swDoor = onEdge(westSouth, eastSouth, doorWest);
+const seDoor = onEdge(westSouth, eastSouth, doorEast);
+const backDoor = ([x, z]) => [x, z + 0.09];
+export const newMainANorthPorch = {
+  height: doorHeight,
+  corners: [nwDoor, neDoor, backDoor(seDoor), backDoor(swDoor)].map((p) => newMainBusStopLocal(...p)),
+};
+const eastPodiumGround = [
+  { points: [nwDoor, westNorth, westSouth, swDoor] },
+  { points: [eastNorth, neDoor, seDoor, ...eastPodium.slice(3)] },
+];
+export const newMainPodiumGround = podiumParts.flatMap((part) => part.points === eastPodium ? eastPodiumGround : [part]);
+export const newMainATowerGround = {
+  points: [...aTower.points, seDoor, backDoor(seDoor), backDoor(swDoor), swDoor],
+};
+
+export function newMainANorthDoorCuts(id, points, edge, height) {
+  if (id === "r7940925-p1" && points === eastPodium && (edge === 0 || edge === 2)) {
+    const a = points[edge], b = points[edge + 1];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const offsets = [doorWest, doorEast].map((x) => ((x - a[0]) / (b[0] - a[0])) * length);
+    return [[Math.min(...offsets), Math.max(...offsets), 0, doorHeight]];
+  }
+  if (id === aTower.id && height === newMainPodiumHeight && edge === points.length - 1) {
+    const [a, b] = [points.at(-1), points[0]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [[(doorEast - a[0]) / (b[0] - a[0]) * length, (doorWest - a[0]) / (b[0] - a[0]) * length, 0, doorHeight]];
+  }
+  return [];
+}
 
 // Engineering records report a 56.7 × 32.4 m steel truss and installation at 41 m.
 // The two OSM tower façades lie ~72 m apart. This strip includes their approximate

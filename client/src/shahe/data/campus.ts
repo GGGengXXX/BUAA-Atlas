@@ -167,6 +167,9 @@ export const sportsCourtBounds: [number, number, number, number][] = [
 const busStopPlatform = [241.45, 170.4, 247.0, 193.9] as const;
 export const shaheBusStop = {
   platform: busStopPlatform,
+  platformHeight: 0.141,
+  parking: [239.65, 181.85] as const,
+  alighting: [242.1, 177.2] as const,
   front: 242.83,
   back: 245.25,
   center: 181.85,
@@ -182,6 +185,8 @@ export const mirrorPyramids = [-11.5, 45.7];
 export const westWorks = [-419, -6, -294, 140] as const;
 export const southGate = {
   v: 509, towers: [[-4.5, 9.4, 7.1], [9.6, 16.1, 10.2], [44, 16.1, 10.2], [58, 9.4, 7.1]],
+  // 校车经西侧露天车道离校，接到高教园南三街的现有铺装。
+  westDrive: [[2, 487.9], [1.8, 509], [1.8, 551.5]] as const,
 };
 
 export const areas: Area[] = osm.areas.filter(({ id }) =>
