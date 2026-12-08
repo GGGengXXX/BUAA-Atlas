@@ -1,3 +1,4 @@
+import { applyCampusVegetation } from "./campus-vegetation.ts";
 import {buildShops} from "../places/drinks-model.js";
 import { buildDorm13 } from "../places/north/dorm13-hall.ts";
 import { inside13,levels } from "../places/north/dorm13-plan.ts";
@@ -77,10 +78,10 @@ import {
 import { addGardenDetail, replacesGardenTree } from "../places/garden-detail.js";
 import { canWalkSegment, isWalkable } from "./walk-network.js";
 import { addLandmarkDetails, alumniHouseVolumes } from "../places/landmark-detail.js";
-import { addAxisScene, makeNearbyTrees } from "../places/axis/axis-scene.js";
+import { addAxisScene } from "../places/axis/axis-scene.js";
 import { createStudent } from "../../avatar/student.js";
 import { createEgoRig } from "../../avatar/ego-rig.ts";
-import { chunkInstancedMesh, chunkStaticInstances } from "./instancing.js";
+import { chunkStaticInstances } from "./instancing.js";
 import { allZones, facadeOpeningsFor, zoneAt } from "./zones.js";
 import { replacesTeachingPairTree } from "../places/teaching/teaching-pair.js";
 import { quality } from "../../core/quality.ts";
@@ -98,6 +99,7 @@ import { addNewMainBusStop } from "../places/newmain/newmain-bus-stop.ts";
 import { createRideableCoach } from "../shuttle/coach-mesh.ts";
 import { shuttleStops } from "../shuttle/routes.ts";
 import { createWeatherSystem } from "../../weather/scenery.ts";
+import { createCampusArt, createCampusTrees } from "./campus-art.ts";
 
 function texture(canvas, renderer, repeat = false) {
   const t = new T.CanvasTexture(canvas);
@@ -755,84 +757,6 @@ function architecture(scene, renderer, skins) {
   );
   return { shell, rim };
 }
-function vegetation(positions) {
-  const group = new T.Group(),
-    n = positions.length,
-    dummy = new T.Object3D();
-  const trunk = new T.InstancedMesh(
-    new T.CylinderGeometry(0.2, 0.33, 1, 6),
-    new T.MeshLambertMaterial({ color: "#726254" }),
-    n,
-  );
-  // Bake a sunlit warm-lime top to cool-teal shaded underside gradient into the shared canopy geometry.
-  const leafGeom = new T.IcosahedronGeometry(1, 1);
-  const posAttr = leafGeom.getAttribute("position");
-  const vColors = new Float32Array(posAttr.count * 3);
-  const topTint = new T.Color("#c8d69a"),
-    midTint = new T.Color("#83a86d"),
-    botTint = new T.Color("#536959"),
-    tmpCol = new T.Color();
-  for (let i = 0; i < posAttr.count; i++) {
-    const vx = posAttr.getX(i),
-      vy = posAttr.getY(i),
-      vz = posAttr.getZ(i);
-    const t = T.MathUtils.clamp((vy + 1) * 0.5, 0, 1);
-    if (t < 0.48) tmpCol.copy(botTint).lerp(midTint, t / 0.48);
-    else tmpCol.copy(midTint).lerp(topTint, (t - 0.48) / 0.52);
-    const dapple = Math.sin(vx * 7.1 + vz * 5.3 + vy * 3.7) * 0.04;
-    vColors[i * 3] = T.MathUtils.clamp(tmpCol.r + dapple, 0, 1);
-    vColors[i * 3 + 1] = T.MathUtils.clamp(tmpCol.g + dapple * 0.9, 0, 1);
-    vColors[i * 3 + 2] = T.MathUtils.clamp(tmpCol.b - dapple * 0.5, 0, 1);
-  }
-  leafGeom.setAttribute("color", new T.BufferAttribute(vColors, 3));
-  const leaves = new T.InstancedMesh(
-    leafGeom,
-    new T.MeshLambertMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      flatShading: true,
-    }),
-    n * 3,
-  );
-  const greens = [
-    "#a2b67f",
-    "#b7bb81",
-    "#92ab7d",
-    "#c1c182",
-    "#9ab47c",
-    "#86a47b",
-  ];
-  const color = new T.Color();
-  positions.forEach(([x, z, r, v], i) => {
-    const h = r * (1.28 + v * 0.45);
-    dummy.position.set(x, h / 2, z);
-    dummy.scale.set(1, h, 1);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    trunk.setMatrixAt(i, dummy.matrix);
-    for (let k = 0; k < 3; k++) {
-      const angle = v * 7 + k * 2.4;
-      dummy.position.set(
-        x + Math.cos(angle) * r * 0.31,
-        h + r * 0.27 + k * r * 0.22,
-        z + Math.sin(angle) * r * 0.31,
-      );
-      dummy.rotation.set(0.1, angle, 0.05);
-      dummy.scale.set(r * (0.78 - k * 0.045), r * (0.94 + k * 0.03), r * 0.79);
-      dummy.updateMatrix();
-      leaves.setMatrixAt(i * 3 + k, dummy.matrix);
-      color
-        .set(greens[Math.min(5, Math.floor(v * 6))])
-        .offsetHSL((k - 1) * 0.012, 0.02, k * 0.025);
-      leaves.setColorAt(i * 3 + k, color);
-    }
-  });
-  trunk.castShadow = true;
-  leaves.castShadow = true;
-  leaves.receiveShadow = true;
-  group.add(trunk, leaves);
-  return group;
-}
 function meadowMaterial(map) {
   const material = new T.MeshLambertMaterial({ map });
   material.onBeforeCompile = (shader) => {
@@ -1048,26 +972,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     northPlazaFloor(x, z, floor) || walkingHeight(x, z, floor));
   const clearSegment = alternate?.canWalkSegment ?? canWalkSegment;
   scene.add(avatar.group, egoRig.group);
-  const forest = vegetation(surrounding),
-    nearTrees = makeNearbyTrees(surrounding);
-  scene.add(nearTrees.group);
-  // 全校树木按 160 米分块，使视锥剔除生效；近景树木替换时按原编号隐藏/恢复分块里的实例。
-  const forestChunks = forest.children.map((mesh) => chunkInstancedMesh(mesh));
-  let closeTreeIds = [];
-  function updateTrees(x, z, enabled) {
-    const ids = nearTrees.update(x, z, enabled);
-    if (!ids) return;
-    for (let j = 0; j < forest.children.length; j++) {
-      const handle = forestChunks[j], copies = j === 0 ? 1 : 3;
-      if (!handle) continue;
-      for (const id of closeTreeIds)
-        for (let k = 0; k < copies; k++) handle.show(id * copies + k);
-      for (const id of ids)
-        for (let k = 0; k < copies; k++) handle.hide(id * copies + k);
-      handle.commit();
-    }
-    closeTreeIds = ids;
-    r.shadowMap.needsUpdate = true;
+  const campusTrees = createCampusTrees(surrounding);
+  const forest = campusTrees.group;
+  const treeSun = new T.Vector3();
+  function updateTrees() {
+    campusTrees.setSunDir(treeSun.subVectors(sun.position, sun.target.position));
   }
   scene.add(forest);
   const vector = new T.Vector3(),
@@ -1172,8 +1081,11 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     sun.shadow.normalBias = walk ? 0.085 : 0.35;
     r.shadowMap.needsUpdate = true;
   }
-  // 其余静态的大型 InstancedMesh 也分块（近景树木组会改实例数量，标记为 dynamic 跳过）。
-  nearTrees.group.traverse((o) => (o.userData.dynamic = true));
+  for (const root of [avatar.group, egoRig.group, coach.group, breadcrumbs]) {
+    root.traverse((object) => { object.userData.noPixelShade = true; });
+  }
+  applyCampusVegetation(scene);
+  // 校园树木与静态构件统一按空间分块，动态对象由分块器跳过。
   chunkStaticInstances(scene);
   const weather = createWeatherSystem({
     scene,
@@ -1186,6 +1098,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     excludedRoots: [avatar.group, egoRig.group, breadcrumbs],
     onNeedsRender: refresh,
   });
+  const art = createCampusArt(scene, r, sun);
   const haze = new T.FogExp2("#c6dcf0", 0.0009);
   const aircraftQuat = new T.Quaternion(),
     cockpitLookQuat = new T.Quaternion(),
@@ -1246,8 +1159,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       lastCoachShadow = clock;
       r.shadowMap.needsUpdate = true;
     }
-    r.render(scene, perspective);
-    return weatherActive;
+    const artActive = art.render(perspective, weather.getSnapshot(), true);
+    return weatherActive || artActive;
   }
   const referenceCamera = new T.PerspectiveCamera(54, 1, 0.16, 620);
   const referenceTop = new T.OrthographicCamera(-1, 1, 1, -1, 0.16, 620);
@@ -1256,7 +1169,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     /** 校园场景（远端玩家等需要往场景里加物体的模块使用）。 */
     scene,
     /** 调试与性能统计用（如 window.__atlas.explorer），业务代码不要依赖。 */
-    debug: { scene, renderer: r, weather },
+    debug: { scene, renderer: r, weather, art },
     setWeather(state, immediate = false) {
       weather.setState(state, immediate);
     },
@@ -1265,6 +1178,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
     },
     resize(w, h) {
       r.setSize(w, h, false);
+      art.resize(w, h);
     },
     // 固定机位的画面和漫游使用同一份场景，不受玩家、路线和上一个机位影响。
     renderReference(view, width, height) {
@@ -1315,7 +1229,7 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
           sun.intensity = daylight.sun;
         }
         try {
-          r.render(scene, camera);
+          art.render(camera, weather.getSnapshot(), false, true);
         } finally {
           hemi.color.copy(daylight.sky);
           hemi.groundColor.copy(daylight.ground);
@@ -1353,8 +1267,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       camera.updateMatrixWorld();
       foliage(v.trees);
       campus.updateView?.(v.x, v.y, false);
-      r.render(scene, camera);
-      return overviewLive;
+      const artActive = art.render(camera, weather.getSnapshot());
+      return overviewLive || artActive;
     },
     renderWalk(s, w, h, trees) {
       lastPlayer = [s.x, s.z];
@@ -1569,8 +1483,8 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
         },
       });
       lightView(s.x, s.z, agl < 28, weather.sunOffset);
-      r.render(scene, walkingCamera);
-      return weatherActive;
+      const artActive = art.render(walkingCamera, weather.getSnapshot(), Boolean(indoors));
+      return weatherActive || artActive;
     },
     groundPoint(px, py, w, h, playerFloor = 0) {
       ray.setFromCamera(

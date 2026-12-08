@@ -9,6 +9,7 @@ const indoorMatte = new T.MeshLambertMaterial({
   vertexColors: true, emissive: "#b59b77", emissiveIntensity: 0.29,
 });
 const glass = new T.MeshPhongMaterial({ vertexColors: true, shininess: 65, specular: 0x879ba4, side: T.DoubleSide });
+glass.userData._isWindowGlass = true;
 type Finish = "matte" | "glass";
 
 function shapeOf(ring: Point[]) {

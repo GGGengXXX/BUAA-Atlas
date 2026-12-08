@@ -1,6 +1,6 @@
 import * as T from "three";
 
-import { foliageMaps } from "../places/axis/axis-scene.js";
+import { createCampusFoliageMaterial, isPlantColor } from "../engine/campus-vegetation.ts";
 
 // Static meshes share primitives, materials and draw calls within each landmark.
 export function furnishingBatch(group) {
@@ -8,7 +8,8 @@ export function furnishingBatch(group) {
     round = new T.CylinderGeometry(1, 1, 1, 10),
     crown = new T.IcosahedronGeometry(1, 1);
   const surfaces = new T.MeshLambertMaterial(),
-    lit = new T.MeshBasicMaterial();
+    lit = new T.MeshBasicMaterial({ toneMapped: false }),
+    leaves = createCampusFoliageMaterial();
   const layers = new Map(),
     pose = new T.Object3D(),
     tint = new T.Color();
@@ -46,7 +47,7 @@ export function furnishingBatch(group) {
       instance(round, surfaces, color, x, y, z, r, h, r);
     },
     foliage(x, y, z, w, h, d, color, angle = 0) {
-      instance(crown, surfaces, color, x, y, z, w, h, d, angle);
+      instance(crown, isPlantColor(tint.set(color)) ? leaves : surfaces, color, x, y, z, w, h, d, angle);
     },
     finish() {
       for (const [material, shapes] of layers)
@@ -57,7 +58,7 @@ export function furnishingBatch(group) {
             mesh.setColorAt(i, tint.set(color));
           });
           mesh.computeBoundingSphere();
-          mesh.castShadow = material === surfaces;
+          mesh.castShadow = material !== lit;
           mesh.receiveShadow = true;
           group.add(mesh);
         }
@@ -65,57 +66,19 @@ export function furnishingBatch(group) {
   };
 }
 
-// Cluster transparent twig cutouts around each branch tip. Sharing the campus
-// foliage textures keeps close views consistent with the trees along the axis.
+// 保留各地点原有的枝端位置与树冠尺度，去掉高频透明叶片，统一为水彩块面。
 export function addLeafClusters(group, clusters) {
-  const maps = foliageMaps(),
-    pose = new T.Object3D(),
-    tint = new T.Color();
-  const inner = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshLambertMaterial({ map: maps.mass, alphaTest: 0.42 }),
-    clusters.length,
-  );
-  const sheets = new T.InstancedMesh(
-    new T.PlaneGeometry(),
-    new T.MeshLambertMaterial({
-      map: maps.leaves,
-      side: T.DoubleSide,
-      alphaTest: 0.42,
-    }),
-    clusters.length * 7,
-  );
-  for (const [i, cluster] of clusters.entries()) {
-    const { x, y, z, w, h, d, angle } = cluster;
+  const pose = new T.Object3D();
+  const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1),
+    createCampusFoliageMaterial(), clusters.length);
+  for (const [i, { x, y, z, w, h, d, angle }] of clusters.entries()) {
     pose.position.set(x, y, z);
     pose.rotation.set(0.12, angle, 0.17);
-    pose.scale.set(w * 0.75, h * 0.76, d * 0.74);
+    pose.scale.set(w, h, d);
     pose.updateMatrix();
-    inner.setMatrixAt(i, pose.matrix);
-    inner.setColorAt(i, tint.set(["#bcca9e", "#d2dfb4", "#bfceab"][i % 3]));
-    for (let j = 0; j < 7; j++) {
-      const a = angle + (j * Math.PI) / 3,
-        k = i * 7 + j,
-        top = j === 6;
-      pose.position.set(
-        x + (top ? 0 : Math.cos(a) * w * 0.58),
-        y + (top ? 0.66 : Math.sin(a * 2.25) * 0.18) * h,
-        z + (top ? 0 : Math.sin(a) * d * 0.58),
-      );
-      pose.rotation.set(
-        top ? -1.26 : 0.19 * Math.sin(a),
-        Math.PI / 2 - a,
-        0.26 * Math.cos(a),
-      );
-      pose.scale.set(w * 1.55, h * 1.63, 1);
-      pose.updateMatrix();
-      sheets.setMatrixAt(k, pose.matrix);
-      sheets.setColorAt(
-        k,
-        tint.set(["#dce7b7", "#d6e8b1", "#e5e7ba", "#d0dbaa"][k % 4]),
-      );
-    }
+    crowns.setMatrixAt(i, pose.matrix);
   }
-  inner.castShadow = inner.receiveShadow = sheets.receiveShadow = true;
-  group.add(inner, sheets);
+  crowns.castShadow = crowns.receiveShadow = true;
+  crowns.name = "水彩枝端树冠";
+  group.add(crowns);
 }

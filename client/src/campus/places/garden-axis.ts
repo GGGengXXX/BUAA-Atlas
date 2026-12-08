@@ -1,3 +1,4 @@
+import { createCozyTreeGroup } from "../../vendor/campus-open-suite/world-kits/campus-cozy-trees.js";
 import * as T from "three";
 import {
   center,
@@ -400,31 +401,7 @@ export function addGardenAxis(base: T.Group, trees: T.Group) {
     ),
   );
   flush(base);
-  // 分层枝盘向外下垂，错开枝梢，保留树干和石围边之间的空隙。
-  part(round, cx, 6.6, cz, 0.41, 13, 0.41, 0x654932);
-  for (let i = 0; i < 18; i++) {
-    const y = 2.65 + i * 0.68,
-      r = 4.62 * (1 - i / 20) ** 0.76;
-    part(cone, cx, y + 0.46, cz, r * 0.72, 2.65, r * 0.72, 0x284d40, i);
-    for (let j = 0; j < 13; j++) {
-      const t = (j * 2 * pi) / 13 + i * 2.4 + rand() * 0.17,
-        L = r * (0.74 + 0.3 * rand());
-      for (let k = 1; k <= 3; k++) {
-        const [x, z] = polar(L * k * 0.27, t);
-        part(
-          stone,
-          x,
-          y + 0.26 - 0.17 * k + rand() * 0.25,
-          z,
-          L * 0.34,
-          0.27 + rand() * 0.26,
-          L * 0.24,
-          [0x295440, 0x396448, 0x43744f, 0x335f47][(i + j + k) % 4],
-          t - pi / 2,
-          -0.17,
-        );
-      }
-    }
-  }
-  flush(trees);
+  // 沿用旧示意树位和包围尺度，不改树池、道路与碰撞。
+  trees.add(createCozyTreeGroup([{ x: cx, z: cz, height: 16, crownR: 4.62, species: "cedar" }],
+    { name: "绿园轴线水彩雪松" }).group);
 }
