@@ -29,8 +29,22 @@ export function chunkInstancedMesh(mesh, cell = 160) {
   if (buckets.size < 2) return null;
   const chunkOf = new Array(count), slotOf = new Int32Array(count);
   const chunks = [];
+  const perInstance = Object.entries(mesh.geometry.attributes).filter(([, attribute]) => attribute.isInstancedBufferAttribute);
   for (const ids of buckets.values()) {
-    const chunk = new T.InstancedMesh(mesh.geometry, mesh.material, ids.length);
+    const geometry = perInstance.length ? mesh.geometry.clone() : mesh.geometry;
+    // 水彩树的 aPalette 等属性必须与重排后的实例同步，不能共享原始索引。
+    for (const [name, attribute] of perInstance) {
+      const values = new attribute.array.constructor(ids.length * attribute.itemSize);
+      ids.forEach((id, slot) => {
+        const start = Math.floor(id / attribute.meshPerAttribute) * attribute.itemSize;
+        values.set(attribute.array.subarray(start, start + attribute.itemSize), slot * attribute.itemSize);
+      });
+      const copy = new T.InstancedBufferAttribute(values, attribute.itemSize, attribute.normalized);
+      copy.setUsage(attribute.usage);
+      copy.gpuType = attribute.gpuType;
+      geometry.setAttribute(name, copy);
+    }
+    const chunk = new T.InstancedMesh(geometry, mesh.material, ids.length);
     chunk.name = mesh.name;
     chunk.userData.chunked = true;
     chunk.castShadow = mesh.castShadow;

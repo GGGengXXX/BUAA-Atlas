@@ -1,3 +1,5 @@
+import { afterPaint, createStartupScreen } from "./startup.ts";
+
 const icons = {
   campus:
     '<path d="M2 20h20M3 18h18M4 18V9h5v9m6 0V9h5v9M9 18V6l3-3 3 3v12M7 11v1m0 2v1m10-4v1m0 2v1M11 9h2m-2 3h2m-2 6v-3h2v3"/>',
@@ -33,5 +35,12 @@ for (const link of document.querySelectorAll("[data-other-campus]")) {
   link.setAttribute("aria-label", "切换到" + otherCampus);
 }
 document.body.dataset.campus = shahe ? "shahe" : "xueyuan";
-if (shahe) await import("./shahe/start.ts");
-else await import("./main.js");
+const startup = createStartupScreen(shahe ? "沙河校区" : "学院路校区", new URLSearchParams(location.search).get("shuttle") === "arrive");
+try {
+  await afterPaint();
+  if (shahe) await import("./shahe/start.ts");
+  else await import("./main.js");
+  await startup.ready();
+} catch (error) {
+  startup.fail(error);
+}

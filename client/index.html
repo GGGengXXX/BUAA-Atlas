@@ -14,9 +14,46 @@
     <title>北航漫游 · 学院路校区</title>
     <link rel="stylesheet" href="./src/styles/style.css" />
     <link rel="stylesheet" href="./src/styles/reality.css" />
+    <link rel="stylesheet" href="./src/styles/startup.css" />
     <link rel="icon" href="data:," />
   </head>
   <body data-surface="map">
+    <section class="startup" id="startup" role="status" aria-live="polite" aria-labelledby="startup-title">
+      <div class="startup-content">
+        <p class="startup-brand">BEIHANG ATLAS</p>
+        <div class="startup-scene" aria-hidden="true">
+          <span class="startup-cloud"></span><span class="startup-cloud startup-cloud-far"></span>
+          <svg viewBox="0 0 280 180" fill="none">
+            <circle cx="199" cy="41" r="22" fill="#e8c980" opacity=".7" />
+            <ellipse cx="140" cy="153" rx="119" ry="19" fill="#d4dfc8" />
+            <path d="M118 153h44l29 25H89z" fill="#e9dfc0" />
+            <g stroke="#557568" stroke-width="1.6" stroke-linejoin="round">
+              <path d="M73 83h134v68H73z" fill="#ebe9d5" />
+              <path d="M70 83h140v8H70z" fill="#b0c5ac" />
+              <path d="M118 67h44v84h-44z" fill="#f6efd9" />
+              <path d="m113 67 27-18 27 18z" fill="#8eae98" />
+              <path d="M130 151v-28h20v28" fill="#718e7c" />
+              <path d="M68 152h144m-149 5h154" stroke-linecap="round" />
+            </g>
+            <g fill="#a4bfb0">
+              <path d="M84 100h10v13H84zm18 0h10v13h-10zm66 0h10v13h-10zm18 0h10v13h-10zM84 123h10v13H84zm18 0h10v13h-10zm66 0h10v13h-10zm18 0h10v13h-10zM130 81h8v12h-8zm12 0h8v12h-8zM130 102h8v12h-8zm12 0h8v12h-8z" />
+            </g>
+            <path d="M43 150v-34m193 37v-33" stroke="#7c8570" stroke-width="4" stroke-linecap="round" />
+            <path d="m24 111 4-27 19-14 18 20-1 25-21 12z" fill="#8fb5a0" />
+            <path d="m24 111 4-27 19-14 7 20-11 17z" fill="#b7cf9d" />
+            <path d="m218 118 1-24 17-16 20 13 3 25-22 14z" fill="#78a793" />
+            <path d="m219 94 17-16 20 13-19 11-19 16z" fill="#aac59a" />
+            <path d="M37 156h16m175 2h18" stroke="#b0c3a2" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 id="startup-title">正在走进校园</h2>
+        <p class="startup-message">正在准备校园场景…</p>
+        <div class="startup-track" aria-hidden="true"><span></span></div>
+        <p class="startup-note">第一次见面，稍等片刻</p>
+        <button class="startup-retry" type="button" hidden>重新加载</button>
+      </div>
+    </section>
+    <noscript><style>.startup { display: none; }</style><p>请启用 JavaScript 后刷新页面，开始校园漫游。</p></noscript>
     <header class="topbar">
       <div class="brand">
         <span class="logo"><i data-i="campus"></i></span>
@@ -249,6 +286,7 @@
         rel="noopener noreferrer"
         >© OpenStreetMap contributors · 素材署名</a
       >
+      <a href="https://github.com/chuqidai-dev/campus-open-suite" target="_blank" rel="noopener noreferrer" title="Copyright (c) 2026 Campus Open Suite 发起人及核心维护团队。非商用、强共享、反垄断许可 v1.1。BUAA-Atlas 改编了渲染与植被接入。">© 2026 Campus Open Suite · 渲染与植被改编</a>
       <span id="walk-keys"><kbd>空格</kbd> 跳跃</span>
     </footer>
     <dialog id="modal" class="travel-dialog" aria-labelledby="modal-title">

@@ -1,3 +1,4 @@
+import { createCozyTreeGroup } from "../vendor/campus-open-suite/world-kits/campus-cozy-trees.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { quality } from "../core/quality.ts";
@@ -138,12 +139,11 @@ export function addLibrary(scene: T.Scene) {
     shell.block(u+0.35,v+0.35,r-0.35,t-0.35,baseY,baseY+0.095,"#777f64");
     for (const [x,z] of [[u+3,v+3.05],[r-3.85,t-2.66]]) {
       const [wx,wz]=site(x!,z!);
-      shell.geometry(new T.CylinderGeometry(0.13,0.21,2.9,8).translate(wx,baseY+1.45,wz),"#806649");
-      // 同一组低多边形树冠可从二至六层看到。
-      for (const [dx,dz,y,w] of [[-0.85,0.1,2.85,1.57],[0.7,0.25,3.42,1.78],[0,-0.68,4.33,1.62]]) {
-        shell.geometry(new T.IcosahedronGeometry(w!,1).scale(1,1.09,0.9)
-          .translate(wx+dx!,baseY+y!,wz+dz!), y!>4?"#8f9d63":"#718657");
-      }
+      // 高 6.1 m、冠幅 2.5 m 沿用原三簇树冠的估算包围尺度。
+      const tree = createCozyTreeGroup([{ x: wx, z: wz, height: 6.1, crownR: 2.5, species: "huai" }],
+        { name: "图书馆庭院水彩树" }).group;
+      tree.position.y = baseY;
+      group.add(tree);
     }
   }
 

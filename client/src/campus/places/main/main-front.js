@@ -1,6 +1,7 @@
 import * as T from "three";
+import { createCozyTreeGroup } from "../../../vendor/campus-open-suite/world-kits/campus-cozy-trees.js";
 import { oldMainEastWindows } from "./old-main-upper-plan.ts";
-import { addLeafClusters, furnishingBatch } from "../../kit/site-furniture.js";
+import { furnishingBatch } from "../../kit/site-furniture.js";
 import {
   forecourtTrees,
   forecourtLamps,
@@ -11,105 +12,14 @@ import {
   foyerHeight,
 } from "./main-front-plan.js";
 
-// Draw a branching evergreen spray once. Crossed, inclined copies keep the
-// fine outline visible both from the pavement and from the overhead camera.
-function addEvergreenSprays(group, clusters) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const g = canvas.getContext("2d");
-  function branch(x, y, a, len, level) {
-    const dx = len * Math.cos(a), dy = len * Math.sin(a);
-    g.strokeStyle = ["#829b72", "#607c55", "#455e43", "#4a5039"][level];
-    g.lineWidth = [2.2, 3, 4, 5][level];
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + dx, y + dy);
-    g.stroke();
-    if (!level) return;
-    for (let i = 1; i <= 10; i++) {
-      const t = i / 11;
-      for (const side of [-1, 1]) {
-        const turn = 0.81 + 0.15 * Math.sin(i * 3.7 + a + side);
-        branch(x + dx * t, y + dy * t, a + side * turn,
-          len * (0.54 - 0.43 * t), level - 1);
-      }
-    }
-  }
-  branch(128, 251, -Math.PI / 2, 238, 3);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
-  const material = new T.MeshLambertMaterial({
-    map, side: T.DoubleSide, alphaTest: 0.28,
-  });
-  const sprays = new T.InstancedMesh(new T.PlaneGeometry(), material, clusters.length * 5);
-  const pose = new T.Object3D(), tint = new T.Color();
-  clusters.forEach(({ x, y, z, w, h, angle }, i) => {
-    for (let j = 0; j < 5; j++) {
-      const a = Math.PI / 2 - angle + (j - 2) * 0.68;
-      const length = 1.55 * w + 0.42;
-      const tilt = 1.39 + 0.39 * Math.sin(i + j * 2.3);
-      pose.position.set(x + 0.23 * length * Math.sin(a),
-        y + h * (0.28 * Math.cos(j * 2.1)), z + 0.23 * length * Math.cos(a));
-      pose.rotation.set(tilt, a, 0.46 * Math.sin(i * 2 + j), "YXZ");
-      pose.scale.set(length * 1.24, length, 1);
-      pose.updateMatrix();
-      sprays.setMatrixAt(i * 5 + j, pose.matrix);
-      sprays.setColorAt(i * 5 + j, tint.setScalar(0.52 + 0.24 * (j % 3)));
-    }
-  });
-  sprays.castShadow = sprays.receiveShadow = true;
-  group.add(sprays);
-}
-
-// Reference: https://www.xiaohongshu.com/explore/6ab63edf000000001303e55b
-// Low rounded crowns frame the steps, with taller evergreens against the wings.
 function addForecourt(group) {
-  const plants = new T.Group();
-  plants.name = "主楼前庭绿化";
+  const { group: plants } = createCozyTreeGroup(forecourtTrees.map(([x, z, height]) => ({
+    x, z, height,
+    crownR: height > 15 ? 4.35 : 3.3,
+    species: height > 15 ? "cedar_tall" : "huai",
+  })), { name: "主楼前庭绿化" });
   group.add(plants);
-  const trunks = furnishingBatch(plants), lamps = furnishingBatch(group);
-  const broad = [], evergreen = [];
-  for (const [x, z, height] of forecourtTrees) {
-    const tall = height > 15;
-    const bark = "#59483a";
-    trunks.pole(x, height * 0.35, z, tall ? 0.21 : 0.16, height * 0.7, bark);
-    trunks.pole(x, height * 0.82, z, 0.075, height * 0.25, bark);
-    // Spiral branches break up horizontal rings. Coordinate-based variation
-    // keeps the silhouette stable across reloads and camera changes.
-    const count = tall ? 49 : 23;
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      const angle = x + 2.39996 * i + 0.24 * Math.sin(z + i);
-      const spread = tall ? 0.42 + 4.35 * (1 - t) : 1.2 + 2.1 * Math.sin(Math.PI * t);
-      const reach = spread * (0.58 + 0.17 * Math.sin(i * 5.3 + x));
-      const dx = reach * Math.cos(angle), dz = reach * Math.sin(angle);
-      const y = 3.7 + t * (height - 4.4) + 0.25 * Math.sin(i + x);
-      const rise = tall ? 0.14 + 0.32 * Math.sin(angle) : 0.95;
-      const thickness = 0.035 + 0.075 * (1 - t);
-      trunks.box(x + dx / 2, y - rise / 2, z + dz / 2,
-        thickness, thickness, Math.hypot(reach, rise), bark,
-        Math.PI / 2 - angle, -Math.atan2(rise, reach));
-      const width = spread * (0.44 + 0.08 * Math.cos(i + z));
-      const depth = tall ? 0.38 + spread * 0.105 : 1.16;
-      const clusters = tall ? evergreen : broad;
-      clusters.push({ x: x + dx, z: z + dz, y, w: width, d: width, h: depth, angle });
-      if (tall) {
-        // Short inner sprays connect the flattened boughs to the leader.
-        clusters.push({ x: x + dx * 0.34, z: z + dz * 0.34, y: y + 0.19,
-          w: width * 0.81, d: width * 0.81, h: depth * 1.32, angle: angle + 1 });
-      }
-    }
-    for (let j = 0; j < 9; j++) {
-      const angle = j * 2.4;
-      broad.push({ x: x + 1.2 * Math.cos(angle), z: z + Math.sin(angle),
-        y: 0.46, w: 0.93, h: 0.62, d: 0.85, angle });
-    }
-  }
-  trunks.finish();
-  addLeafClusters(plants, broad);
-  addEvergreenSprays(plants, evergreen);
-
+  const lamps = furnishingBatch(group);
   const bronze = "#45453e";
   for (const [x, z] of forecourtLamps) {
     lamps.pole(x, 0.42, z, 0.24, 0.84, bronze);
@@ -192,6 +102,7 @@ export function addMainFront(scene, refresh) {
         g.strokeRect(0, 0, w, h);
       }),
     });
+  glazing.userData._isWindowGlass = true;
   const travertine = paint(512, 256, (g, w, h) => {
     const data = g.createImageData(w, h);
     let seed = 17;

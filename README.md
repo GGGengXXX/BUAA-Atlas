@@ -9,7 +9,7 @@
 
 欢迎补实景、核对校园路线或修改模型。[认领校园任务](https://github.com/GGGengXXX/BUAA-Atlas/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E5%BE%85%E8%AE%A4%E9%A2%86) · [报问题、提建议或分享资料](https://github.com/GGGengXXX/BUAA-Atlas/issues/new/choose) · [贡献指南](CONTRIBUTING.md)
 
-原创代码采用 [MIT](LICENSE)。地图、照片和其他第三方素材的来源及许可见[素材清单](ASSETS.md)。
+本分支的校园渲染与植被改编自 Campus Open Suite，按其非商用、强共享、反垄断许可 v1.1 分发。Copyright (c) 2026 Campus Open Suite 发起人及核心维护团队。BUAA-Atlas 原有代码的 MIT 授权保存在 LICENSE-MIT，完整许可及修改范围见 [LICENSE](LICENSE) 与[素材清单](ASSETS.md)。[原仓库](https://github.com/chuqidai-dev/campus-open-suite)
 
 ## 协作开发规范
 
