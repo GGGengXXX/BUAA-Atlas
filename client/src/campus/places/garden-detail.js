@@ -1,9 +1,11 @@
+import { createCozyTreeGroup } from "../../vendor/campus-open-suite/world-kits/campus-cozy-trees.js";
 import {addGardenAxis} from "./garden-axis.ts";
 import {clearGardenAxis} from "./garden-axis-plan.ts";
 import * as T from "three";
 import { areas, roads } from "../data/geography.js";
 import { inside } from "../engine/terrain.js";
-import { makeNearbyTrees } from "./axis/axis-scene.js";
+import { createCampusTrees } from "../engine/campus-art.ts";
+import { applyCampusWaterReflection } from "../engine/campus-materials.ts";
 import { paving, pavingTexture } from "../kit/paving.js";
 import { librarySouth, libraryWorldPoint } from "./library-geometry.ts";
 
@@ -283,6 +285,7 @@ function makeWater(parent) {
         #include <colorspace_fragment>
       }`,
   });
+  applyCampusWaterReflection(mat);
   const water = meshData();
   surface(water, pond, 0.05);
   const mesh = addSurface(parent, water, mat);
@@ -635,111 +638,16 @@ function lotus(group) {
   instanced(group, new T.SphereGeometry(1, 6, 4), solid(), petals);
 }
 
-function willowMap() {
-  const random = rng(261);
-  return canvasMap(192, 256, (g, w, h) => {
-    for (let i = 0; i < 30; i++) {
-      const x = random() * w,
-        sy = random() * 45,
-        ey = sy + 100 + random() * 106,
-        dx = random() * 25 - 12;
-      g.strokeStyle = "#768452";
-      g.lineWidth = 0.95;
-      g.beginPath();
-      g.moveTo(x, sy);
-      g.quadraticCurveTo(x + dx + 6, (sy + ey) * 0.5, x + dx, ey);
-      g.stroke();
-      for (let y = sy + 3; y < ey - 4; y += 4 + random() * 4) {
-        const t = (y - sy) / (ey - sy),
-          xx = x + dx * t + Math.sin(t * Math.PI) * 3.5,
-          side = random() < 0.5 ? -1 : 1;
-        g.fillStyle = ["#617d46", "#739451", "#7e9b53", "#95ad65", "#a8b775"][
-          Math.floor(random() * 5)
-        ];
-        g.beginPath();
-        g.moveTo(xx, y);
-        g.quadraticCurveTo(xx + 6.8 * side, y + 1, xx + 8 * side, y + 11);
-        g.quadraticCurveTo(xx + 2 * side, y + 7, xx, y);
-        g.fill();
-      }
-    }
-  });
-}
 function planting(parent) {
-  const twigs = [],
-    leafCurtains = [],
-    rockShrubs = [],
-    grass = [],
-    flowers = [],
-    random = rng(5192);
-  function timber(x, y, z, xx, yy, zz, r) {
-    const d = new T.Vector3(xx - x, yy - y, zz - z),
-      q = new T.Quaternion().setFromUnitVectors(
-        new T.Vector3(0, 1, 0),
-        d.clone().normalize(),
-      );
-    const e = new T.Euler().setFromQuaternion(q);
-    twigs.push([
-      (x + xx) * 0.5,
-      (y + yy) * 0.5,
-      (z + zz) * 0.5,
-      r,
-      d.length(),
-      r,
-      e.x,
-      e.y,
-      e.z,
-      "#88806a",
-    ]);
-  }
-  for (const [x, z] of willows) {
-    const h = 7.8 + random() * 2.8;
-    timber(x, 0, z, x + 0.26, h * 0.43, z + 0.18, 0.33);
-    for (let j = 0; j < 9; j++) {
-      const a = j * 0.7 + random() * 0.4,
-        reach = 2.4 + random() * 1.4,
-        dx = Math.cos(a),
-        dz = Math.sin(a);
-      const top = h * (0.68 + random() * 0.28),
-        xx = x + dx * reach,
-        zz = z + dz * reach;
-      timber(
-        x + 0.26,
-        h * 0.43,
-        z + 0.18,
-        x + dx * reach * 0.55,
-        top - 0.8,
-        z + dz * reach * 0.55,
-        0.19,
-      );
-      timber(
-        x + dx * reach * 0.55,
-        top - 0.8,
-        z + dz * reach * 0.55,
-        xx,
-        top,
-        zz,
-        0.095,
-      );
-      for (let k = 0; k < 8; k++) {
-        const spin = k * 0.81 + random() * 0.4,
-          spread = 0.75 + random() * 0.8,
-          drop = 2.8 + random() * 2.3;
-        leafCurtains.push([
-          xx + Math.cos(spin) * spread,
-          top - drop * 0.28,
-          zz + Math.sin(spin) * spread,
-          2.15 + random() * 0.85,
-          drop,
-          1,
-          random() * 0.22,
-          Math.PI / 2 - spin,
-          (random() - 0.5) * 0.3,
-          ["#e7edc8", "#f5edb9", "#d6e6b9", "#edf1d4"][k % 4],
-        ]);
-      }
-    }
-  }
+  const rockShrubs = [], grass = [], flowers = [], random = rng(5192);
+  const willowPlan = willows.map(([x, z]) => {
+    const height = 7.8 + random() * 2.8;
+    // 旧柳树每棵生成 9 枝 ×（3 个枝参数 + 8 组 × 6 个叶参数）。
+    // 推进同一序列，岸边花草位置不会因造型替换而改变。
+    for (let i = 0; i < 459; i++) random();
+    return { x, z, height, crownR: 4.6, species: "willow" };
+  });
+  parent.add(createCozyTreeGroup(willowPlan, { name: "绿园水彩柳树" }).group);
   for (let k = 0; k < 840; k++) {
     const p = [508 + random() * 87, 249 + random() * 110];
     if (
@@ -792,20 +700,6 @@ function planting(parent) {
           j % 3 ? "#e9dfb1" : "#d7ba72",
         ]);
   }
-  instanced(
-    parent,
-    new T.CylinderGeometry(0.75, 1, 1, 8),
-    solid(),
-    twigs,
-    true,
-  );
-  instanced(
-    parent,
-    new T.PlaneGeometry(1, 1),
-    solid({ map: willowMap(), side: T.DoubleSide, alphaTest: 0.45 }),
-    leafCurtains,
-    true,
-  );
   instanced(parent, new T.IcosahedronGeometry(1, 1), solid(), rockShrubs, true);
   instanced(
     parent,
@@ -818,10 +712,7 @@ function planting(parent) {
     const pts = plazaTrees
       .filter((p) => Math.abs(p[0] - squareFrame(u, 0.5)[0]) < 3)
       .map(([x, z], i) => [x, z, 3.1 + (i % 2) * 0.44, 0.35 + i * 0.075]);
-    const grove = makeNearbyTrees(pts);
-    const [x, z] = squareFrame(u, 0.51);
-    grove.update(x, z, true);
-    for (const m of grove.group.children) m.castShadow = true;
+    const grove = createCampusTrees(pts);
     parent.add(grove.group);
   }
   const cells = new Map();
@@ -838,9 +729,7 @@ function planting(parent) {
     cells.get(key).points.push([x, z, 3.36 + random() * 1.2, random()]);
   }
   for (const cell of cells.values()) {
-    const grove = makeNearbyTrees(cell.points);
-    grove.update(cell.x, cell.z, true);
-    for (const m of grove.group.children) m.castShadow = true;
+    const grove = createCampusTrees(cell.points);
     parent.add(grove.group);
   }
 }

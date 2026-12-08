@@ -1,6 +1,6 @@
 # 代码、地图与图片的许可
 
-项目维护者以 [MIT](LICENSE) 开放其有权授权的原创程序、测试、文档及 `art-source/postcards.py` 绘制的原创地标明信片。复用不同来源的内容时，请保留各自的署名和许可。一个 JS 文件也可能同时包含原创逻辑和 OSM 坐标。
+项目原有原创程序、测试、文档及 `art-source/postcards.py` 绘制的原创地标明信片保留 [MIT](LICENSE-MIT) 授权。本分支集成 Campus Open Suite 后的衍生版本须同时满足其非商用、强共享、反垄断许可，详见 [LICENSE](LICENSE)。复用不同来源的内容时，请保留各自的署名和许可。一个 JS 文件也可能同时包含原创逻辑和 OSM 坐标。
 
 | 内容 | 来源与使用条件 |
 | --- | --- |
@@ -58,3 +58,8 @@
 ## 沙河校区
 
 沙河源数据位于 [OSM 矢量底图](client/src/shahe/data/osm.json)，来自 OpenStreetMap contributors，适用 ODbL 1.0。北航校园图、720 云全景及北京建院的图纸与照片用于核对，新加的模型、材质和铺装由代码生成。发布包不分发上述参考图像。 [矢量来源与比例](GEOGRAPHY.md#沙河校区) · [公开资料和图像署名](art-source/shahe-references.md) · [沙河图书馆图纸与实拍署名](art-source/shahe-library-references.md)
+## Campus Open Suite 渲染与植被
+
+`campus-foliage-shading.js` 是同一提交中 `campus-foliage-3to2.js` 的共享 GLSL 段提取版，适配了 Lambert/Phong、编译钩子组合和两个校区的积雪范围，沿用下述署名与许可。
+
+本分支采用 Campus Open Suite 的水彩着色、深度描边、天空、建筑玻璃、程序化树木，以及 `campus-material-presets.js` 生成的水彩微像素和水面纹理。Copyright (c) 2026 Campus Open Suite 发起人及核心维护团队（Project Maintainers）。原始提交为 `68ea377268633a8cce947ec3493a2ea157588e74`，许可为非商用、强共享、反垄断 v1.1，完整条款见 [LICENSE](client/src/vendor/campus-open-suite/LICENSE)。改动包含 Three.js 导入适配、统一画质、现有天气接入、世界米制材质映射和实例分块属性支持，详见 [NOTICE](client/src/vendor/campus-open-suite/NOTICE.md)。[原仓库](https://github.com/chuqidai-dev/campus-open-suite)

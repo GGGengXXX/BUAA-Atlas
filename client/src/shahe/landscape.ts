@@ -6,6 +6,7 @@ import { areas, local, mirror, mirrorBanks, mirrorPyramids, points, rect, site, 
 import { circle, Details, sign, yaw } from "./geometry.ts";
 import { trackPoint } from "./terrain.ts";
 import { addBusStop } from "./bus-stop.ts";
+import { applyCampusWaterReflection, createCampusWaterMaterial } from "../campus/engine/campus-materials.ts";
 
 const concrete = "#b4afa1", steel = "#536269";
 
@@ -54,15 +55,14 @@ function addWater(scene: T.Scene) {
   }
   trim.finish(scene, "天空之镜石岸、涡喷广场及南湖岸线");
 
-  const lakeMesh = new T.Mesh(waterGeometry([lake.points]),
-    new T.MeshPhongMaterial({ color: "#508889", shininess: 80, specular: 0x729a99 }));
+  const lakeMesh = new T.Mesh(waterGeometry([lake.points]), createCampusWaterMaterial());
   lakeMesh.rotation.x = -Math.PI / 2;
   lakeMesh.position.y = 0.019;
   lakeMesh.name = "南湖水面";
   scene.add(lakeMesh);
 
   const geometry = waterGeometry(mirrorBanks);
-  const calm = new T.Mesh(geometry, new T.MeshPhongMaterial({ color: "#4d777e", shininess: 85, specular: 0x7d9fa2 }));
+  const calm = new T.Mesh(geometry, createCampusWaterMaterial());
   calm.rotation.x = -Math.PI / 2;
   calm.position.y = 0.04;
   calm.name = "天空之镜水面";
@@ -73,12 +73,14 @@ function addWater(scene: T.Scene) {
   reflect.rotation.x = -Math.PI / 2;
   reflect.position.y = 0.041;
   reflect.name = "天空之镜近景倒影";
+  applyCampusWaterReflection(reflect.material);
   scene.add(reflect);
   const lakeReflect = new Reflector(lakeMesh.geometry, { color: 0x729a94, textureWidth: 512,
     textureHeight: 384, multisample: 0, clipBias: 0.001 });
   lakeReflect.rotation.x = lakeMesh.rotation.x;
   lakeReflect.position.y = 0.021;
   lakeReflect.name = "南湖近景倒影";
+  applyCampusWaterReflection(lakeReflect.material);
   scene.add(lakeReflect);
   return (x: number, z: number, walking: boolean) => {
     const [u, v] = local([x, z]);

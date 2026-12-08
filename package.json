@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "北航漫游 · BUAA Atlas 三维校园（monorepo：client / server / shared）",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=24" },
   "workspaces": ["shared", "client", "server"],
   "scripts": {
