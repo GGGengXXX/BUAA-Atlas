@@ -3,6 +3,7 @@ FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY client/package.json client/
+COPY south-20/package.json south-20/
 COPY server/package.json server/
 COPY shared/package.json shared/
 RUN npm ci
