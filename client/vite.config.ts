@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { createServer, defineConfig } from "vite";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -6,6 +6,23 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   base: "./",
   plugins: [
+    {
+      // 开发时用同一 URL 提供独立的 20 公寓模型。
+      name: "south-20-dev",
+      async configureServer(server) {
+        const apartment = await createServer({
+          configFile: false,
+          root: fileURLToPath(new URL("../south-20/", import.meta.url)),
+          base: "/south-20/",
+          server: { middlewareMode: true, hmr: { server: server.httpServer ?? undefined } },
+        });
+        server.httpServer?.once("close", () => { void apartment.close(); });
+        server.middlewares.use((req, res, next) => {
+          if (req.url?.startsWith("/south-20/")) apartment.middlewares(req, res, next);
+          else next();
+        });
+      },
+    },
     {
       // 逐栋图册的本地校核截图存放于 art-source，不打包进发布站点。
       name: "local-comparison-photos",

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>南区 20 公寓 · 整栋</title>
+  </head>
+  <body>
+    <header>
+      <h1>南区 20 公寓</h1>
+      <button id="index-toggle" class="primary" type="button" aria-controls="model-index" aria-expanded="true">
+        房间索引 <span class="chevron" aria-hidden="true"></span>
+      </button>
+      <nav id="model-index" aria-label="房间与固定视角索引">
+        <div class="index-modes" role="group" aria-label="索引内容">
+          <button type="button" data-index-mode="rooms" aria-controls="room-index" aria-pressed="true">找房间</button>
+          <button type="button" data-index-mode="views" aria-controls="view-index" aria-pressed="false">固定视角</button>
+        </div>
+        <section id="room-index" aria-label="宿舍与公共设施">
+          <div id="floor-picker" class="floor-picker" role="group" aria-label="楼层"></div>
+          <div id="room-picker"></div>
+          <div class="index-action">
+            <button id="set-route-origin" type="button" disabled>设为室内起点</button>
+            <button id="clear-route-origin" type="button" hidden>清除室内起点</button>
+            <button id="start-route" class="primary" type="button" disabled>选择目的地</button>
+            <p id="route-origin-label">起点为南侧主入口</p>
+          </div>
+        </section>
+        <section id="view-index" aria-label="固定视角" hidden>
+          <h2>楼体</h2>
+          <div class="view-buttons">
+            <button type="button" data-view="overview" aria-pressed="true">整栋</button>
+            <button type="button" data-view="facade" aria-pressed="false">正立面</button>
+            <button type="button" data-view="mainEntrance" aria-pressed="false">主入口</button>
+            <button type="button" data-view="mainEntranceNight" aria-pressed="false">主入口夜景</button>
+            <button type="button" data-view="gable" aria-pressed="false">山墙</button>
+            <button type="button" data-view="top" aria-pressed="false">三楼剖视</button>
+          </div>
+          <h2>宿舍</h2>
+          <div class="view-buttons">
+            <button type="button" data-view="corridor" aria-pressed="false">走廊</button>
+            <button type="button" data-view="room" aria-pressed="false">宿舍内</button>
+            <button type="button" data-view="roomWindow" data-close-index aria-pressed="false">窗边</button>
+            <button type="button" data-view="roomDesk" data-close-index aria-pressed="false">书桌与抽屉</button>
+            <button type="button" data-view="dormDoor" data-close-index aria-pressed="false">宿舍门</button>
+            <button type="button" data-view="entryCabinets" data-close-index aria-pressed="false">门边柜</button>
+          </div>
+          <p class="view-hint">点击窗扇、柜门或抽屉开关。</p>
+          <h2>公共设施</h2>
+          <div class="view-buttons">
+            <button type="button" data-view="stairGround" aria-pressed="false">一楼楼梯口</button>
+            <button type="button" data-view="stair" aria-pressed="false">307 对面楼梯</button>
+            <button type="button" data-view="stairEast" aria-pressed="false">318 对面楼梯</button>
+            <button type="button" data-view="stairInside" aria-pressed="false">楼梯内</button>
+            <button type="button" data-view="showerEntry" aria-pressed="false">淋浴间入口</button>
+            <button type="button" data-view="shower" aria-pressed="false">淋浴间</button>
+            <button type="button" data-view="laundry" aria-pressed="false">洗衣间</button>
+            <button type="button" data-view="toilet" aria-pressed="false">卫生间</button>
+          </div>
+        </section>
+      </nav>
+    </header>
+    <main id="viewport" aria-label="整栋三维模型"></main>
+    <section id="route-status" aria-label="漫游进度" hidden>
+      <div class="route-controls">
+        <div>
+          <h2 id="route-destination"></h2>
+          <p id="route-stage" role="status"></p>
+        </div>
+        <div class="route-actions">
+          <button id="route-playback" type="button">暂停</button>
+          <button id="route-exit" type="button">退出</button>
+        </div>
+      </div>
+      <progress id="route-progress" aria-label="漫游进度" max="1" value="0"></progress>
+    </section>
+    <script type="module" src="./src/scene/main.ts"></script>
+  </body>
+</html>
