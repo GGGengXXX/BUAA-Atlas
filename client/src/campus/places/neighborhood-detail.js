@@ -318,6 +318,7 @@ export function addNeighborhoodDetails(scene) {
     "949452369",
     "1105974658",
     "1105974776",
+    "407857810",
   ]);
   for (const b of buildings) {
     if (
@@ -388,6 +389,7 @@ export function addNeighborhoodDetails(scene) {
         "1368385730",
         "1368385740",
         "727034429",
+        "407857810",
       ].includes(b.id)
     )
       continue;

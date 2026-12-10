@@ -124,6 +124,7 @@ export function travelMap(container, position, visit, visitPoint, choices, campu
     }
     const priority = [
       "north-dorm-b1",
+      "south-20",
       "newmain-stairs",
       "basketball-rack",
       "court-north",
