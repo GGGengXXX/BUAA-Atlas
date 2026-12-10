@@ -1,0 +1,1169 @@
+{
+  "units": "m",
+  "floors": {
+    "count": 4,
+    "floorHeight": 3.2,
+    "tier": "L1",
+    "note": "4 层为实测；层高 3.2 仍为估计"
+  },
+  "corridor": {
+    "width": 2.4,
+    "ceilingServices": {
+      "pipes": [[-0.84, 0.028], [-0.67, 0.041], [0.79, 0.032]],
+      "trayOffsets": [-0.37, 0.37],
+      "trayWidth": 0.29,
+      "trayHeight": 0.082,
+      "trayDrop": 0.26,
+      "pipeDrop": 0.16,
+      "hangerPitch": 2.8,
+      "hangerStock": 0.018,
+      "bracketHeight": 0.026,
+      "lampPitch": 4.8,
+      "lampRadius": 0.162,
+      "lampBaseRadius": 0.178,
+      "lampBaseHeight": 0.038,
+      "lampLensHeight": 0.032,
+      "radialSegments": 20,
+      "signDrop": 0.45,
+      "signSlots": [4, 10],
+      "signDepth": 0.025,
+      "skirtingHeight": 0.11,
+      "skirtingDepth": 0.029,
+      "tier": "L3",
+      "note": "桥架、吊杆、线管、圆灯和疏散标识的形式来自走廊实拍，间距取估算。"
+    },
+    "notices": {
+      "width": 0.8,
+      "height": 0.6,
+      "depth": 0.04,
+      "centerY": 1.75,
+      "wallOffset": 0.05,
+      "doorGap": 0.12,
+      "slots": [1, 3, 5, 7, 9, 11],
+      "tier": "L3"
+    },
+    "tier": "L1"
+  },
+  "numbering": {
+    "tier": "L1",
+    "note": "用户确认四层同布局，门牌第一位是楼层，后两位沿用三楼手绘图。",
+    "referenceFloor": 3,
+    "floorMultiplier": 100,
+    "previewRoom": 306
+  },
+  "bays": {
+    "tier": "L1",
+    "note": "按用户手绘图自西向东。右端划掉的两列已去除；图中标有 23 间宿舍，304 位置待确认。",
+    "north": [301, 303, 305, 306, 307, 308, 310, 312, 314, 316, 318, 319, 320, 321, 323],
+    "south": [302, "shower", "laundry", "toilet", "stair", 309, 311, 313, 315, 317, "stair", "toilet", "laundry", 322, 324]
+  },
+  "entrance": {
+    "tier": "L2",
+    "note": "入口在南侧长边。按用户补充，主入口与 107 对面的楼梯间直通，对齐到同一开间。",
+    "side": "south",
+    "doorWidth": 1.9,
+    "doorHeight": 2.4,
+    "steps": 3,
+    "stepRise": 0.15,
+    "canopyDepth": 1.1,
+    "sideFit": {
+      "landingExtension": 0.35, "landingDepth": 0.52, "trim": 0.11, "trimDepth": 0.18,
+      "leafOffset": 0.14, "kickHeight": 0.19, "glazingWidth": 0.18, "glazingHeight": 0.73,
+      "glazingCenterY": 1.54, "glazingRebate": 0.029,
+      "canopyWidth": 4.2, "canopyDepth": 0.66, "canopyRise": 0.48, "canopyPanel": 0.065,
+      "canopyHeightOffset": 0.21, "bracketOffset": 1.41, "bracketWidth": 0.045,
+      "bracketDrop": 0.34, "fasciaHeight": 0.086, "lampOffsets": [-1.5, 1.5],
+      "lampWidth": 0.15, "lampHeight": 0.20, "lampDepth": 0.096, "tier": "L3"
+    },
+    "signText": "学生20公寓",
+    "mainAppearance": {
+      "tier": "L1",
+      "note": "主入口夜间实拍：窄银灰框双扇门，每扇上下两块玻璃，中部有实心横梁；门两侧有壁灯，上方是黑色雨棚和蓝字。",
+      "fireBoxText": ["灭火器箱", "火警 119"],
+      "wallSignText": ["无烟区"]
+    },
+    "mainFit": {
+      "tier": "L3",
+      "note": "按正面照片拟合门框宽高、玻璃分格和门头间距，雨棚与蓝字控制在首层立面内。",
+      "facadeOffset": 0.13,
+      "stucco": { "offset": 0.002, "tileSize": 0.72, "bump": 0.018, "textureSize": 128 },
+      "door": {
+        "openingWidth": 1.49, "width": 1.39, "height": 2, "frame": 0.048, "depth": 0.066, "trimDepth": 0.12,
+        "gap": 0.012, "headPanelHeight": 0.10, "bottomRail": 0.09, "middleRail": 0.18, "middleY": 1.13,
+        "glassDepth": 0.012, "handleWidth": 0.024, "handleHeight": 0.17,
+        "handleInset": 0.078, "handleProjection": 0.036, "thresholdDepth": 0.32
+      },
+      "canopy": {
+        "width": 2.92, "bottom": 2.67, "height": 0.27, "soffit": 0.045,
+        "joint": 0.015, "panelCount": 3, "lampWidth": 0.17
+      },
+      "sign": {
+        "width": 2.96, "height": 0.50, "bottom": 3.02, "depth": 0.085,
+        "rail": 0.026, "railWidth": 2.34, "railFractions": [0.24, 0.61], "supports": [-1.10, 0, 1.10],
+        "textureHeight": 256
+      },
+      "sconce": {
+        "x": 1.06, "y": 2.16, "width": 0.105, "height": 0.145, "depth": 0.095,
+        "lightOffset": 0.22, "intensity": 1.55, "range": 2.1
+      },
+      "nightLighting": {
+        "tier": "L3",
+        "note": "按夜间照片拟合蓝色发光字、两侧暖白壁灯的贴墙光晕和门前地面的照度。",
+        "ambient": { "hemisphereScale": 0.16, "keyScale": 0.055, "fillScale": 0.16 },
+        "sign": { "glowMargin": 0.14, "blurFraction": 0.075, "opacity": 0.48,
+          "projection": 0.016, "spillIntensity": 1.35, "spillRange": 2.45 },
+        "sconce": { "offset": 0.37, "intensity": 5.6, "range": 4.8,
+          "beamIntensity": 9, "beamRange": 5.5, "beamAngle": 44, "penumbra": 0.75,
+          "aimX": 0.45, "aimY": 0.12, "aimZ": 0.85 },
+        "lobbyFill": { "y": 1.69, "z": -1.3, "intensity": 9, "range": 5.9 }
+      },
+      "vending": {
+        "x": -2.82, "width": 1.34, "height": 2.7, "depth": 0.73,
+        "frame": 0.115, "base": 0.31, "displayHeight": 1.61, "glassGap": 0.02,
+        "awningWidth": 1.57, "awningDepth": 0.34, "awningHeight": 0.52,
+        "fold": 0.025, "scallop": 0.047, "waves": 6, "segments": 48,
+        "screenX": 0.49, "screenY": 1.38, "screenWidth": 0.13, "screenHeight": 0.24,
+        "rows": 6, "productsPerRow": 9, "textureHeight": 512
+      },
+      "fireBox": { "x": 1.45, "width": 0.52, "height": 0.56, "depth": 0.26, "rim": 0.025 },
+      "wallSign": { "x": 1.64, "y": 1.98, "width": 0.41, "height": 0.27, "depth": 0.038 },
+      "reader": { "x": 1.01, "y": 1.67, "width": 0.09, "height": 0.14, "depth": 0.045, "indicator": 0.019 },
+      "paving": { "width": 3.64, "length": 4.35, "tileWidth": 0.55, "tileLength": 0.42, "joint": 0.012, "thickness": 0.025 }
+    },
+    "items": [
+      {
+        "slot": 4,
+        "variant": "main"
+      },
+      {
+        "slot": 9,
+        "variant": "side"
+      }
+    ]
+  },
+  "entryLobby": {
+    "reference": {
+      "tier": "L1",
+      "note": "用户实拍与说明：推开主入口外门，轴线上就是楼梯间三步台阶和蓝灰双扇门，右侧上楼。",
+      "steps": 3
+    },
+    "fit": {
+      "tier": "L3",
+      "note": "入口标高、门前三步、外部缓坡和一楼平台顶棚按模型拟合。",
+      "stepRise": 0.15,
+      "tread": 0.29,
+      "viewSetback": 0.32,
+      "ceilingY": 2.55,
+      "boardWidth": 1.34,
+      "boardHeight": 0.82,
+      "boardY": 1.36,
+      "boardZ": 1.77,
+      "boardBorder": 0.032
+    }
+  },
+  "walkthrough": {
+    "tier": "L3",
+    "note": "从南侧主入口直进一楼楼梯间。去一楼通过正对的双门，上楼从右侧梯段进入。",
+    "eyeHeight": 1.58,
+    "pace": 1.65,
+    "lookDistance": 2.1,
+    "turnSeconds": 0.35,
+    "doorSeconds": 0.65,
+    "entryViewSeconds": 0.85,
+    "fov": 74,
+    "maxPixelRatio": 1.25,
+    "outsideDistance": 4.2,
+    "groundLevel": -0.15,
+    "roomArrivalDepth": 0.85,
+    "resident": {
+      "tier": "L3",
+      "note": "角色为虚构成年人，比例、造型和动作参数均为示意。",
+      "hipY": 0.855,
+      "hipX": 0.082,
+      "shoulderY": 1.377,
+      "shoulderX": 0.172,
+      "legRadius": 0.075,
+      "clothes": {
+        "shirtProfile": [[0, 0.88], [0.15, 0.88], [0.148, 0.98], [0.143, 1.075],
+          [0.151, 1.17], [0.166, 1.28], [0.177, 1.349], [0.163, 1.386],
+          [0.113, 1.416], [0.063, 1.431], [0, 1.431]],
+        "shirtDepthRatio": 0.65,
+        "hips": [0.156, 0.103, 0.096],
+        "hipsY": 0.894,
+        "collar": [0.066, 0.013, 0.062],
+        "neck": [0.05, 0.076, 0.048],
+        "tier": "L3"
+      },
+      "seasonalClothes": {
+        "note": "以页面打开时的北京时间按月份搭配服装，冬季按角色搭配羽绒服、针织衫或马甲，春秋穿薄外套，夏季穿短袖。",
+        "timeZone": "Asia/Shanghai",
+        "winterMonths": [12, 1, 2],
+        "jacketMonths": [3, 4, 5, 9, 10, 11],
+        "zipperRadius": 0.0032,
+        "zipperSides": 8,
+        "jacket": {
+          "body": [[0, 0.867], [0.153, 0.867], [0.158, 0.896], [0.154, 1.027],
+            [0.158, 1.172], [0.176, 1.307], [0.186, 1.357], [0.165, 1.394],
+            [0.094, 1.431], [0.065, 1.431], [0, 1.431]],
+          "depthRatio": 0.69,
+          "upperSleeve": [[0, -0.317], [0.026, -0.315], [0.038, -0.29], [0.042, -0.23],
+            [0.046, -0.143], [0.053, -0.056], [0.05, 0.008], [0.026, 0.033], [0, 0.035]],
+          "lowerSleeve": [[0, -0.25], [0.025, -0.25], [0.025, -0.23], [0.031, -0.207],
+            [0.035, -0.145], [0.041, -0.045], [0.036, 0.01], [0.024, 0.032], [0, 0.039]],
+          "collar": [0.066, 0.023, 0.06],
+          "bagClearance": 0.012,
+          "strapDepthScale": 1.16,
+          "tier": "L3"
+        },
+        "puffer": {
+          "body": [[0, 0.852], [0.154, 0.852], [0.169, 0.868], [0.173, 0.891], [0.167, 0.919],
+            [0.161, 0.941], [0.174, 0.956], [0.18, 0.985], [0.176, 1.01], [0.166, 1.034],
+            [0.178, 1.053], [0.183, 1.079], [0.179, 1.107], [0.171, 1.132],
+            [0.182, 1.152], [0.188, 1.178], [0.185, 1.206], [0.179, 1.231],
+            [0.191, 1.251], [0.197, 1.278], [0.193, 1.306], [0.184, 1.326],
+            [0.198, 1.351], [0.189, 1.383], [0.154, 1.417], [0.074, 1.442], [0, 1.442]],
+          "depthRatio": 0.76,
+          "upperSleeve": [[0, -0.32], [0.031, -0.318], [0.051, -0.289], [0.047, -0.258],
+            [0.057, -0.232], [0.061, -0.206], [0.054, -0.174], [0.064, -0.143],
+            [0.067, -0.114], [0.06, -0.087], [0.068, -0.051], [0.064, -0.015],
+            [0.054, 0.017], [0.03, 0.046], [0, 0.049]],
+          "lowerSleeve": [[0, -0.251], [0.029, -0.251], [0.029, -0.227], [0.038, -0.214],
+            [0.043, -0.189], [0.04, -0.158], [0.047, -0.133], [0.052, -0.105],
+            [0.047, -0.075], [0.055, -0.046], [0.053, -0.016], [0.047, 0.011],
+            [0.029, 0.039], [0, 0.045]],
+          "collar": [0.078, 0.034, 0.071],
+          "bagClearance": 0.035,
+          "strapDepthScale": 1.43,
+          "tier": "L3"
+        },
+        "tier": "L3"
+      },
+      "head": {
+        "anchorY": 1.576,
+        "pivot": [0, -0.068, -0.021],
+        "profile": [[0, -0.103], [0.031, -0.101], [0.051, -0.088], [0.066, -0.061],
+          [0.075, -0.026], [0.078, 0.012], [0.077, 0.054], [0.067, 0.087],
+          [0.044, 0.106], [0, 0.113]],
+        "depthRatio": 1.13,
+        "ear": [0.014, 0.024, 0.013],
+        "earX": 0.075,
+        "earY": -0.016,
+        "eye": [0.010, 0.0037, 0.0044],
+        "pupil": [0.0037, 0.0030, 0.0018],
+        "pupilZ": 0.084,
+        "eyeX": 0.031,
+        "eyeZ": 0.081,
+        "brow": [0.013, 0.0029, 0.004],
+        "browY": 0.014,
+        "browTilt": 0.09,
+        "nose": [0.012, 0.023, 0.018],
+        "noseY": -0.024,
+        "noseZ": 0.081,
+        "mouthY": -0.061,
+        "expressions": {
+          "mouthHalfWidth": 0.020,
+          "lipThickness": 0.003,
+          "surfaceOffset": 0.0014,
+          "mouthSegments": 12,
+          "blendSeconds": 0.12,
+          "blinkDuration": 0.19,
+          "blinkInterval": 3.85,
+          "blinkOffsets": { "traveler": 0.82, "study": 1.10, "laundry": 2.04, "partner": 2.67, "tier": "L3" },
+          "reactionFadeAt": 1.72,
+          "reactionSeconds": 2.48,
+          "speechHz": 5.2,
+          "speechOpening": 0.004,
+          "poses": {
+            "neutral": { "corner": 0, "gap": 0.0011, "width": 1, "eye": 1, "brow": 0, "pinch": 0, "tier": "L3" },
+            "focused": { "corner": -0.002, "gap": 0.0008, "width": 0.94, "eye": 0.80, "brow": -0.002, "pinch": 0.13, "tier": "L3" },
+            "smile": { "corner": 0.008, "gap": 0.0034, "width": 1.14, "eye": 0.83, "brow": 0.002, "pinch": -0.06, "tier": "L3" },
+            "delighted": { "corner": 0.011, "gap": 0.009, "width": 1.22, "eye": 0.69, "brow": 0.004, "pinch": -0.10, "tier": "L3" },
+            "concerned": { "corner": -0.007, "gap": 0.002, "width": 0.93, "eye": 0.88, "brow": 0.003, "pinch": 0.25, "tier": "L3" },
+            "surprised": { "corner": 0.001, "gap": 0.011, "width": 0.69, "eye": 1.20, "brow": 0.008, "pinch": -0.06, "tier": "L3" },
+            "relaxed": { "corner": 0.0035, "gap": 0.0012, "width": 1.02, "eye": 0.76, "brow": -0.001, "pinch": -0.02, "tier": "L3" }
+          },
+          "tier": "L3"
+        },
+        "tier": "L3"
+      },
+      "arms": {
+        "upperLength": 0.283,
+        "foreLength": 0.254,
+        "sleeveProfile": [[0, -0.17], [0.046, -0.17], [0.049, -0.107], [0.051, -0.045],
+          [0.045, 0.011], [0.025, 0.035], [0, 0.038]],
+        "upperProfile": [[0, -0.31], [0.021, -0.307], [0.03, -0.273],
+          [0.035, -0.207], [0.038, -0.15], [0, -0.127]],
+        "foreProfile": [[0, -0.266], [0.018, -0.26], [0.021, -0.229], [0.026, -0.151],
+          [0.034, -0.066], [0.031, -0.012], [0.025, 0.021], [0, 0.031]],
+        "depthRatio": 0.89,
+        "hand": [0.019, 0.043, 0.0098],
+        "thumb": [0.0065, 0.019, 0.0068],
+        "thumbY": -0.011,
+        "thumbZ": 0.013,
+        "fingerSpacing": 0.009,
+        "fingerBaseY": -0.047,
+        "fingerRadius": 0.0043,
+        "fingerLengths": [0.042, 0.051, 0.048, 0.036],
+        "fingerJoint": 0.54,
+        "fingerTaper": 0.78,
+        "fingerRestCurl": 0.23,
+        "fingerGripCurl": 0.72,
+        "cardGripY": -0.023,
+        "cardGripZ": 0.024,
+        "restElbow": 0.13,
+        "tier": "L3"
+      },
+      "legs": {
+        "thighLength": 0.396,
+        "shinLength": 0.401,
+        "thighProfile": [[0, -0.434], [0.039, -0.422], [0.049, -0.385], [0.055, -0.295],
+          [0.065, -0.181], [0.075, -0.066], [0.07, 0.015], [0, 0.047]],
+        "shinProfile": [[0, -0.413], [0.037, -0.41], [0.039, -0.356], [0.043, -0.298],
+          [0.055, -0.184], [0.057, -0.105], [0.049, -0.036], [0.044, 0.019], [0, 0.044]],
+        "depthRatio": 1.05,
+        "tier": "L3"
+      },
+      "bag": {
+        "body": [0.276, 0.367, 0.142],
+        "pocket": [0.206, 0.177, 0.043],
+        "strapPath": [[0.13, 1.112, 0.054], [0.119, 1.232, 0.074], [0.109, 1.34, 0.09],
+          [0.104, 1.409, 0.047], [0.105, 1.415, -0.019], [0.112, 1.356, -0.087]],
+        "strapRadius": 0.013,
+        "strapSides": 8,
+        "y": 1.158,
+        "z": -0.156,
+        "pocketY": 1.096,
+        "radius": 0.046,
+        "patch": [0.058, 0.028, 0.003],
+        "patchY": 1.275,
+        "tier": "L3"
+      },
+      "characters": {
+        "traveler": {
+          "name": "返寝学生",
+          "faceScale": [1.025, 0.97, 1],
+          "hairName": "短寸",
+          "hair": [
+            { "size": [0.081, 0.052, 0.088], "center": [0, 0.071, -0.005], "tilt": 0 },
+            { "size": [0.078, 0.06, 0.064], "center": [0, 0.041, -0.035], "tilt": 0 }
+          ],
+          "shoes": {
+            "name": "高帮徒步鞋",
+            "sole": [0.107, 0.025, 0.245], "upper": [0.103, 0.06, 0.233], "radius": 0.025, "forward": 0.052,
+            "details": [
+              { "size": [0.092, 0.081, 0.111], "center": [0, 0.071, -0.048] },
+              { "size": [0.064, 0.007, 0.013], "center": [0, 0.058, 0.027] },
+              { "size": [0.064, 0.007, 0.013], "center": [0, 0.056, 0.046] }
+            ],
+            "tier": "L3"
+          },
+          "tier": "L3"
+        },
+        "study": {
+          "name": "阿周",
+          "faceScale": [0.94, 1.035, 1],
+          "hairName": "偏分短发",
+          "hair": [
+            { "size": [0.08, 0.064, 0.089], "center": [0, 0.068, -0.012], "tilt": 0.04 },
+            { "size": [0.075, 0.077, 0.064], "center": [0, 0.025, -0.043], "tilt": 0 },
+            { "size": [0.058, 0.022, 0.039], "center": [-0.017, 0.069, 0.066], "tilt": -0.33 },
+            { "size": [0.029, 0.026, 0.027], "center": [0.05, 0.069, 0.053], "tilt": 0.37 }
+          ],
+          "shoes": {
+            "name": "白色低帮运动鞋",
+            "sole": [0.102, 0.019, 0.233], "upper": [0.098, 0.05, 0.225], "radius": 0.022, "forward": 0.055,
+            "details": [
+              { "size": [0.061, 0.006, 0.008], "center": [0, 0.05, 0.015] },
+              { "size": [0.061, 0.006, 0.008], "center": [0, 0.05, 0.033] },
+              { "size": [0.061, 0.006, 0.008], "center": [0, 0.047, 0.051] }
+            ],
+            "tier": "L3"
+          },
+          "collar": [0.067, 0.046, 0.065],
+          "tier": "L3"
+        },
+        "partner": {
+          "name": "小陈",
+          "faceScale": [0.99, 1.015, 0.99],
+          "hairName": "后梳短发",
+          "hair": [
+            { "size": [0.082, 0.062, 0.086], "center": [0, 0.072, -0.014], "tilt": 0 },
+            { "size": [0.072, 0.053, 0.071], "center": [0.014, 0.102, -0.015], "tilt": 0.17 },
+            { "size": [0.081, 0.063, 0.062], "center": [0, 0.047, -0.04], "tilt": 0 }
+          ],
+          "shoes": {
+            "name": "红色帆布鞋",
+            "sole": [0.106, 0.023, 0.236], "upper": [0.099, 0.053, 0.226], "radius": 0.023, "forward": 0.052,
+            "details": [
+              { "size": [0.087, 0.029, 0.056], "center": [0, 0.021, 0.080] },
+              { "size": [0.064, 0.006, 0.014], "center": [0, 0.052, 0.023] }
+            ],
+            "tier": "L3"
+          },
+          "tier": "L3"
+        },
+        "laundry": {
+          "name": "洗衣间的室友",
+          "faceScale": [1.05, 0.96, 1.025],
+          "hairName": "蓬松短卷发",
+          "hair": [
+            { "size": [0.081, 0.068, 0.091], "center": [0, 0.069, -0.011], "tilt": 0 },
+            { "size": [0.079, 0.071, 0.066], "center": [0, 0.03, -0.049], "tilt": 0 },
+            { "size": [0.037, 0.043, 0.044], "center": [-0.054, 0.083, 0.037], "tilt": 0.25 },
+            { "size": [0.036, 0.039, 0.039], "center": [-0.025, 0.105, 0.05], "tilt": -0.23 },
+            { "size": [0.04, 0.042, 0.046], "center": [0.012, 0.106, 0.047], "tilt": 0.22 },
+            { "size": [0.039, 0.044, 0.044], "center": [0.052, 0.088, 0.037], "tilt": -0.3 },
+            { "size": [0.043, 0.042, 0.05], "center": [-0.034, 0.114, -0.02], "tilt": -0.36 },
+            { "size": [0.041, 0.038, 0.047], "center": [0.037, 0.121, -0.026], "tilt": 0.25 }
+          ],
+          "shoes": {
+            "name": "袜子与一字拖",
+            "sole": [0.111, 0.024, 0.226], "upper": [0.092, 0.047, 0.199], "radius": 0.021, "forward": 0.053,
+            "details": [{ "size": [0.105, 0.048, 0.081], "center": [0, 0.036, 0.024] }],
+            "tier": "L3"
+          },
+          "tier": "L3"
+        }
+      },
+      "glasses": {
+        "lensRadius": 0.023,
+        "lensHeightRatio": 0.91,
+        "frameStock": 0.0022,
+        "lensX": 0.034,
+        "lensY": 0.004,
+        "lensZ": 0.099,
+        "bridge": [0.023, 0.004, 0.004],
+        "bridgeY": 0.009,
+        "temple": [[0.057, 0.009, 0.099], [0.073, 0.009, 0.075], [0.08, 0.005, 0.016], [0.08, -0.01, -0.013]],
+        "tier": "L3"
+      },
+      "crossbody": {
+        "case": [0.214, 0.158, 0.082],
+        "flap": [0.208, 0.078, 0.023],
+        "buckle": [0.033, 0.023, 0.005],
+        "center": [0.126, 1.025, 0.144],
+        "flapY": 0.038,
+        "radius": 0.022,
+        "strapWidth": 0.027,
+        "frontPath": [[-0.103, 1.416, 0.04], [-0.11, 1.354, 0.127], [-0.061, 1.294, 0.153],
+          [0.002, 1.224, 0.151], [0.061, 1.151, 0.147], [0.103, 1.088, 0.144]],
+        "backPath": [[-0.103, 1.416, 0.04], [-0.116, 1.397, -0.071], [-0.081, 1.305, -0.145],
+          [0.018, 1.224, -0.15], [0.10, 1.147, -0.132], [0.191, 1.118, -0.065],
+          [0.203, 1.105, 0.004], [0.184, 1.089, 0.138]],
+        "tier": "L3"
+      },
+      "card": [0.086, 0.054, 0.004],
+      "cardStripe": 0.012,
+      "cardInset": 0.014,
+      "segments": 24,
+      "roundSegments": 2,
+      "strideRadians": 0.36,
+      "strideHz": 1.5,
+      "kneeBend": 0.78,
+      "armSwing": 0.61,
+      "elbowSwing": 0.36,
+      "shoulderTurn": 0.1,
+      "followDistance": 1.7,
+      "cameraDamping": 15,
+      "lookDown": 0.35,
+      "travelMotion": {
+        "tier": "L3",
+        "transitionSeconds": 0.17,
+        "hipDrop": 0.065,
+        "hipBob": 0.012,
+        "footLift": 0.107,
+        "bodyLean": 0.062,
+        "bodySway": 0.027,
+        "headNod": 0.027,
+        "headLead": 0.32,
+        "idleHz": 0.37,
+        "breath": 0.008,
+        "gazeSlide": 0.0017
+      },
+      "swipe": {
+        "seconds": 1.55,
+        "tapAt": 0.57,
+        "standSide": 0.24,
+        "standBack": 0.42,
+        "cameraSide": -0.44,
+        "tier": "L3"
+      },
+      "chores": {
+        "washerStandBack": 0.42,
+        "workHz": 1.1,
+        "armSwing": 0.085,
+        "seatedThigh": 1.42,
+        "deskShoulder": 0.49,
+        "deskElbow": 1.1,
+        "deskLookDown": 0.17,
+        "washerShoulder": 0.7,
+        "washerElbow": 0.99,
+        "washerLookDown": 0.09,
+        "cameraFov": 61,
+        "deskCamera": [0.38, 1.45, -0.54],
+        "deskFocus": [0.23, 0.91, -0.13],
+        "washerCamera": [-1.01, 1.48, 0.78],
+        "washerFocus": [0.12, 1.03, -0.14],
+        "washerOperatorSide": 0.22,
+        "washerReachSeconds": 0.55,
+        "washerDoorAngle": 1.21,
+        "washerBend": 0.32,
+        "washerSquatRadians": 1.11,
+        "partnerSide": 0.48,
+        "partnerStagger": 0.17,
+        "partnerFacing": 1.14,
+        "studyPartner": [0.98, 0.0, 0.59],
+        "studyWriting": {
+          "tier": "L3",
+          "axis": [-0.35, 0.65, -0.68],
+          "elbowSpread": 1.4,
+          "wristTurn": 0.030,
+          "wristTilt": 0.024,
+          "pencil": {
+            "length": 0.145, "radius": 0.0037, "sides": 6,
+            "tipLength": 0.010, "leadLength": 0.0025, "leadRadius": 0.0011, "gripFromTip": 0.044
+          },
+          "wrist": [0.041, 0.083, 0.035],
+          "surface": {
+            "center": [0.021, 0.045, 0.014], "halfExtent": 0.074,
+            "resolution": 72, "maxTriangles": 22000, "fingerSamples": 12, "blend": 0.005,
+            "knuckleRise": 0.001, "knuckleFalloff": 0.38
+          },
+          "palm": [
+            { "center": [0.037, 0.084, 0.033], "radii": [0.018, 0.024, 0.013] },
+            { "center": [0.035, 0.056, 0.023], "radii": [0.026, 0.027, 0.016] },
+            { "center": [0.032, 0.041, 0.016], "radii": [0.025, 0.015, 0.012] },
+            { "center": [0.012, 0.059, 0.014], "radii": [0.013, 0.018, 0.011] }
+          ],
+          "digits": [
+            {
+              "name": "拇指",
+              "joints": [[0.016, 0.064, 0.022], [0.002, 0.049, 0.014], [-0.0105, 0.039, 0.004], [-0.0092, 0.029, -0.0015]],
+              "radius": 0.0097, "tipRadius": 0.0063,
+              "nail": { "surface": [-1, 0, -0.1], "radii": [0.0043, 0.0056, 0.0011], "position": 0.79 }
+            },
+            {
+              "name": "食指",
+              "joints": [[0.024, 0.054, 0.012], [0.016, 0.037, -0.005], [0.008, 0.024, -0.008], [0.0044, 0.012, -0.0082], [0.00385, 0.001, -0.0069]],
+              "radius": 0.0075, "tipRadius": 0.005,
+              "nail": { "surface": [0.25, 0, -1], "radii": [0.0033, 0.0045, 0.0009], "position": 0.81 }
+            },
+            {
+              "name": "中指",
+              "joints": [[0.037, 0.067, 0.014], [0.035, 0.037, 0.008], [0.026, 0.0185, 0.016], [0.015, 0.009, 0.024], [0.005, 0.010, 0.023]],
+              "radius": 0.0078, "tipRadius": 0.005
+            },
+            {
+              "name": "无名指",
+              "joints": [[0.047, 0.066, 0.020], [0.045, 0.042, 0.015], [0.03625, 0.02625, 0.025], [0.0245, 0.0195, 0.034], [0.0145, 0.0225, 0.034]],
+              "radius": 0.007, "tipRadius": 0.0048
+            },
+            {
+              "name": "小指",
+              "joints": [[0.055, 0.069, 0.025], [0.0535, 0.052, 0.023], [0.047, 0.038, 0.033], [0.036, 0.032, 0.041], [0.025, 0.036, 0.040]],
+              "radius": 0.0062, "tipRadius": 0.0044
+            }
+          ]
+        },
+        "studyNotes": {
+          "size": [0.177, 0.184],
+          "offset": [0.086, 0.003, -0.355],
+          "resolution": [256, 256],
+          "left": 0.73,
+          "right": 0.12,
+          "rows": [0.29, 0.55],
+          "strokeDepth": 0.0012,
+          "fontSize": 26,
+          "secondsPerLine": 4,
+          "formulas": ["12 ÷ 8 = 1.5", "1.5 × 6 = 9"],
+          "support": [-0.073, 0.016, 0.061],
+          "tier": "L3"
+        },
+        "gameCamera": [0.02, 1.49, 2.22],
+        "gameFocus": [0.0, 1.11, 0.0],
+        "gameFov": 54,
+        "routines": {
+          "actionSeconds": 2.4,
+          "packSeconds": 4.2,
+          "responseSeconds": 1.25,
+          "washCamera": [0.38, 1.41, 0.65],
+          "washFocus": [1.07, 1.19, 0.015],
+          "sinkStandX": 0.93,
+          "washCupHold": [0.117, 1.12, 0.236],
+          "washCupRest": [0.101, 0.87, 0.285],
+          "washBrushCarry": [-0.20, 1.08, 0.17],
+          "washMouth": [0, 1.505, 0.086],
+          "washBrushGrip": [-0.073, 1.41, 0.191],
+          "washCupWall": 0.003,
+          "washLean": 0.13,
+          "washCupLoop": 0.022,
+          "washCupWire": 0.0038,
+          "showerSeconds": 4.3,
+          "showerCamera": [-0.31, 1.57, 1.22],
+          "showerFocus": [0.40, 1.18, 0.04],
+          "showerStart": [0.33, 0.50],
+          "showerThreshold": [0.20, 0.20],
+          "showerInside": [0.16, -0.33],
+          "showerWashing": [0.05, -0.49],
+          "showerCurtainGrip": [0.019, 1.24, 0.024],
+          "showerValve": { "height": 1.20, "inset": 0.62, "radius": 0.033, "depth": 0.04,
+            "lever": [0.037, 0.017, 0.078], "turn": 0.89, "tier": "L3" },
+          "showerEntryPhases": [0.20, 0.38, 0.70],
+          "showerExitPhases": [0.25, 0.52, 0.76],
+          "dormVisit": {
+            "tier": "L3",
+            "home": 307, "neighbor": 308,
+            "visitor": [-0.28, 1.87], "host": [0.30, 1.37],
+            "camera": [-1.04, 1.60, 0.59], "focus": [0.01, 1.21, 1.64],
+            "notebook": [0.16, 0.02, 0.23],
+            "hold": [-0.18, 1.13, 0.29],
+            "exchangeHeight": 1.24,
+            "pass": [0.24, 0.74],
+            "receive": [0.12, 0.34],
+            "release": [0.66, 0.89],
+            "storage": {
+              "tier": "L3",
+              "stand": [0.73, 0.23], "camera": [1.02, 1.39, -0.69], "focus": [0.24, 0.96, 0.01],
+              "detach": [0.56, 0.68], "stow": [0.69, 0.87], "seconds": 5.8,
+              "approachAt": 0.25, "openAt": 0.46, "reachHeight": 0.32, "carried": [0.31, 0.69, 0.03],
+              "satchelWorn": [0.14, 1.04, 0.12]
+            },
+            "grip": {
+              "tier": "L3",
+              "approachClearance": 0.23,
+              "wrist": [0.025, -0.024, 0.054],
+              "palm": { "end": [0.023, -0.0265, 0.014], "radius": 0.020, "depthRatio": 0.48 },
+              "digits": [
+                { "name": "拇指", "joints": [[0.008,-0.024,0.032],[0.001,-0.005,0.020],[-0.002,0.018,0.010],[-0.005,0.017,-0.010]], "radii": [0.006,0.0052,0.0045] },
+                { "name": "食指", "joints": [[0.010,-0.026,0.010],[0.010,-0.021,-0.012],[0.009,-0.018,-0.027]], "radii": [0.0055,0.0047] },
+                { "name": "中指", "joints": [[0.020,-0.026,0.009],[0.020,-0.021,-0.015],[0.019,-0.018,-0.036]], "radii": [0.0056,0.0047] },
+                { "name": "无名指", "joints": [[0.030,-0.026,0.012],[0.030,-0.022,-0.011],[0.029,-0.018,-0.030]], "radii": [0.005,0.0043] },
+                { "name": "小指", "joints": [[0.039,-0.026,0.014],[0.039,-0.023,-0.004],[0.037,-0.019,-0.021]], "radii": [0.0044,0.0038] }
+              ]
+            }
+          },
+          "showerChange": {
+            "tier": "L3",
+            "mark": [0.02, -0.20],
+            "cardCamera": [0.32, 1.61, -0.025],
+            "cardFocus": [-0.09, 1.40, -0.45],
+            "clothesCamera": [-0.30, 1.67, -0.04],
+            "clothesFocus": [0.12, 1.39, -0.35],
+            "rinseCamera": [0.27, 1.87, -0.07],
+            "rinseFocus": [0.03, 1.68, -0.57],
+            "fov": 83,
+            "hook": [0.31, 1.52, -0.18],
+            "hookSize": [0.08, 0.025, 0.024],
+            "shirtSize": [0.29, 0.32, 0.012],
+            "cleanOffset": [0, 0.022, -0.23],
+            "cardInHand": [-0.13, 1.16, 0.18],
+            "cardExposed": 0.013,
+            "insertAt": 0.62,
+            "stopAt": 0.32,
+            "changedAt": 0.72
+          },
+          "showerKit": {
+            "tier": "L3",
+            "bottleOffsets": [0.060, -0.052],
+            "bottleBody": [0.027, 0.109],
+            "bottleCap": [0.015, 0.017],
+            "bottleLabel": [0.045, 0.035],
+            "bottleText": ["洗发水", "沐浴露"],
+            "labelPixels": [160, 100],
+            "latherMark": [0.05, -0.28],
+            "latherCamera": [0.30, 1.76, -0.04],
+            "latherFocus": [0.065, 1.52, -0.32],
+            "usePhases": [0.25, 0.43, 0.59],
+            "bottleHands": [[-0.16, 1.28, 0.22], [-0.16, 1.12, 0.22]],
+            "scrubHands": [[0.11, 1.62, 0.12], [0.10, 1.29, 0.14]],
+            "scrubSwing": [0.055, 0.025],
+            "foam": [
+              [[-0.044, 1.715, 0.055, 0.035], [0.006, 1.742, 0.039, 0.040], [0.056, 1.718, 0.045, 0.030], [-0.069, 1.688, 0.043, 0.026]],
+              [[-0.082, 1.325, 0.091, 0.032], [-0.041, 1.294, 0.105, 0.041], [0.013, 1.345, 0.104, 0.040], [0.065, 1.304, 0.100, 0.038], [0.033, 1.255, 0.101, 0.027]]
+            ],
+            "towelOnHook": [0.311, 1.28, -0.62],
+            "towelInHand": [0.13, 1.53, 0.15],
+            "towelSize": [0.23, 0.32, 0.027],
+            "towelRelease": 0.41,
+            "changeStart": 0.46
+          },
+          "showerStorage": {
+            "seconds": 5.3,
+            "shot": [-1.42, 1.53, 0.86],
+            "focus": [-0.19, 1.19, -0.03],
+            "stand": [-0.65, -0.09],
+            "bagSeat": [-0.29, 0.084, 0.095],
+            "coatSeat": [-0.18, 0.045, -0.073],
+            "bagGrip": [0.139, 1.08, 0.147],
+            "coatGrip": [0.042, 1.325, 0.119],
+            "coatFold": [0.25, 0.087, 0.202],
+            "coatRadius": 0.030,
+            "coatSeams": [-0.061, 0.003, 0.061],
+            "seamDepth": 0.006,
+            "strap": [[-0.096, 0.056, -0.022], [-0.055, 0.096, -0.047], [0.031, 0.084, -0.053], [0.095, 0.056, -0.023]],
+            "lift": 0.15,
+            "reachAt": 0.27,
+            "releaseAt": 0.83,
+            "tier": "L3"
+          },
+          "waterRadius": 0.008,
+          "showerStreams": [[-0.075, -0.077], [0.02, -0.08], [0.079, -0.046], [-0.064, 0.053], [0.051, 0.057], [0, 0]],
+          "bundle": [0.31, 0.316, 0.012],
+          "shirtDrumScale": 0.73,
+          "drumBundleDepthScale": 0.36,
+          "basket": [0.27, 0.18, 0.26],
+          "basketWall": 0.014,
+          "basketOffset": [0.32, 0.41, 0.43],
+          "basketStand": [0.28, 0.41, 0.27],
+          "washerUnloadAt": 0.30,
+          "washerCloseAt": 0.56,
+          "washerBag": {
+            "tier": "L3", "seatSize": [0.26, 0.45, 0.29], "seatOffset": [0.62, 0.63],
+            "seconds": 3.5, "pickAt": 0.25, "setAt": 0.79,
+            "worn": [0.14, 1.04, 0.12], "lift": 0.20
+          },
+          "detergentOffset": [0.14, 0.094, -0.16],
+          "detergentPour": [0.035, 0.205, 0.106],
+          "detergentBottle": {
+            "profile": [[0,-0.089],[0.043,-0.089],[0.049,-0.064],[0.049,0.039],[0.040,0.067],[0.018,0.084],[0.015,0.098],[0,0.098]],
+            "depthRatio": 0.65,
+            "cap": [0.015, 0.022, 0.100],
+            "label": [0.065, 0.080, 0.032],
+            "labelPixels": [144, 174],
+            "grip": [0.027, -0.018, 0.014],
+            "title": "蓝月亮",
+            "subtitle": "洗衣液",
+            "tilt": 1.96,
+            "liftAt": [0.08, 0.35],
+            "pourStart": 0.38,
+            "pourEnd": 0.65,
+            "settleAt": 0.90,
+            "streamRadius": 0.0027,
+            "streamControl": [0.020, 0.140, -0.046],
+            "streamEnd": [0.008, -0.052, -0.031],
+            "tier": "L3"
+          },
+          "packSize": [0.190, 0.320, 0.265],
+          "packOffset": [-0.01, -0.015, -0.35],
+          "packOpenTilt": 1.37,
+          "packBook": [0.162, 0.026, 0.195],
+          "packBookOffset": [0, -0.01, -0.15],
+          "packSeatOffset": [0.12, 0, -0.10],
+          "packCamera": [1.19, 1.57, 0.93],
+          "packFocus": [0.26, 0.94, 0.0],
+          "packFov": 54,
+          "packViewAngle": 0.58,
+          "packLift": 0.11,
+          "packPocket": [0.058, 0.122, 0.210],
+          "packShell": {
+            "cornerRadius": 0.017,
+            "wall": 0.006,
+            "lidHeight": 0.025,
+            "zipBandHeight": 0.005,
+            "pocketBottom": 0.039,
+            "pocketCenterX": 0.115,
+            "strapWidth": 0.033,
+            "strapThickness": 0.009,
+            "shoulderOffset": 0.074,
+            "handleRadius": 0.005,
+            "pull": [0.012, 0.006, 0.021],
+            "pocketPullEnds": [-0.074, 0.074],
+            "shoulderPath": [[-0.091,0.302],[-0.130,0.289],[-0.177,0.214],
+              [-0.183,0.127],[-0.144,0.055],[-0.091,0.028]],
+            "handlePath": [[-0.058,0.342,-0.040],[-0.065,0.372,-0.023],[-0.065,0.372,0.023],[-0.058,0.342,0.040]],
+            "badge": [0.008, 0.022, 0.046],
+            "badgeCenter": [0.145, 0.105, 0.024],
+            "tier": "L3"
+          },
+          "packCardGrip": [0.015, 0.009, 0.024],
+          "packBookGrip": [0.052, 0.012, 0.031],
+          "packPhases": [0.20, 0.40, 0.65, 0.85],
+          "packGaze": { "yawLimit": 0.9, "pitchLimit": 0.72, "headShare": 0.78, "tier": "L3" },
+          "cupRadius": 0.04,
+          "cupHeight": 0.077,
+          "brush": [0.012, 0.16, 0.012],
+          "brushTilt": 1.1,
+          "sleepGlasses": {
+            "seconds": 1.5,
+            "liftAt": 0.34,
+            "placeAt": 0.82,
+            "lean": 0.16,
+            "rest": [0.13, 0, -0.27],
+            "tier": "L3"
+          },
+          "sleepFootwear": {
+            "seconds": 1.8,
+            "removeAt": 0.5,
+            "sockSize": [0.084, 0.056, 0.206],
+            "sockRadius": 0.024,
+            "pairSpacing": 0.116,
+            "besideLadder": [0.20, 0.32],
+            "shot": [1.84, 1.24, -1.55],
+            "focus": [0.72, 0.62, -0.65],
+            "tier": "L3"
+          },
+          "sleepShot": [1.7, 1.76, -1.32],
+          "sleepFocus": [0.18, 1.52, -0.48],
+          "sleepBunk": {
+            "curtainSeconds": 2.1,
+            "changeSeconds": 2.4,
+            "coverSeconds": 2.6,
+            "seatedRecline": 0.48,
+            "kneeBend": 0.31,
+            "hipClearance": 0.115,
+            "hipFromCenter": -0.10,
+            "curtainGripBelowTop": 0.21,
+            "changeAt": 0.48,
+            "lieDownAt": 0.43,
+            "clothesGrip": [0.13, 0.39, 0.14],
+            "clothesRest": [-0.28, 0.025, 0.34],
+            "clothesSize": [0.19, 0.05, 0.24],
+            "clothesRadius": 0.021,
+            "insideShot": [0.23, 2.79, -0.70],
+            "insideFocus": [0, 1.96, 0.39],
+            "quilt": {
+              "width": 0.80,
+              "footEnd": 0.86,
+              "chestEnd": 0.36,
+              "edgeHeight": 0.027,
+              "crestHeight": 0.275,
+              "footHeight": 0.15,
+              "widthSegments": 18,
+              "lengthSegments": 24,
+              "tier": "L3"
+            },
+            "tier": "L3"
+          },
+          "climbSeconds": 4.5,
+          "climbTransferAt": 0.73,
+          "climbFootReach": 0.072,
+          "climbBodyReach": 0.29,
+          "climbCrouch": 0.06,
+          "climbTopCrouch": 0.115,
+          "climbSoleLift": 0.072,
+          "climbSupportRelease": 0.31,
+          "climbRail": {
+            "firstGripHeight": 1.29,
+            "heightGain": 0.62,
+            "slideAt": 0.16,
+            "gripAt": 0.75,
+            "leanAt": 0.44,
+            "torsoLean": 0.65,
+            "upperCrouch": 0.42,
+            "tier": "L3"
+          },
+          "tier": "L3"
+        },
+        "phone": {
+          "size": [0.155, 0.010, 0.077],
+          "rim": 0.004,
+          "hold": [0.0, 1.195, 0.315],
+          "pickup": [0.012, 0.967, 0.13],
+          "tilt": -0.34,
+          "glance": 0.58,
+          "posture": { "chestPitch": 0.072, "nod": 0.24, "lookAcross": 0.30, "pupilDrop": 0.0016,
+            "pupilSlide": 0.002, "tier": "L3" },
+          "thumbTap": 0.007,
+          "grip": {
+            "wrist": [0.027, -0.025, -0.047],
+            "palm": [0.011, -0.012, -0.010],
+            "palmRadius": 0.017,
+            "palmDepthRatio": 0.52,
+            "fingerOffsets": [-0.015, -0.006, 0.004, 0.013],
+            "fingerStart": [0.014, -0.014],
+            "fingerEnd": [-0.029, -0.008],
+            "fingerSpans": [0.91, 1, 0.95, 0.80],
+            "fingerRadius": 0.0042,
+            "fingerCurl": 0.014,
+            "thumbBase": [0.009, -0.002, -0.025],
+            "thumbJoint": [0.004, 0.011, -0.016],
+            "thumbTip": [-0.022, 0.013, -0.004],
+            "thumbRadius": 0.0048,
+            "tapDepth": 0.002,
+            "elbowSpread": 0.42,
+            "tier": "L3"
+          },
+          "screen": {
+            "size": [360, 168],
+            "rate": 12,
+            "laneWidth": 13,
+            "riverWidth": 28,
+            "cornerRadius": 8,
+            "lane": [[40,132],[126,111],[187,80],[238,51],[322,35]],
+            "sideLanes": [[[40,132],[34,60],[58,27],[122,24],[322,35]],[[40,132],[175,149],[308,143],[326,113],[322,35]]],
+            "river": [[94,-10],[117,24],[161,54],[207,93],[247,129],[281,180]],
+            "brush": [[87,45,25,10],[208,29,23,9],[248,97,22,12],[126,129,17,8],[279,68,18,11],[153,34,17,10],[102,96,21,11]],
+            "towers": [[74,121],[117,110],[255,57],[290,42]],
+            "miniMap": [10, 10, 60, 47],
+            "score": [157, 15, 46, 14],
+            "controls": [[50,127,19],[312,119,17],[340,92,11],[284,133,11],[310,149,8]],
+            "units": [[137,105],[158,97],[175,91],[220,70],[238,62],[252,57]],
+            "character": [193,89],
+            "tier": "L3"
+          },
+          "tier": "L3"
+        },
+        "tier": "L3"
+      }
+    }
+  },
+  "roof": {
+    "parapetHeight": 0.9,
+    "parapetThickness": 0.24,
+    "slabThickness": 0.2,
+    "capHeight": 0.067,
+    "capOverhang": 0.042,
+    "flashingHeight": 0.13,
+    "flashingDepth": 0.038,
+    "tier": "L3"
+  },
+  "gableFit": {
+    "wall": { "thickness": 0.2, "tier": "L3" },
+    "window": { "centerY": 1.5, "span": 1.15, "height": 1.15, "reveal": 0.022, "frame": 0.053,
+      "frameDepth": 0.09, "glassDepth": 0.014, "sillHeight": 0.047, "sillProjection": 0.17, "tier": "L3",
+      "note": "沿用两侧山墙二至四楼的窗位，窗洞贯通到走廊。" },
+    "serviceDoor": { "width": 1, "height": 2.15, "rebate": 0.042, "leafDepth": 0.084,
+      "glassHeight": 0.32, "glassAbove": 0.14, "coverWidth": 1.7, "coverDepth": 0.42, "coverHeight": 0.12,
+      "coverGap": 0.17, "kickHeight": 0.16, "gripHeight": 1.04, "gripLength": 0.092,
+      "gripStock": 0.026, "gripOffset": 0.33, "tier": "L3" }
+  },
+  "gablePlaque": {
+    "width": 2, "height": 0.66, "centerY": 4.6, "centerZ": 3.4,
+    "depth": 0.16, "inset": 0.025, "edgeDepth": 0.02, "textureHeight": 256, "tier": "L3"
+  },
+  "surroundings": {
+    "note": "窗景为示意环境，树木、道路及远处楼体位置未实测。",
+    "groundExtension": 43,
+    "pathWidth": 2.8,
+    "pathOffset": 8.3,
+    "roadOffset": 20,
+    "roadWidth": 5.8,
+    "surfaceStock": 0.055,
+    "curbWidth": 0.18,
+    "curbHeight": 0.13,
+    "bedSize": 2.9,
+    "trunkRadius": 0.19,
+    "trunkHeight": 4.15,
+    "trunkSegments": 10,
+    "crownSegments": 13,
+    "crownRings": 9,
+    "crowns": [
+      { "center": [0, 5.6, 0], "radii": [2.05, 2.42, 1.87] },
+      { "center": [-1.2, 5.2, 0.38], "radii": [1.57, 1.64, 1.56] },
+      { "center": [1.15, 5.4, -0.49], "radii": [1.54, 1.85, 1.49] },
+      { "center": [0.25, 6.74, 0.15], "radii": [1.57, 1.8, 1.51] }
+    ],
+    "trees": [
+      [-30, -5.2, 0.85], [-23.6, -4.4, 0.94], [-16.9, -6.1, 1], [-10.6, -5.1, 0.84],
+      [-3.2, -6.6, 1.03], [4.4, -5.05, 0.91], [12.8, -6.4, 1.01], [21.3, -4.8, 0.87],
+      [29.4, -6.3, 1.05], [-27.3, 11.8, 0.88], [-18.3, 12.3, 0.97],
+      [-1.5, 12.5, 0.98], [8.1, 13.5, 0.87], [25.3, 12.4, 0.96], [34, 11.9, 1.05]
+    ],
+    "blocks": [
+      { "x": -21, "offset": -31, "span": 26, "depth": 11, "floors": 4 },
+      { "x": 10, "offset": -33, "span": 22, "depth": 10, "floors": 5 },
+      { "x": 33, "offset": -29, "span": 14, "depth": 9.5, "floors": 3 },
+      { "x": -25, "offset": 34, "span": 20, "depth": 10, "floors": 5 },
+      { "x": 15, "offset": 34, "span": 22, "depth": 11, "floors": 4 }
+    ],
+    "blockFloorHeight": 2.95,
+    "roofStock": 0.25,
+    "roofOverhang": 0.24,
+    "windowPitch": 3.05,
+    "windowWidth": 1.42,
+    "windowHeight": 1.12,
+    "windowStock": 0.04,
+    "tier": "L3"
+  },
+  "views": {
+    "mainEntrance": {
+      "position": [-10.5, 1.59, 15.65],
+      "target": [-10.5, 1.73, 6.95],
+      "fov": 41,
+      "tier": "L3"
+    },
+    "overview": {
+      "position": [
+        52,
+        33,
+        57
+      ],
+      "target": [
+        0,
+        6.2,
+        0
+      ],
+      "fov": 32
+    },
+    "facade": {
+      "position": [
+        0,
+        7,
+        86
+      ],
+      "target": [
+        0,
+        6.4,
+        0
+      ],
+      "fov": 32
+    },
+    "corridor": {
+      "position": [
+        -22.5,
+        8,
+        0
+      ],
+      "target": [
+        22,
+        8,
+        0
+      ],
+      "fov": 75
+    },
+    "top": {
+      "position": [
+        0,
+        40,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        -1
+      ],
+      "padding": 1.12
+    },
+    "gable": {
+      "position": [
+        -62,
+        9,
+        0
+      ],
+      "target": [
+        0,
+        6,
+        0
+      ],
+      "fov": 30
+    },
+    "room": {
+      "position": [
+        -14,
+        7.95,
+        -1.65
+      ],
+      "target": [
+        -14,
+        7.8,
+        -7
+      ],
+      "fov": 72
+    },
+    "entryCabinets": {
+      "position": [-14.04, 7.49, -1.59],
+      "target": [-12.67, 7.3, -1.55],
+      "fov": 75,
+      "tier": "L3"
+    },
+    "roomWindow": {
+      "position": [-14, 8.02, -5.14],
+      "target": [-14, 8.05, -8.4],
+      "fov": 60,
+      "tier": "L3"
+    },
+    "roomDesk": {
+      "position": [-14.35, 7.65, -4.55],
+      "target": [-12.89, 7.22, -3.7],
+      "fov": 63,
+      "tier": "L3"
+    },
+    "dormDoor": {
+      "position": [-14.36, 8.0, 0.28],
+      "target": [-14, 7.50, -1.19],
+      "fov": 68,
+      "tier": "L3"
+    },
+    "plaqueClose": {
+      "position": [
+        -32.25,
+        5.2,
+        3.2
+      ],
+      "target": [
+        -26.25,
+        4.6,
+        3.4
+      ],
+      "fov": 34
+    },
+    "stair": {
+      "position": [
+        -12.45,
+        8.08,
+        0
+      ],
+      "target": [
+        -8.4,
+        7.9,
+        0
+      ],
+      "fov": 78
+    },
+    "stairEast": {
+      "position": [8.55, 8.08, 0],
+      "target": [12.6, 7.9, 0],
+      "fov": 78,
+      "tier": "L3"
+    },
+    "stairGround": {
+      "position": [-10.5, 1.13, 3.75],
+      "target": [-10.5, 1.12, 1.2],
+      "fov": 78,
+      "tier": "L3"
+    },
+    "stairInside": {
+      "position": [-9.52, 7.96, 2.03],
+      "target": [-10.05, 8.5, 6.35],
+      "fov": 74,
+      "tier": "L3"
+    },
+    "showerEntry": {
+      "position": [-20.6, 7.88, -0.35],
+      "target": [-21, 7.66, 1.22],
+      "fov": 73,
+      "tier": "L3"
+    },
+    "shower": {
+      "position": [
+        -21,
+        7.92,
+        1.45
+      ],
+      "target": [
+        -21,
+        8.12,
+        6.6
+      ],
+      "fov": 88,
+      "tier": "L3"
+    },
+    "laundry": {
+      "position": [-17.5, 8.02, 1.72],
+      "target": [-17.5, 8.31, 4.7],
+      "fov": 84,
+      "tier": "L3"
+    },
+    "toilet": {
+      "position": [-13.83, 8.08, 1.68],
+      "target": [-14.58, 6.96, 4.43],
+      "fov": 84,
+      "tier": "L3"
+    }
+  }
+}

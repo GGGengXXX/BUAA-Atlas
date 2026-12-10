@@ -1,4 +1,5 @@
 import { surface } from "../places/north/dorm13-plan.ts";
+import { southTwentySurface } from "../places/south-twenty/plan.ts";
 import { teachingFloor } from "../places/teaching/teaching-blocks.js";
 import { threeWalkSurface } from "../places/teaching/teaching-three/plan.ts";
 import { oldMainWalkSurface } from "../places/main/old-main-plan.ts";
@@ -59,6 +60,8 @@ export function walkingHeight(x, z, previousY = 0) {
   if (oldMain === null) return previousY;
   const dorm = surface(x,z,previousY);
   if(dorm!==null)return dorm;
+  const dorm20 = southTwentySurface(x, z, previousY);
+  if (dorm20 !== null) return dorm20;
   const zone = zoneAt(x, z, previousY);
   if (zone) return zone.floorAt(x, z);
   const concourse = newMainConcourseFloorAtHeight(previousY);

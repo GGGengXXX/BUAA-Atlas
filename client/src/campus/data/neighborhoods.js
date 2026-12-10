@@ -1,6 +1,7 @@
 import {shopViews} from "../places/drinks.js";
 import { rackStop } from "../../basketball/ball-rack.ts";
 import { liftPoint } from "../places/north/dorm13-plan.ts";
+import { southTwentyViews } from "../places/south-twenty/plan.ts";
 import { fourViews } from "../places/teaching/teaching-four.js";
 import { firstHallViews } from "../places/teaching/first-hall.js";
 import { teachingPairViews } from "../places/teaching/teaching-pair.js";
@@ -211,6 +212,7 @@ export const neighborhoodViews = [
     source: "https://www.openstreetmap.org/way/190426948",
   },
   ...dormB1Views,
+  ...southTwentyViews,
   ...mainFrontViews,
   ...oldMainViews,
   ...Object.values(libraryFrontViews).map((v) => ({

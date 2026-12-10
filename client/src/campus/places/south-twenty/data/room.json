@@ -1,0 +1,984 @@
+{
+  "units": "m",
+  "待确认": "所有 L3 几何值均为建模占位。优先实测室内净高、门窗相对侧墙的偏移及设备安装位置。",
+  "axes": "原点为室内地坪中心；+Y 朝上；+Z 朝门；从门看窗，+X 向右。旋转角单位为度。",
+  "constants": {
+    "zero": 0,
+    "one": 1,
+    "half": 0.5
+  },
+  "finishes": {
+    "resolution": 128,
+    "paint": { "repeat": [0.92, 0.92], "grain": 0.038, "tone": 0.95, "joint": 0, "tier": "L3" },
+    "concrete": { "repeat": [1.12, 1.12], "grain": 0.10, "tone": 0.91, "joint": 0, "tier": "L3" },
+    "tile": { "repeat": [0.30, 0.30], "grain": 0.027, "tone": 0.97, "joint": 0.018, "tier": "L3" },
+    "wood": { "repeat": [0.78, 0.16], "grain": 0.17, "tone": 0.92, "joint": 0.011, "tier": "L3" },
+    "tier": "L3"
+  },
+  "room": {
+    "footprint": {
+      "width": 3.5,
+      "depth": 5.6,
+      "tier": "L1"
+    },
+    "shell": {
+      "clearHeight": 3,
+      "wallThickness": 0.15,
+      "floorThickness": 0.1,
+      "ceilingThickness": 0.08,
+      "tier": "L3"
+    }
+  },
+  "window": {
+    "opening": {
+      "wall": "window",
+      "width": 2.6,
+      "height": 1.6,
+      "sill": 0.9,
+      "tier": "L1"
+    },
+    "fit": {
+      "centerX": 0,
+      "frame": 0.045,
+      "glassDepth": 0.01,
+      "sillDepth": 0.24,
+      "sillThickness": 0.037,
+      "sillOverhang": 0.035,
+      "trackHeight": 0.016,
+      "trackOffsets": [-0.026, 0.026],
+      "mullionFractions": [
+        0.19,
+        0.42,
+        0.77
+      ],
+      "tier": "L3"
+    },
+    "sliding": {
+      "stock": 0.033,
+      "sashDepth": 0.023,
+      "trackClearance": 0.005,
+      "stopClearance": 0.016,
+      "handleWidth": 0.022,
+      "handleHeight": 0.094,
+      "handleDepth": 0.026,
+      "handleBottom": 0.39,
+      "tier": "L3",
+      "note": "两侧固定，中间两扇沿不同轨道向外推开，五金按模型拟合。"
+    },
+    "curtain": {
+      "tier": "L3",
+      "note": "按草稿在窗两侧布置；布色、褶皱和轨道安装尺寸为建模估算。",
+      "sideOverhang": 0.04,
+      "wallOffset": 0.09,
+      "rodAboveOpening": 0.08,
+      "rodRadius": 0.009,
+      "rodEndOverhang": 0.035,
+      "bracketStock": 0.026,
+      "ringRadius": 0.015,
+      "ringTube": 0.002,
+      "ringAboveCloth": 0.012,
+      "radialSegments": 12,
+      "height": 1.69,
+      "foldDepth": 0.02,
+      "gatheredDepth": 0.032,
+      "foldCount": 8,
+      "meshSegments": 48,
+      "heightSegments": 4,
+      "hemDrift": 0.012,
+      "openFraction": 0.81,
+      "initialOpen": 1
+    }
+  },
+  "door": {
+    "opening": {
+      "wall": "door",
+      "width": 0.9,
+      "height": 2.45,
+      "sill": 0,
+      "tier": "L1"
+    },
+    "fit": {
+      "centerX": 0,
+      "leafWidth": 0.86,
+      "leafHeight": 2.06,
+      "leafThickness": 0.04,
+      "floorGap": 0.02,
+      "headClearance": 0.012,
+      "transomRail": 0.033,
+      "frame": {
+        "clearance": 0.003,
+        "stopOverlap": 0.014,
+        "trimWidth": 0.037,
+        "trimDepth": 0.014,
+        "tier": "L3"
+      },
+      "transom": {
+        "tier": "L3",
+        "note": "用户确认宿舍门上方为可开启的长方形小窗，暂按顶部铰接向室内开拟合。",
+        "clearance": 0.006,
+        "sashStock": 0.025,
+        "sashDepth": 0.028,
+        "handleWidth": 0.086,
+        "handleHeight": 0.018,
+        "handleDepth": 0.024,
+        "privacyOverlap": 0.012,
+        "privacyStopDepth": 0.018,
+        "openDegrees": 32
+      },
+      "handleLength": 0.113,
+      "handleStock": 0.023,
+      "handleProjection": 0.038,
+      "handleInset": 0.087,
+      "handleY": 1.02,
+      "hingeRadius": 0.011,
+      "hingeLength": 0.074,
+      "hingeFractions": [0.14, 0.83],
+      "hardwareSegments": 12,
+      "openDegrees": 86,
+      "tier": "L3"
+    },
+    "upperPanel": {
+      "width": 0.58,
+      "height": 0.24,
+      "centerY": 1.51,
+      "projection": 0.003,
+      "tier": "L3"
+    },
+    "numberPlate": {
+      "width": 0.19,
+      "height": 0.084,
+      "centerY": 1.79,
+      "projection": 0.003,
+      "textureHeight": 96,
+      "fontFraction": 0.82,
+      "badgeBorderFraction": 0.035,
+      "tier": "L3"
+    },
+    "collegeSticker": {
+      "note": "自绘 20 学生公寓门贴，样式、尺寸与位置为建模示意。",
+      "size": [0.42, 0.364],
+      "centerY": 0.77,
+      "projection": 0.004,
+      "tier": "L3"
+    },
+    "stair": {
+      "openingWidth": 1.55,
+      "openingHeight": 2.12,
+      "frame": 0.036,
+      "visionWidth": 0.18,
+      "visionBottom": 0.96,
+      "visionHeight": 0.87,
+      "glassThickness": 0.012,
+      "signWidth": 0.48,
+      "signHeight": 0.13,
+      "signCenterY": 2.27,
+      "floorBadgeSize": 0.26,
+      "closerWidth": 0.16,
+      "closerHeight": 0.042,
+      "closerDepth": 0.043,
+      "closerArmWidth": 0.026,
+      "windowSill": 1.82,
+      "windowHeight": 1.02,
+      "tier": "L3"
+    }
+  },
+  "bedPlacements": [
+    {
+      "id": "1",
+      "x": -1.26,
+      "doorSide": true,
+      "yawDegrees": 0,
+      "wardrobeEnd": 1,
+      "chairX": 0.52,
+      "tier": "L3"
+    },
+    {
+      "id": "2",
+      "x": -1.26,
+      "doorSide": false,
+      "yawDegrees": 0,
+      "wardrobeEnd": -1,
+      "chairX": 0.39,
+      "tier": "L3"
+    },
+    {
+      "id": "3",
+      "x": 1.26,
+      "doorSide": false,
+      "yawDegrees": 180,
+      "wardrobeEnd": 1,
+      "chairX": 0.39,
+      "tier": "L3"
+    },
+    {
+      "id": "4",
+      "x": 1.26,
+      "doorSide": true,
+      "yawDegrees": 180,
+      "wardrobeEnd": -1,
+      "chairX": 0.39,
+      "tier": "L3"
+    }
+  ],
+  "bedLayoutEvidence": {
+    "layout": "照片 01，左近 1、左远 2、右远 3、右近 4，书桌均朝向过道。照片 02–03，靠窗两套的柜在窗端。用户确认同侧床首尾相接，进门两侧均设柜。",
+    "cornerStorage": "补充实拍显示，床下靠墙的横搁板在床端转入开口朝书桌的柜格，柜体与上铺相连。",
+    "tier": "L1"
+  },
+  "furniture": {
+    "bedRow": {
+      "centerZ": 0.045,
+      "bedLength": 1.88,
+      "note": "模型床长按用户允许略缩短，为两侧加宽的门边柜留位。",
+      "tier": "L3"
+    },
+    "entryCabinet": {
+      "depth": 0.52,
+      "length": 0.84,
+      "height": 1.78,
+      "backClearance": 0.025,
+      "columns": 2,
+      "frame": 0.024,
+      "lowerDoorHeight": 0.39,
+      "doorSkin": 0.016,
+      "handleInset": 0.045,
+      "handleHeight": 0.11,
+      "handleStock": 0.013,
+      "handleProjection": 0.025,
+      "lockOffset": 0.094,
+      "lockSize": 0.024,
+      "labelWidth": 0.063,
+      "labelHeight": 0.029,
+      "labelTopInset": 0.064,
+      "ventWidth": 0.059,
+      "ventHeight": 0.006,
+      "ventPitch": 0.014,
+      "ventBottomInset": 0.072,
+      "ventSlats": 5,
+      "openDegrees": 82,
+      "tier": "L3"
+    },
+    "bed": {
+      "size": {
+        "length": 2,
+        "width": 0.9,
+        "deckHeight": 1.7,
+        "tier": "L1"
+      },
+      "parts": {
+        "post": 0.045,
+        "frameHeight": 0.085,
+        "deckThickness": 0.024,
+        "railHeight": 0.32,
+        "railStock": 0.029,
+        "railSupportFractions": [
+          0,
+          0.33,
+          0.67,
+          1
+        ],
+        "tier": "L3"
+      },
+      "bedding": {
+        "sideInset": 0.052,
+        "endInset": 0.065,
+        "mattressHeight": 0.095,
+        "mattressRadius": 0.035,
+        "pillowWidth": 0.47,
+        "pillowLength": 0.27,
+        "pillowHeight": 0.085,
+        "pillowRadius": 0.04,
+        "pillowInset": 0.21,
+        "roundSegments": 1,
+        "crossBraceCount": 7,
+        "crossBraceHeight": 0.029,
+        "crossBraceWidth": 0.034,
+        "tier": "L3",
+        "note": "床板下横撑参照近照，床垫和枕头采用通用样式，尺寸估算。"
+      }
+    },
+    "ladder": {
+      "width": 0.32,
+      "stock": 0.027,
+      "rungDepth": 0.059,
+      "rungHeights": [
+        0.22,
+        0.49,
+        0.76,
+        1.03,
+        1.3,
+        1.57
+      ],
+      "tier": "L3"
+    },
+    "desk": {
+      "size": {
+        "length": 1.2,
+        "depth": 0.6,
+        "topHeight": 0.75,
+        "tier": "L1"
+      },
+      "parts": {
+        "board": 0.028,
+        "drawerHeight": 0.12,
+        "drawerDepth": 0.42,
+        "drawerTravel": 0.2,
+        "drawerStock": 0.014,
+        "drawerClearance": 0.004,
+        "drawerPullProjection": 0.02,
+        "drawerPullHeight": 0.04,
+        "drawerPullWidth": 0.24,
+        "shelfHeight": 1.28,
+        "shelfDepth": 0.25,
+        "tier": "L3",
+        "modesty": 0.42,
+        "shelf2Gap": 0.36
+      },
+      "books": {
+        "backOffset": 0.17,
+        "endOffset": 0.24,
+        "coverThickness": 0.003,
+        "pageInset": 0.004,
+        "stack": [
+          { "depth": 0.19, "width": 0.25, "height": 0.028, "yawDegrees": -8, "tier": "L3" },
+          { "depth": 0.15, "width": 0.21, "height": 0.022, "yawDegrees": 5, "tier": "L3" },
+          { "depth": 0.13, "width": 0.18, "height": 0.018, "yawDegrees": -14, "tier": "L3" }
+        ],
+        "tier": "L3",
+        "textbooks": {
+          "bedId": "1",
+          "backOffset": 0.35,
+          "covers": {
+            "advancedAlgebra": { "title": "高等代数（第六版）", "tier": "L1" },
+            "engineeringAnalysis": { "title": "工科数学分析（上册，第2版）", "tier": "L1" }
+          },
+          "layout": [
+            { "cover": "advancedAlgebra", "depth": 0.26, "width": 0.195, "height": 0.026, "z": 0.15, "yawDegrees": -9, "tier": "L3" },
+            { "cover": "engineeringAnalysis", "depth": 0.25, "width": 0.176, "height": 0.022, "z": -0.13, "yawDegrees": 7, "tier": "L3" }
+          ],
+          "tier": "L3"
+        }
+      }
+    },
+    "bedCurtain": {
+      "bedIds": ["1", "3"],
+      "ladderClearance": 0.06,
+      "endInset": 0.055,
+      "frameClearance": 0.012,
+      "wallSideClearance": 0.007,
+      "height": 0.79,
+      "bottomAboveDeck": 0.16,
+      "rodStock": 0.016,
+      "foldDepth": 0.016,
+      "gatheredDepth": 0.024,
+      "foldCount": 7,
+      "meshSegments": 42,
+      "heightSegments": 4,
+      "hemDrift": 0.012,
+      "openFraction": 0.84,
+      "initialOpen": 0.73,
+      "tier": "L3"
+    },
+    "wardrobe": {
+      "size": {
+        "length": 0.6,
+        "height": 1.7,
+        "tier": "L1"
+      },
+      "parts": {
+        "depth": 0.58,
+        "panel": 0.024,
+        "inset": 0.012,
+        "lowerDoorHeight": 0.32,
+        "pullWidth": 0.018,
+        "pullHeight": 0.1,
+        "openDegrees": 86,
+        "tier": "L3"
+      }
+    },
+    "cornerShelves": {
+      "length": 0.3,
+      "lowerShelfHeights": [0.75, 1.01],
+      "tier": "L3"
+    },
+    "dailyItems": {
+      "note": "桌面日用品、叠放的被褥和柜内用品为示意陈设。",
+      "radialSegments": 14,
+      "blanket": { "size": [0.64, 0.088, 0.42], "radius": 0.037, "endInset": 0.32, "bandWidth": 0.055, "bandHeight": 0.005, "tier": "L3" },
+      "lamp": { "position": [0.125, -0.39], "baseRadius": 0.065, "baseHeight": 0.018,
+        "mastRadius": 0.0085, "mastHeight": 0.273, "armLength": 0.105, "shadeRadius": 0.048,
+        "rimRadius": 0.062, "shadeHeight": 0.061, "tiltDegrees": 27, "tier": "L3" },
+      "mug": { "position": [0.105, -0.12], "radius": 0.042, "lip": 0.004, "height": 0.094,
+        "base": 0.009, "handleRadius": 0.026, "handleStock": 0.006, "tier": "L3" },
+      "bottle": { "position": [0.11, -0.38], "radius": 0.039, "height": 0.20, "capRadius": 0.032,
+        "capHeight": 0.036, "tier": "L3" },
+      "tissues": { "position": [0.115, -0.14], "size": [0.116, 0.062, 0.172], "radius": 0.01,
+        "slot": [0.033, 0.002, 0.086], "tissue": [0.044, 0.003, 0.077], "tiltDegrees": 25, "tier": "L3" },
+      "notePad": { "size": [0.116, 0.014, 0.16], "inset": 0.009, "distanceFromFace": 0.087,
+        "offsetZ": -0.13, "pencilLength": 0.137, "pencilRadius": 0.004, "pencilOffsetZ": 0.033, "tier": "L3" },
+      "towels": { "size": [0.21, 0.037, 0.17], "radius": 0.016, "stackOffset": 0.021, "tier": "L3" },
+      "tier": "L3"
+    },
+    "chair": {
+      "footprint": {
+        "width": 0.45,
+        "depth": 0.45,
+        "tier": "L1"
+      },
+      "parts": {
+        "seatHeight": 0.44,
+        "seatThickness": 0.038,
+        "backHeight": 0.79,
+        "backPanelHeight": 0.19,
+        "legStock": 0.032,
+        "tier": "L3"
+      }
+    }
+  },
+  "fixtures": {
+    "radiator": {
+      "size": {
+        "width": 1.2,
+        "height": 0.6,
+        "relativePosition": "窗下",
+        "tier": "L1"
+      },
+      "fit": {
+        "centerX": 0,
+        "bottom": 0.08,
+        "wallGap": 0.035,
+        "depth": 0.11,
+        "sections": 12,
+        "sectionGap": 0.023,
+        "manifold": 0.035,
+        "edgeRadius": 0.012,
+        "roundSegments": 1,
+        "pipeRadius": 0.014,
+        "valveRadius": 0.031,
+        "valveLength": 0.066,
+        "radialSegments": 12,
+        "tier": "L3"
+      }
+    },
+    "airConditioner": {
+      "size": {
+        "width": 0.9,
+        "relativePosition": "窗上方",
+        "tier": "L1"
+      },
+      "fit": {
+        "centerX": 0,
+        "bottom": 2.65,
+        "height": 0.22,
+        "depth": 0.16,
+        "ventInset": 0.045,
+        "ventHeight": 0.035,
+        "ventDepth": 0.008,
+        "caseRadius": 0.027,
+        "roundSegments": 1,
+        "louvres": 4,
+        "louvreGap": 0.003,
+        "indicatorWidth": 0.055,
+        "indicatorHeight": 0.009,
+        "tier": "L3",
+        "wallGap": 0.02
+      }
+    },
+    "tubeLights": {
+      "size": {
+        "length": 1.2,
+        "count": 2,
+        "relativePosition": "顶棚",
+        "tier": "L1"
+      },
+      "fit": {
+        "x": 0,
+        "zPositions": [
+          -1.35,
+          0.98
+        ],
+        "baseWidth": 0.105,
+        "baseHeight": 0.038,
+        "radius": 0.019,
+        "radialSegments": 12,
+        "tier": "L3",
+        "drop": 0.02
+      }
+    },
+    "detector": {
+      "x": 0.42, "z": 0.17, "radius": 0.052, "rimRadius": 0.066, "height": 0.027,
+      "rimHeight": 0.012, "segments": 16, "tier": "L3"
+    }
+  },
+  "amenities": {
+    "stairwell": {
+      "reference": {
+        "note": "实拍为折返双跑楼梯，灰色踏面、黄防滑条、白栏杆和深色扶手。",
+        "tier": "L1"
+      },
+      "fit": {
+        "stepsPerFlight": 10,
+        "tread": 0.253,
+        "flightWidth": 1.39,
+        "frontLandingDepth": 1.36,
+        "landingSlab": 0.17,
+        "stepSlab": 0.11,
+        "railHeight": 0.91,
+        "postStock": 0.028,
+        "handrailWidth": 0.061,
+        "handrailHeight": 0.047,
+        "nosingWidth": 0.05,
+        "nosingThickness": 0.01,
+        "nosingInset": 0.029,
+        "nosingBorder": 0.009,
+        "nosingDivider": 0.004,
+        "stringerHeight": 0.105,
+        "stringerDepth": 0.043,
+        "landingSkirtingHeight": 0.095,
+        "landingLampWidth": 0.23,
+        "landingLampHeight": 0.095,
+        "landingLampDepth": 0.071,
+        "landingLampY": 2.44,
+        "emergencyWidth": 0.26,
+        "emergencyHeight": 0.11,
+        "emergencyDepth": 0.062,
+        "emergencyLensRadius": 0.035,
+        "emergencyY": 2.08,
+        "tier": "L3"
+      },
+      "safety": {
+        "tier": "L3",
+        "note": "按楼梯平台净宽拟合贴墙灭火器、平台灯、应急灯和走廊侧安全出口灯箱。",
+        "extinguisher": {
+          "baseY": 0.28, "doorSetback": 0.3, "wallGap": 0.028,
+          "radius": 0.073, "bodyHeight": 0.36, "shoulderHeight": 0.065,
+          "neckRadius": 0.026, "neckHeight": 0.043, "leverWidth": 0.092,
+          "leverHeight": 0.012, "leverDepth": 0.032, "hoseRadius": 0.01,
+          "hoseReach": 0.092, "hoseDrop": 0.24,
+          "bracketWidth": 0.19, "bracketHeight": 0.062, "bracketDepth": 0.045,
+          "labelWidth": 0.084, "labelHeight": 0.086
+        },
+        "exitSign": { "rim": 0.018, "depth": 0.035 },
+        "landingLight": { "wallOffset": 0.22, "intensity": 2.4, "range": 2.8 }
+      }
+    },
+    "laundry": {
+      "layout": {
+        "note": "洗衣间入口左手边的墙上开厕所门洞。两边是并排的独立空间，各有外窗。厕所一侧是蹲位，另一侧是带低隔墙的通长尿槽。",
+        "tier": "L1"
+      },
+      "fit": {
+        "partitionThickness": 0.09,
+        "passageWidth": 1.06,
+        "passageHeight": 2.18,
+        "passageCenterZ": 2.08,
+        "tileHeight": 0.018,
+        "ceilingLightZ": [-1.8, 1.48],
+        "ceilingLightRadius": 0.156,
+        "ceilingLightDepth": 0.048,
+        "tier": "L3"
+      },
+      "dryingRails": {
+        "tier": "L3",
+        "note": "按实拍拟合细晾衣线间距及衣物前后层次；尺寸、布料和衣架轮廓为模型估计。",
+        "height": 2.28,
+        "spacing": 0.34,
+        "length": 3.3,
+        "radius": 0.0045,
+        "hangerRadius": 0.005,
+        "hangerInset": 0.34,
+        "segments": 16,
+        "clothes": {
+          "tier": "L3",
+          "thickness": 0.024,
+          "drape": 0.023,
+          "hookRadius": 0.026,
+          "wireRadius": 0.0045,
+          "hangerDrop": 0.13,
+          "hangerWidth": 0.39,
+          "hangerCrown": 0.066,
+          "items": [
+            { "side": -1, "z": 1.08, "yaw": 9, "kind": "tee", "color": 0, "width": 0.66, "height": 0.67 },
+            { "side": -1, "z": 0.64, "yaw": -7, "kind": "sweatshirt", "color": 1, "width": 0.71, "height": 0.8 },
+            { "side": -1, "z": 0.04, "yaw": 12, "kind": "tee", "color": 2, "width": 0.61, "height": 0.66 },
+            { "side": 1, "z": 0.85, "yaw": -8, "kind": "hoodie", "color": 3, "width": 0.74, "height": 0.91 },
+            { "side": 1, "z": 0.33, "yaw": 7, "kind": "tee", "color": 1, "width": 0.59, "height": 0.63 },
+            { "side": 1, "z": -0.46, "yaw": -10, "kind": "sweatshirt", "color": 2, "width": 0.66, "height": 0.76 }
+          ],
+          "outlines": {
+            "tee": [[-0.16,0],[-0.31,0.04],[-0.42,0.15],[-0.5,0.39],[-0.32,0.44],[-0.27,0.33],[-0.29,0.97],[-0.16,1],[0.13,0.99],[0.29,0.96],[0.27,0.33],[0.32,0.44],[0.5,0.39],[0.42,0.15],[0.31,0.04],[0.16,0],[0.13,0.07],[0.08,0.11],[-0.08,0.11],[-0.13,0.07]],
+            "sweatshirt": [[-0.16,0],[-0.33,0.05],[-0.43,0.17],[-0.5,0.94],[-0.36,0.99],[-0.27,0.37],[-0.28,0.89],[-0.14,0.92],[0.16,0.92],[0.28,0.89],[0.27,0.37],[0.36,0.99],[0.5,0.94],[0.43,0.17],[0.33,0.05],[0.16,0],[0.1,0.09],[-0.1,0.09]],
+            "hoodie": [[-0.22,0.08],[-0.34,0.11],[-0.44,0.22],[-0.5,0.96],[-0.36,1],[-0.28,0.51],[-0.29,0.83],[-0.16,0.88],[0.16,0.87],[0.29,0.83],[0.28,0.51],[0.36,1],[0.5,0.96],[0.44,0.22],[0.34,0.11],[0.22,0.08],[0.14,0],[0.08,0.21],[0.03,0.27],[-0.04,0.26],[-0.12,0.2],[-0.17,0]]
+          }
+        }
+      },
+      "sink": {
+        "leftStart": 1.43,
+        "rightStart": 2.13,
+        "endZ": -2.18,
+        "depth": 0.58,
+        "height": 0.82,
+        "bowlDepth": 0.12,
+        "edge": 0.035,
+        "support": 0.13,
+        "mirrorHeight": 0.58,
+        "mirrorGap": 0.24,
+        "mirrorResolution": 256,
+        "mirrorRange": 5.8,
+        "mirrorStandOff": 0.006,
+        "tapHeight": 0.19,
+        "tapReach": 0.18,
+        "tapStock": 0.026,
+        "tapCount": 5,
+        "drainWidth": 0.091,
+        "drainDepth": 0.061,
+        "drainThickness": 0.009,
+        "screenSegments": 12,
+        "tier": "L3"
+      },
+      "washer": {
+        "width": 0.59,
+        "depth": 0.6,
+        "height": 0.86,
+        "backClearance": 0.05,
+        "gap": 0.018,
+        "pairCenterX": -0.37,
+        "ringRadius": 0.21,
+        "glassRadius": 0.16,
+        "faceDepth": 0.032,
+        "windowCenterY": 0.42,
+        "controlsWidth": 0.35,
+        "controlsHeight": 0.074,
+        "bezelRadius": 0.021,
+        "displayWidth": 0.104,
+        "displayHeight": 0.025,
+        "dialRadius": 0.022,
+        "indicatorWidth": 0.034,
+        "segments": 24,
+        "tier": "L3"
+      },
+      "toilet": {
+        "count": 6,
+        "rowBackZ": -2.52,
+        "pitch": 0.77,
+        "stallDepth": 1.08,
+        "divider": 0.025,
+        "doorGap": 0.018,
+        "doorHeight": 1.82,
+        "bottomGap": 0.16,
+        "platformHeight": 0.10,
+        "railStock": 0.035,
+        "pull": 0.04,
+        "pullHeight": 0.12,
+        "pullY": 0.93,
+        "hingeOffsets": [0.16, 1.58],
+        "hingeWidth": 0.039,
+        "hingeHeight": 0.049,
+        "overheadPipeRadius": 0.047,
+        "overheadPipeHeight": 2.65,
+        "overheadPipeInset": 0.18,
+        "dropPipeLength": 0.24,
+        "squatLength": 0.52,
+        "squatWidth": 0.33,
+        "squatDepth": 0.055,
+        "trough": {
+          "startZ": 1.47,
+          "endZ": -2.12,
+          "depth": 0.54,
+          "curbWidth": 0.14,
+          "curbHeight": 0.22,
+          "bedHeight": 0.084,
+          "screenThickness": 0.10,
+          "screenHeight": 0.91,
+          "pipeOffset": 0.19,
+          "pipeRadius": 0.018,
+          "pipeHeight": 0.40,
+          "drainRadius": 0.052,
+          "drainThickness": 0.009,
+          "tier": "L3"
+        },
+        "drainScale": 0.38,
+        "rimScale": 0.9,
+        "profileSegments": 24,
+        "tier": "L3"
+      }
+    },
+    "shower": {
+      "curtains": {
+        "entrance": {
+          "width": 0.86,
+          "bottom": 0.58,
+          "height": 1.75,
+          "offsetBeyondDoor": 0.19,
+          "openWidthFraction": 0.22,
+          "foldDepth": 0.018,
+          "folds": 4,
+          "meshSegments": 32,
+          "textureWidth": 256,
+          "textureHeight": 512,
+          "fontFraction": 0.46,
+          "lineFraction": 0.24,
+          "label": "淋浴间",
+          "rail": {
+            "width": 0.94,
+            "height": 0.024,
+            "depth": 0.07,
+            "tier": "L3"
+          },
+          "tier": "L3"
+        },
+        "stall": {
+          "bottom": 0.07,
+          "height": 1.95,
+          "openFraction": 0.85,
+          "initialOpen": 0.42,
+          "heightSegments": 18,
+          "meshSegments": 64,
+          "foldCount": 6,
+          "foldDepth": 0.018,
+          "gatheredDepth": 0.07,
+          "hemDrift": 0.024,
+          "ringRadius": 0.024,
+          "ringWire": 0.003,
+          "ringSegments": 16,
+          "ringTubeSegments": 8,
+          "tier": "L3"
+        },
+        "pattern": {
+          "textureHeight": 512,
+          "columns": 3,
+          "rows": 5,
+          "gap": 1,
+          "stroke": 3,
+          "cornerRadius": 14,
+          "tier": "L3"
+        },
+        "tier": "L3"
+      },
+      "stallLayout": {
+        "countPerSide": 4,
+        "tier": "L1",
+        "fit": {
+          "endClearance": 0.28,
+          "pitch": 0.78,
+          "aisleWidth": 1.1,
+          "dividerHeight": 2.16,
+          "dividerThickness": 0.04,
+          "curtainSideGap": 0.025,
+          "railStock": 0.036,
+          "headRadius": 0.072,
+          "headThickness": 0.04,
+          "headHeight": 2.24,
+          "headSegments": 16,
+          "pipeStock": 0.023,
+          "drainWidth": 0.085,
+          "drainHeight": 0.01,
+          "floorThickness": 0.012,
+          "tier": "L3"
+        }
+      },
+      "stallFixtures": {
+        "tier": "L1",
+        "layout": "面向隔间时左侧是校园卡刷卡器，右侧是洗漱篮",
+        "reader": {
+          "tier": "L3",
+          "height": 0.145,
+          "width": 0.085,
+          "depth": 0.025,
+          "mountY": 1.32,
+          "inset": 0.34,
+          "bezel": 0.007,
+          "panelDepth": 0.004,
+          "slot": [0.004, 0.005, 0.056],
+          "slotBelowCenter": 0.019,
+          "displayHeight": 0.034,
+          "lightSize": 0.008
+        },
+        "basket": {
+          "tier": "L3",
+          "bottom": 1.12,
+          "inset": 0.48,
+          "width": 0.24,
+          "depth": 0.14,
+          "height": 0.065,
+          "wire": 0.004,
+          "widthIntervals": 12,
+          "depthIntervals": 7
+        }
+      },
+      "bench": {
+        "length": 0.94,
+        "depth": 0.35,
+        "height": 0.45,
+        "slats": 3,
+        "slatGap": 0.01,
+        "slatThickness": 0.035,
+        "legWidth": 0.045,
+        "legInset": 0.07,
+        "tier": "L3"
+      },
+      "doorVent": {
+        "width": 0.54,
+        "height": 0.32,
+        "bottom": 0.17,
+        "depth": 0.012,
+        "border": 0.027,
+        "slats": 8,
+        "tier": "L3"
+      },
+      "lockers": {
+        "depth": 0.45,
+        "wallGap": 0.025,
+        "width": 0.36,
+        "height": 0.47,
+        "bottom": 0.085,
+        "centerZ": 2.014,
+        "columns": 2,
+        "rows": 4,
+        "gap": 0.008,
+        "doorInset": 0.008,
+        "doorDepth": 0.022,
+        "lockWidth": 0.048,
+        "lockHeight": 0.076,
+        "lockDepth": 0.005,
+        "lockOffset": 0.055,
+        "pullWidth": 0.023,
+        "pullHeight": 0.033,
+        "pullDepth": 0.013,
+        "tier": "L3"
+      },
+      "vanity": {
+        "centerZ": 1.29,
+        "wallGap": 0.015,
+        "width": 1.27,
+        "depth": 0.43,
+        "height": 0.84,
+        "topThickness": 0.035,
+        "supportThickness": 0.035,
+        "mirrorWidth": 1.22,
+        "mirrorHeight": 1.05,
+        "mirrorBottom": 1.02,
+        "frameDepth": 0.022,
+        "frameBorder": 0.022,
+        "faceOffset": 0.001,
+        "reflectionResolution": 256,
+        "tier": "L3"
+      },
+      "switches": {
+        "faceWidth": 0.092,
+        "faceHeight": 0.095,
+        "depth": 0.016,
+        "rockerWidth": 0.034,
+        "rockerHeight": 0.061,
+        "rockerDepth": 0.006,
+        "rockerOffset": 0.02,
+        "switchY": 1.21,
+        "switchZ": 2.13,
+        "outletY": 1.39,
+        "outletZ": 2.01,
+        "slotWidth": 0.004,
+        "slotHeight": 0.016,
+        "slotOffset": 0.013,
+        "tier": "L3"
+      },
+      "ceilingLights": {
+        "size": 0.57,
+        "housingDepth": 0.014,
+        "diffuserDepth": 0.004,
+        "rimWidth": 0.014,
+        "positions": [
+          [0, 1.55],
+          [-0.78, 0.05],
+          [0.78, 0.05],
+          [-0.78, -1.65],
+          [0.78, -1.65]
+        ],
+        "tier": "L3"
+      }
+    }
+  },
+  "views": {
+    "lens": {
+      "near": 0.04,
+      "far": 35,
+      "maxPixelRatio": 2,
+      "textureAnisotropy": 8,
+      "orbitDamping": 0.08,
+      "tier": "L3"
+    },
+    "doorway": {
+      "mode": "perspective",
+      "position": [
+        0.07,
+        1.56,
+        2.77
+      ],
+      "target": [
+        0,
+        1.62,
+        -2.8
+      ],
+      "fov": 70,
+      "tier": "L3"
+    },
+    "middle": {
+      "mode": "perspective",
+      "position": [
+        0.29,
+        1.54,
+        0.32
+      ],
+      "target": [
+        -0.26,
+        1.54,
+        -2.8
+      ],
+      "fov": 64,
+      "tier": "L3"
+    },
+    "top": {
+      "mode": "orthographic",
+      "position": [
+        0,
+        9,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        -1
+      ],
+      "padding": 1.19,
+      "tier": "L3"
+    }
+  },
+  "lighting": {
+    "hemisphere": 1.8,
+    "key": {
+      "position": [
+        0.2,
+        6.4,
+        -2.5
+      ],
+      "intensity": 1.85,
+      "shadowMap": 2048,
+      "shadowExtent": 4.5,
+      "normalBias": 0.018,
+      "tier": "L3"
+    },
+    "fill": {
+      "position": [
+        -1.2,
+        3.2,
+        3.4
+      ],
+      "intensity": 0.65,
+      "tier": "L3"
+    }
+  }
+}
