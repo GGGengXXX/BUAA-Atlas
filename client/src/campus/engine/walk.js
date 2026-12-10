@@ -1,5 +1,6 @@
 import {cars,cabinAt,liftDoors,liftWall} from "../places/north/dorm13-lift.ts";
 import { inside13,H,liftPoint } from "../places/north/dorm13-plan.ts";
+import { insideSouthTwenty, southTwentyLabel } from "../places/south-twenty/plan.ts";
 import { fiveFurnitureAt, fiveResidenceLevel, fiveRoomLabel, fiveWalkStorey,
   insideFiveResidence, inFiveStairwell } from "../places/student-five/student-five-plan.js";
 import { marketPlace } from "../places/student-five/student-five-market-plan.js";
@@ -258,6 +259,7 @@ export function startWalking({
           py < -0.5 ||
           riding >= 0 ||
           inside13(px, pz, py) ||
+          insideSouthTwenty(px, pz, py) ||
           oldMainLocation(px, pz, py) ||
           threeLocation(px, pz, py) ||
           (newMainConcourseFloorAtHeight(py) &&
@@ -1084,8 +1086,9 @@ export function startWalking({
       const inConcourse = mainLevel && newMainConcourseContains(x, z, mainLevel);
       const teachingThree = !campus && threeLocation(x, z, floor);
       const oldMain = !campus && oldMainLocation(x, z, floor);
+      const dorm20 = !campus && southTwentyLabel(x, z, floor);
       const campusLocation = campus?.walkLocation?.(x, z, floor);
-      $("#walk-location").textContent = campusLocation || oldMain || (teachingThree
+      $("#walk-location").textContent = campusLocation || oldMain || dorm20 || (teachingThree
         ? `三号楼 · ${teachingThree.level ? `${teachingThree.level} 层 · ` : ""}${teachingThree.label}`
         : inConcourse
         ? `新主楼 · ${mainLevel} 层连廊`
@@ -1105,7 +1108,7 @@ export function startWalking({
               ? "十三楼纪念门斗"
               : lastZone.replace("负一层", "").split(" · ")[0])
           : (floor >= 5.2 ? "二层平台 · " : "") + lastZone + "附近");
-      document.querySelector("#walk-title").textContent = campusLocation || (oldMain ? oldMain.split(" · ")[0] : teachingThree ?
+      document.querySelector("#walk-title").textContent = campusLocation || (oldMain ? oldMain.split(" · ")[0] : dorm20 ? "南区 20 公寓" : teachingThree ?
         "三号楼" : inConcourse ? `新主楼 · ${mainLevel} 层连廊` : lastZone);
     }
     const live = Boolean(

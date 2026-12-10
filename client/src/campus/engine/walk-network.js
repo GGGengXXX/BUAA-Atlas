@@ -2,6 +2,13 @@ import {gardenBarriers,gardenRoads} from "../places/garden-axis-plan.ts";
 import {shopWalls} from "../places/drinks.js";
 import { rackObstacle } from "../../basketball/ball-rack.ts";
 import { inside13, crosses, indoorRoute, exits } from "../places/north/dorm13-plan.ts";
+import {
+  insideSouthTwenty,
+  southTwentyCrosses,
+  southTwentyEntry,
+  southTwentyOutside,
+  southTwentyRoute,
+} from "../places/south-twenty/plan.ts";
 import { dorm13, wings } from "../places/north/dorm13.ts";
 import { courtyardFixtures, teachingGroundShapes } from "../places/teaching/teaching-blocks.js";
 import { threeFloor } from "../places/teaching/teaching-three.js";
@@ -237,7 +244,7 @@ export function isWalkable(p, floor = 0) {
   const teachingThree = threeWalkSurface(...p, floor);
   if (teachingThree !== undefined) return teachingThree !== null;
   if (oldMain === null) return false;
-  return inside13(...p,floor)||outsideWalkable(p,floor);
+  return inside13(...p,floor)||insideSouthTwenty(...p,floor)||outsideWalkable(p,floor);
 }
 function outsideWalkable(p,floor){
   const zone = zoneAt(p[0], p[1], floor);
@@ -452,6 +459,12 @@ export function canWalkSegment(from, to, floor = 0) {
     if(floor>.45||a===b)return false;
     return zoneSegment(from,to,floor);
   }
+  const a20 = insideSouthTwenty(...from, floor), b20 = insideSouthTwenty(...to, floor);
+  if (a20 || b20) {
+    if (a20 && southTwentyCrosses(from, to, floor) !== null) return true;
+    if (floor > 0.45 || a20 === b20) return false;
+    return zoneSegment(from, to, floor);
+  }
   const concourse = touchesNewMainConcourse(from, to, floor);
   if (concourse) return concourseSegment(from, to, floor, concourse);
   if (touchesZone(from, to, floor)) return zoneSegment(from, to, floor);
@@ -470,6 +483,11 @@ export function slideMove(from, dx, dy, floor = 0, manualInput = false) {
   if(inside13(...from,floor)||inside13(from[0]+dx,from[1]+dy,floor)){
     for(const p of [[from[0]+dx,from[1]+dy],[from[0]+dx,from[1]],[from[0],from[1]+dy]])
       if(canWalkSegment(from,p,floor))return p;
+    return from;
+  }
+  if (insideSouthTwenty(...from, floor) || insideSouthTwenty(from[0] + dx, from[1] + dy, floor)) {
+    for (const p of [[from[0] + dx, from[1] + dy], [from[0] + dx, from[1]], [from[0], from[1] + dy]])
+      if (canWalkSegment(from, p, floor)) return p;
     return from;
   }
   const destination = [from[0] + dx, from[1] + dy];
@@ -895,6 +913,16 @@ export function routeBetween(from, to, startFloor = 0, endFloor = 0) {
       if(d<cost){best=path;cost=d}
     }
     return best;
+  }
+  const a20 = insideSouthTwenty(...from, startFloor), b20 = insideSouthTwenty(...to, endFloor);
+  if (a20 || b20) {
+    if (a20 && b20) return southTwentyRoute(from, to, startFloor, endFloor);
+    if (b20) return routeBetween(to, from, endFloor, startFloor)?.reverse() ?? null;
+    const inner = southTwentyRoute(from, southTwentyEntry, startFloor, 0);
+    if (!inner || !canWalkSegment(southTwentyEntry, southTwentyOutside, 0)) return null;
+    const outer = routeBetween(southTwentyOutside, to, 0, endFloor);
+    if (!outer) return null;
+    return distinct([...inner, ...outer]);
   }
   const fromLevel = touchesNewMainConcourse(from, from, startFloor);
   const toLevel = touchesNewMainConcourse(to, to, endFloor);

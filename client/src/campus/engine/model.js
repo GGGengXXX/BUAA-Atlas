@@ -3,6 +3,13 @@ import {buildShops} from "../places/drinks-model.js";
 import { buildDorm13 } from "../places/north/dorm13-hall.ts";
 import { inside13,levels } from "../places/north/dorm13-plan.ts";
 import { dorm13 } from "../places/north/dorm13.ts";
+import { buildSouthTwenty } from "../places/south-twenty/south-twenty.ts";
+import {
+  insideSouthTwenty,
+  southTwentyBuildingId,
+  southTwentyLevels,
+  southTwentyOrigin,
+} from "../places/south-twenty/plan.ts";
 import { dedicatedTeachingIds, addTeachingBlocks } from "../places/teaching/teaching-blocks.js";
 import { threeFloors, threeLocation } from "../places/teaching/teaching-three/plan.ts";
 import {
@@ -437,6 +444,7 @@ function architecture(scene, renderer, skins) {
         "1368385731",
         "1368385740",
         "727034429",
+        southTwentyBuildingId,
       ].includes(b.id)
     )
       continue;
@@ -856,9 +864,12 @@ function buildXueyuanScene(scene, r, skins, refresh, treePoints) {
   });
   const shops=buildShops();scene.add(...shops);
   const hall13=buildDorm13();scene.add(hall13);
-  function showZones(x, z) {
+  const dorm20 = buildSouthTwenty();
+  scene.add(dorm20);
+  function showZones(x, z, inDorm20 = false) {
     for(const shop of shops)shop.visible=x!==null&&Math.hypot(x-shop.position.x,z-shop.position.z)<65;
     hall13.visible=x!==null&&Math.hypot(x-449,z-190)<130;
+    dorm20.userData.updateLod(x, z, inDorm20);
     for (const g of zoneGroups) g.group.visible = x !== null && Math.hypot(g.cx - x, g.cz - z) < g.reach;
   }
   addVenueDetail(scene, refresh);
@@ -1299,13 +1310,14 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
       const altitude = flight ? flight.altitude : surfaceY;
       const agl = flight ? Math.max(0, altitude - surfaceY) : 0;
       const inDorm13 = !alternate && (s.inLift || inside13(s.x, s.z, surfaceY));
+      const inDorm20 = !alternate && insideSouthTwenty(s.x, s.z, surfaceY);
       const indoors = flight ? false : alternate ? alternate.indoors?.(s.x, s.z, surfaceY) :
-        inOldMain || inTeachingThree || inDorm13 || inConcourse || residenceLevel ||
+        inOldMain || inTeachingThree || inDorm13 || inDorm20 || inConcourse || residenceLevel ||
         (surfaceY < 0 && fiveFloor(s.x, s.z, surfaceY) < 0) || Boolean(zoneAt(s.x, s.z, surfaceY));
-      showZones?.(s.x, s.z);
+      showZones?.(s.x, s.z, inDorm20);
       if (hall13?.visible) hall13.userData.updateLifts();
       const iso = s.iso && !indoors && !s.rest,
-        eye = !s.rest && (inDorm13 || inConcourse || s.eye || (inTeachingThree && !inTeachingThree.level) || (s.iso && indoors));
+        eye = !s.rest && (inDorm13 || inDorm20 || inConcourse || s.eye || (inTeachingThree && !inTeachingThree.level) || (s.iso && indoors));
       const cockpitView = Boolean(eye && flight);
       cutaway?.(!flight && iso && insideNewMainCourt(s.x, s.z));
       if (paintedRisers) paintedRisers.visible = !iso || s.distance < 26;
@@ -1529,6 +1541,16 @@ export function makeModel(canvas, ground, treePoints, skins, refresh, alternate)
         plane.constant=-y;
         const hit=ray.ray.intersectPlane(plane,vector);
         if(hit&&inside13(hit.x,hit.z,y)&&(inside13(...lastPlayer,playerFloor)||y===0))return {point:[hit.x,hit.z],floor:y};
+      }
+      if (playerFloor >= -0.45 && Math.hypot(cam.x - southTwentyOrigin[0], cam.z - southTwentyOrigin[1]) < 95) {
+        const candidateFloors = [0, ...southTwentyLevels].sort((a, b) => Math.abs(a - playerFloor) - Math.abs(b - playerFloor));
+        for (const y of candidateFloors) {
+          plane.constant = -y;
+          const hit = ray.ray.intersectPlane(plane, vector);
+          if (hit && insideSouthTwenty(hit.x, hit.z, y) && (insideSouthTwenty(...lastPlayer, playerFloor) || y === 0)) {
+            return { point: [hit.x, hit.z], floor: y };
+          }
+        }
       }
       const level = newMainConcourseFloorAtHeight(playerFloor);
       const inConcourse = level && newMainConcourseContains(...lastPlayer, level);
